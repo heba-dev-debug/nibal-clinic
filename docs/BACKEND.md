@@ -100,7 +100,7 @@ export type BookAppointmentResult = {
 | 0.6 | `lib/supabase/` (client، server، admin)، `middleware.ts`، `.env.example` | | ✅ |
 | 0.7 | Supabase CLI: `supabase init` و `supabase link` | migrations من الجهاز | ✅ |
 | 0.8 | Cloudflare Workers + OpenNext: الإعداد و `deploy.yml` (يدوي). النشر نفسه بمهمة 7.0 (D-09) | جاهز للإطلاق | ✅ |
-| 0.9 | Labels + Issue لكل مهمة + GitHub Project (مع B) | التنظيم | ⬜ |
+| 0.9 | Labels + Issue لكل مهمة + GitHub Project (مع B) | التنظيم | ✅ |
 | 0.10 | `ci.yml`: lint، types، اختبارات القاعدة، build | كل PR بيتفحص لحاله | ⬜ |
 | 0.11 | صفحات الخطأ (`app/error.tsx`، `app/global-error.tsx`) + `lib/supabase/env.ts` (رسالة واضحة إذا المفاتيح ناقصة) | الموقع ما بيوقع بشاشة إنجليزية | ⬜ |
 | 1.1-1.3 | الجداول: العيادة والخدمات والأطباء، الدوام والإجازات، المرضى والمواعيد | | ⬜ |
