@@ -7,6 +7,6 @@
 # A (Heba) — database, server, admin, contracts
 /supabase/        @heba-dev-debug
 /lib/             @heba-dev-debug
-/proxy.ts         @heba-dev-debug
+/middleware.ts         @heba-dev-debug
 /app/admin/       @heba-dev-debug
 /.github/         @heba-dev-debug

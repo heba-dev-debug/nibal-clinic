@@ -53,9 +53,9 @@
 | 0.3 | مشروع Supabase بمنطقة **Frankfurt** (D-02) | A | ✅ |
 | 0.4 | مشروع Next.js 16 (TypeScript، App Router، Tailwind v4، ESLint)، عربي RTL، وصفحة مؤقتة | A | ✅ |
 | 0.5 | الـ theme: ألوان وخطوط ومسافات من `design/base.css` لـ `app/globals.css` | B | ⬜ |
-| 0.6 | ربط Supabase: `lib/supabase/` (client، server، admin)، `proxy.ts`، و `.env.example` | A | ✅ |
+| 0.6 | ربط Supabase: `lib/supabase/` (client، server، admin)، `middleware.ts`، و `.env.example` | A | ✅ |
 | 0.7 | Supabase CLI: `supabase init` و `supabase link` | A | ✅ |
-| 0.8 | Cloudflare Workers + OpenNext: `deploy.yml` بيبني وينشر، ورابط معاينة لكل PR (D-04) | A | ⬜ |
+| 0.8 | Cloudflare Workers + OpenNext: الإعداد و `deploy.yml` (تشغيل يدوي). **النشر نفسه مؤجّل للإطلاق** (D-09، مهمة 7.0) | A | ✅ |
 | 0.9 | Labels (`task`، `request`، `bug`، `needs-backend`، `needs-frontend`، `contract-change`) + Issue لكل مهمة + GitHub Project | A+B | ⬜ |
 | 0.10 | الفحص التلقائي (`ci.yml`): lint، types، اختبارات القاعدة، build | A | ⬜ |
 | 0.11 | صفحات الخطأ (`app/error.tsx`، `app/global-error.tsx`) + فحص المفاتيح | A | ⬜ |
@@ -168,6 +168,7 @@
 
 | # | المهمة | مين | الحالة |
 |---|---|---|---|
+| 7.0 | أول نشر على Cloudflare (Actions ← Deploy ← Run workflow)، وحط `SUPABASE_SECRET_KEY` على الـ Worker، ونقرّر إذا بنرجّع روابط المعاينة لكل PR (D-09) | A | ⬜ |
 | 7.1 | مسح المواعيد والمرضى التجريبيين، ونقل الحسابات للعيادة | A | ⬜ |
 | 7.2 | البيانات الحقيقية: العيادة بتدخّل الخدمات والأطباء والدوام | العيادة | ⬜ |
 | 7.3 | الدومين + HTTPS | A | ⬜ |
