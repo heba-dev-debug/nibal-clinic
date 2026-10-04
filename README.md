@@ -49,7 +49,7 @@
 ### إذا إنت B (الموقع اللي بيشوفه المريض)
 ← **[docs/FRONTEND.md](docs/FRONTEND.md)**
 
-## التشغيل على جهازك (بعد المهمة 0.4)
+## التشغيل على جهازك
 
 المتطلبات: Node.js 20 أو أحدث، و Git.
 
@@ -58,8 +58,10 @@ git clone <repo-url>
 cd nibal-clinic
 npm install
 cp .env.example .env.local   # وعبّي المفاتيح من Supabase (اطلبها من A)
-npm run dev                  # http://localhost:3000
+npm run dev                  # بيفتح على http://localhost:3000
 ```
+
+**لتشوف التصاميم:** افتح أي ملف من `design/` بالمتصفح، أو شغّل `python -m http.server 8000` وافتح `http://localhost:8000/design/home.html`.
 
 ## هيكل المجلدات (المخطّط)
 

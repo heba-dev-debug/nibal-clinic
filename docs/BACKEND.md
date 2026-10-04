@@ -93,8 +93,8 @@ export type BookAppointmentResult = {
 ### الأسبوع 1: B ما يعلق
 | # | المهمة | ليش هلأ | الحالة |
 |---|---|---|---|
-| 0.1 | repo **Private** على GitHub ورفع المجلد (بدون `private/`) | كل إشي بيبلّش منه | ⬜ |
-| 0.2 | إضافة B على الـ repo، وتعبئة `.github/CODEOWNERS` | B بيبلّش | ⬜ |
+| 0.1 | repo **Private** على GitHub ورفع المجلد (بدون `private/`) | كل إشي بيبلّش منه | ✅ |
+| 0.2 | إضافة B على الـ repo، وتعبئة `.github/CODEOWNERS` | B بيبلّش | ✅ |
 | 0.3 | مشروع Supabase بـ **Frankfurt** (D-02). الانتباه للمنطقة وقت الإنشاء | | ⬜ |
 | 0.4 | مشروع Next.js 16 (TypeScript، App Router، Tailwind v4، ESLint)، عربي RTL، وصفحة مؤقتة | B بيبني عليه | ⬜ |
 | 0.6 | `lib/supabase/` (client، server، admin)، `proxy.ts`، `.env.example` | | ⬜ |

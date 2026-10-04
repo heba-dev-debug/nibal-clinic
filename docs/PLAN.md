@@ -48,8 +48,8 @@
 
 | # | المهمة | مين | الحالة |
 |---|---|---|---|
-| 0.1 | إنشاء repo **Private** على GitHub ورفع هاد المجلد | A | ⬜ |
-| 0.2 | إضافة B على الـ repo، وتعبئة الأسماء بـ `.github/CODEOWNERS` | A | ⬜ |
+| 0.1 | إنشاء repo **Private** على GitHub ورفع هاد المجلد | A | ✅ |
+| 0.2 | إضافة B على الـ repo، وتعبئة الأسماء بـ `.github/CODEOWNERS` | A | ✅ |
 | 0.3 | مشروع Supabase بمنطقة **Frankfurt** (D-02) | A | ⬜ |
 | 0.4 | مشروع Next.js 16 (TypeScript، App Router، Tailwind v4، ESLint)، عربي RTL، وصفحة مؤقتة | A | ⬜ |
 | 0.5 | الـ theme: ألوان وخطوط ومسافات من `design/base.css` لـ `app/globals.css` | B | ⬜ |
