@@ -98,7 +98,7 @@ export type BookAppointmentResult = {
 | 0.3 | مشروع Supabase بـ **Frankfurt** (D-02). الانتباه للمنطقة وقت الإنشاء | | ✅ |
 | 0.4 | مشروع Next.js 16 (TypeScript، App Router، Tailwind v4، ESLint)، عربي RTL، وصفحة مؤقتة | B بيبني عليه | ✅ |
 | 0.6 | `lib/supabase/` (client، server، admin)، `proxy.ts`، `.env.example` | | ✅ |
-| 0.7 | Supabase CLI: `supabase init` و `supabase link` | migrations من الجهاز | ⬜ |
+| 0.7 | Supabase CLI: `supabase init` و `supabase link` | migrations من الجهاز | ✅ |
 | 0.8 | Cloudflare Workers + OpenNext: `deploy.yml` بيبني وبينشر، ورابط معاينة لكل PR (D-04) | B بيحط الرابط بالـ PR، والعيادة بتشوف | ⬜ |
 | 0.9 | Labels + Issue لكل مهمة + GitHub Project (مع B) | التنظيم | ⬜ |
 | 0.10 | `ci.yml`: lint، types، اختبارات القاعدة، build | كل PR بيتفحص لحاله | ⬜ |
