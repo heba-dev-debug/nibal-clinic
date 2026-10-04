@@ -546,7 +546,7 @@ export async function getServices(): Promise<ServiceCard[]> {
 | متى | A بيسلّم | B بيعمل |
 |---|---|---|
 | **أول يوم** | الـ repo والمفاتيح | بيشغّل المشروع |
-| **آخر أسبوع 1** | العقد كامل + القراءة حقيقية + `PhoneInput` + رابط المعاينة | بيبدّل الـ mocks بالحقيقي، وبيحط الرابط بالـ PR |
+| **آخر أسبوع 1** | العقد كامل + القراءة حقيقية + `PhoneInput` | بيبدّل الـ mocks بالحقيقي |
 | **آخر أسبوع 2** | `getAvailableSlots()` و `bookAppointment()` حقيقيين + `/dev/booking` | بيربط خطوات الحجز |
 | **آخر أسبوع 3** | الحسابات و `getMyAppointments()` | بيربط صفحات الحساب |
 | **أسبوع 5-6** | الصور الحقيقية | بيتأكد من العرض |
@@ -587,5 +587,5 @@ export async function getServices(): Promise<ServiceCard[]> {
 | **Server Action** | دالة بتنستدعى من المتصفح وبتشتغل على السيرفر (زي `bookAppointment`) |
 | **slot** | وقت فاضي للحجز |
 | **`contract-change`** | label على PR غيّر العقد: لازم ينقرأ منيح |
-| **معاينة (preview)** | رابط Cloudflare لكل PR، للتجربة من الموبايل |
+| **تجربة على الموبايل** | `npm run dev`، وافتح رابط **Network** اللي بيطبعه (`http://192.168.x.x:3000`) من موبايل على نفس الواي فاي |
 | **RTL** | من اليمين لليسار |

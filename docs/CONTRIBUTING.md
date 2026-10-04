@@ -28,8 +28,8 @@
 | 8 | **commit** | صاحب المهمة | `git status` (ما في `.env` ولا `private/`) ← `git add <الملفات>` ← `git commit -m "feat: …"` |
 | 9 | **تحديث `PLAN.md`** | صاحب المهمة | `git pull origin main` أول، وبعدين ⬜ ← 🔄 ورقم الـ Issue، و commit `docs: update plan` |
 | 10 | **push و PR** | صاحب المهمة | `git push -u origin <الفرع>` ← PR. النموذج بيفتح لحاله: بيتعبّى كامل، و `Closes #<رقم>` |
-| 11 | **الفحص والمعاينة** | GitHub | CI أخضر ✅، ورابط معاينة Cloudflare بيطلع كتعليق |
-| 12 | **المراجعة** | الشخص الثاني | خلال يوم عمل. تجربة رابط المعاينة على الموبايل، وملاحظات أو "Approve" |
+| 11 | **الفحص** | GitHub | CI أخضر ✅ |
+| 12 | **المراجعة** | الشخص الثاني | خلال يوم عمل. سحب الفرع وتجربته (`npm run dev`، والموبايل على رابط **Network**)، وملاحظات أو "Approve" |
 | 13 | **تصليح الملاحظات** | صاحب المهمة | commit جديد على نفس الفرع و push. الـ PR بيتحدّث لحاله |
 | 14 | **الدمج** | صاحب المهمة | "Squash and merge". الموقع الحقيقي بيتحدّث لحاله |
 | 15 | **التسكير** | صاحب المهمة | `PLAN.md`: 🔄 ← ✅ (بالـ PR الجاي أو PR `docs:` صغير)، والكرت لـ "خلصت" |
@@ -143,8 +143,8 @@ npx supabase gen types typescript --linked --schema public > lib/database.types.
 ## النشر (Cloudflare Workers)
 
 - **GitHub بيبني وبيرفع** (`.github/workflows/deploy.yml`).
-- **كل PR:** رابط معاينة كتعليق على الـ PR.
-- **كل دمج بـ `main`:** الموقع الحقيقي بيتحدّث لحاله.
+- **مؤجّل لحد الإطلاق (D-09):** النشر **يدوي** بس، من `main`: GitHub ← **Actions** ← **Deploy** ← **Run workflow**. ما في نشر تلقائي ولا روابط معاينة لكل PR لهلأ.
+- **التجربة على الموبايل قبل الإطلاق:** `npm run dev`، وافتح رابط **Network** اللي بيطبعه من موبايل على نفس الواي فاي.
 - ⛔ **ما بننشر من اللابتوب** (البناء بيحط `.env.local` جوّا الموقع، وفيه المفتاح السري). لهيك ما في أمر `deploy` بـ `package.json`.
 - حجم الموقع **تحت 3 ميجا مضغوط**. الفحص: `npm run cf:build` وبعدين `npx wrangler deploy --dry-run --outdir .wrangler/dry` (بيطبع `gzip:`، وما بينشر إشي).
 - **تجربة نسخة Cloudflare على جهازك:** `npm run preview` ← `http://localhost:8787`. على Windows: وقّف `npm run dev` أول، لأنه بيمسك مجلد `.open-next`.
@@ -161,7 +161,7 @@ npx supabase gen types typescript --linked --schema public > lib/database.types.
 
 والمفتاح السري `SUPABASE_SECRET_KEY` بينحط **على Cloudflare بس**: Workers ← `nibal-clinic` ← Settings ← Variables and Secrets ← نوع **Secret**. أبدًا مش بـ GitHub Variables، ولا بـ `NEXT_PUBLIC_`.
 
-**أول نشر** بيصير لما يندمج أول PR فيه `deploy.yml` بـ `main`. قبلها، الـ PRs ما بتاخد رابط معاينة (الفحص بيكتب ملاحظة بدل ما يفشل).
+**أول نشر** بمهمة 7.0، يدوي من `main`. وبعده بنحط `SUPABASE_SECRET_KEY` على الـ Worker.
 
 ## قواعد الكود
 
