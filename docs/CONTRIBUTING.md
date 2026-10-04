@@ -131,7 +131,7 @@ docs: update plan phase 2
 ```bash
 npx supabase migration new add_something      # 1. ملف جديد
 # 2. اكتب الـ SQL بالملف تحت supabase/migrations/
-npm run test:db                               # 3. جرّبه محلياً (Postgres بالذاكرة)
+npm run test:db                               # 3. جرّبه محليًا (Postgres بالذاكرة)
 npx supabase db push                          # 4. طبّقه
 npx supabase gen types typescript --linked --schema public > lib/database.types.ts   # 5. الأنواع
 # 6. commit للـ migration والأنواع والاختبار مع بعض
@@ -153,7 +153,7 @@ npx supabase gen types typescript --linked --schema public > lib/database.types.
 - **TypeScript strict**، و ESLint.
 - **الكود والتعليقات والأسماء بالإنجليزي**، والنصوص اللي بتطلع للمريض بالعربي.
 - **RTL:** الصفحة `dir="rtl"`. الأرقام والأوقات جوّا `dir="ltr"` إذا خربت.
-- **الأوقات:** دايماً بتوقيت `Asia/Hebron` (D-18)، وبصيغة سهلة: "الثلاثاء 14 تشرين الأول، 4:30 مساءً".
+- **الأوقات:** دايمًا بتوقيت `Asia/Hebron` (D-18)، وبصيغة سهلة: "الثلاثاء 14 تشرين الأول، 4:30 مساءً".
 - **الألوان والخطوط** من Tailwind، وما في hex بالمكوّنات.
 - **الحركات** جوّا `prefers-reduced-motion: no-preference`.
 - **الصور:** WebP ومضغوطة.
@@ -162,5 +162,5 @@ npx supabase gen types typescript --linked --schema public > lib/database.types.
 
 - ⛔ ممنوع رفع `.env.local` أو أي مفتاح سري.
 - ⛔ ممنوع رفع `private/` أو أي بيانات مرضى حقيقية.
-- المفتاح السري بيستخدم **بس بكود السيرفر**، وما بينحط أبداً بمتغيّر يبلّش بـ `NEXT_PUBLIC_`.
-- إذا انرفع مفتاح بالغلط: **بدّله فوراً** من Supabase.
+- المفتاح السري بيستخدم **بس بكود السيرفر**، وما بينحط أبدًا بمتغيّر يبلّش بـ `NEXT_PUBLIC_`.
+- إذا انرفع مفتاح بالغلط: **بدّله فورًا** من Supabase.
