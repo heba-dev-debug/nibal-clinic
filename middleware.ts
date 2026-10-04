@@ -1,10 +1,11 @@
 // Runs before every page: keeps the Supabase login session fresh.
+// Edge middleware, not proxy.ts: OpenNext on Cloudflare supports only this one (D-08).
 // /admin protection is added in task 5.1.
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
 
-export async function proxy(request: NextRequest) {
+export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
 
   const supabase = createServerClient(supabaseUrl(), supabasePublishableKey(), {

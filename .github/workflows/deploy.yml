@@ -1,0 +1,93 @@
+# Builds the site with OpenNext and deploys it to Cloudflare Workers (D-04).
+# - Push to main  → production deploy.
+# - Pull request  → preview version + a comment with its link.
+# Never deploy from a laptop: the build would bundle .env.local.
+name: Deploy
+
+on:
+  push:
+    branches: [main]
+  pull_request:
+  workflow_dispatch:
+
+concurrency:
+  group: deploy-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+  pull-requests: write
+
+jobs:
+  deploy:
+    runs-on: ubuntu-latest
+    env:
+      # Public values, inlined into the browser bundle at build time.
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+      CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
+      CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Build for Cloudflare
+        run: npx opennextjs-cloudflare build
+
+      - name: Deploy to production
+        if: github.event_name != 'pull_request'
+        run: npx wrangler deploy --message "${{ github.sha }}"
+
+      - name: Check the worker exists
+        if: github.event_name == 'pull_request'
+        id: worker
+        # Preview versions need a worker that was deployed at least once (from main).
+        run: |
+          if npx wrangler deployments list > check.log 2>&1; then
+            echo "exists=true" >> "$GITHUB_OUTPUT"
+          elif grep -qiE "10007|not found|does not exist" check.log; then
+            echo "exists=false" >> "$GITHUB_OUTPUT"
+            echo "::notice::No preview yet: the worker is created by the first deploy from main."
+          else
+            # Any other failure (wrong token, network) must fail loudly.
+            cat check.log
+            exit 1
+          fi
+
+      - name: Upload preview version
+        if: github.event_name == 'pull_request' && steps.worker.outputs.exists == 'true'
+        id: preview
+        run: |
+          set -o pipefail
+          npx wrangler versions upload --preview-alias "pr-${{ github.event.pull_request.number }}" --message "pr-${{ github.event.pull_request.number }}" 2>&1 | tee upload.log
+          url=$(grep -oE 'https://pr-${{ github.event.pull_request.number }}-nibal-clinic\.[a-z0-9-]+\.workers\.dev' upload.log | head -n 1)
+          if [ -z "$url" ]; then
+            echo "::error::Upload finished but no preview URL was found in the output."
+            exit 1
+          fi
+          echo "url=$url" >> "$GITHUB_OUTPUT"
+
+      - name: Comment preview link
+        if: github.event_name == 'pull_request' && steps.preview.outputs.url != ''
+        uses: actions/github-script@v7
+        env:
+          PREVIEW_URL: ${{ steps.preview.outputs.url }}
+        with:
+          script: |
+            const marker = "<!-- preview-link -->";
+            const body = `${marker}\nرابط المعاينة: ${process.env.PREVIEW_URL}\n\n(بيتحدّث مع كل push على هاد الـ PR)`;
+            const { owner, repo } = context.repo;
+            const issue_number = context.payload.pull_request.number;
+            const comments = await github.paginate(github.rest.issues.listComments, { owner, repo, issue_number });
+            const old = comments.find((c) => c.body?.includes(marker));
+            if (old) {
+              await github.rest.issues.updateComment({ owner, repo, comment_id: old.id, body });
+            } else {
+              await github.rest.issues.createComment({ owner, repo, issue_number, body });
+            }

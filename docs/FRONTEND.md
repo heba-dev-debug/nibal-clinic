@@ -43,7 +43,7 @@ lib/mocks/          بيانات وهمية لحد ما يجهز A (بس هون 
 | الشي | ليش | إذا بدك تغيير |
 |---|---|---|
 | `supabase/` (migrations، seed) | قاعدة البيانات | Issue بـ label `needs-backend` |
-| `lib/supabase/`، `proxy.ts` | الاتصال والجلسات | Issue |
+| `lib/supabase/`، `middleware.ts` | الاتصال والجلسات | Issue |
 | `lib/queries/*` و `lib/actions/*` (جوّا الدوال) | "العقد": A بيكتبه | اقتراح بـ Issue، اتفاق، و A بينفّذ |
 | `lib/database.types.ts` | ملف مولّد تلقائيًا | **ما بينعدّل بالإيد أبدًا** |
 | `components/PhoneInput.tsx` | جزء من العقد (D-15) | Issue |

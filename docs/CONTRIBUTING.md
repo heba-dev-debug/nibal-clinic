@@ -145,8 +145,23 @@ npx supabase gen types typescript --linked --schema public > lib/database.types.
 - **GitHub بيبني وبيرفع** (`.github/workflows/deploy.yml`).
 - **كل PR:** رابط معاينة كتعليق على الـ PR.
 - **كل دمج بـ `main`:** الموقع الحقيقي بيتحدّث لحاله.
-- ⛔ **ما بننشر من اللابتوب.**
-- حجم الموقع **تحت 3 ميجا مضغوط**.
+- ⛔ **ما بننشر من اللابتوب** (البناء بيحط `.env.local` جوّا الموقع، وفيه المفتاح السري). لهيك ما في أمر `deploy` بـ `package.json`.
+- حجم الموقع **تحت 3 ميجا مضغوط**. الفحص: `npm run cf:build` وبعدين `npx wrangler deploy --dry-run --outdir .wrangler/dry` (بيطبع `gzip:`، وما بينشر إشي).
+- **تجربة نسخة Cloudflare على جهازك:** `npm run preview` ← `http://localhost:8787`. على Windows: وقّف `npm run dev` أول، لأنه بيمسك مجلد `.open-next`.
+
+### الإعداد (مرة وحدة، A)
+بـ GitHub ← **Settings** ← **Secrets and variables** ← **Actions**:
+
+| النوع | الاسم | من وين |
+|---|---|---|
+| Secret | `CLOUDFLARE_API_TOKEN` | Cloudflare ← My Profile ← API Tokens ← قالب **Edit Cloudflare Workers** |
+| Secret | `CLOUDFLARE_ACCOUNT_ID` | Cloudflare ← Workers & Pages (على اليمين) |
+| Variable | `NEXT_PUBLIC_SUPABASE_URL` | Supabase ← Project Settings ← API Keys |
+| Variable | `NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY` | نفس المكان |
+
+والمفتاح السري `SUPABASE_SECRET_KEY` بينحط **على Cloudflare بس**: Workers ← `nibal-clinic` ← Settings ← Variables and Secrets ← نوع **Secret**. أبدًا مش بـ GitHub Variables، ولا بـ `NEXT_PUBLIC_`.
+
+**أول نشر** بيصير لما يندمج أول PR فيه `deploy.yml` بـ `main`. قبلها، الـ PRs ما بتاخد رابط معاينة (الفحص بيكتب ملاحظة بدل ما يفشل).
 
 ## قواعد الكود
 

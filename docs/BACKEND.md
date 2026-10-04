@@ -21,7 +21,7 @@ lib/actions/              العقد: الحجز والتسجيل (Server Action
 lib/database.types.ts     مولّد: npx supabase gen types …
 lib/push/                 إشعار الحجز الجديد للعيادة
 components/PhoneInput.tsx خانة الموبايل مع المقدّمة (D-15)
-proxy.ts                  تحديث الجلسة، وحماية /admin
+middleware.ts             تحديث الجلسة، وحماية /admin
 app/admin/                لوحة التحكم
 app/dev/                  صفحات فحص للتطوير
 .env.example، Cloudflare، .github/workflows/
@@ -97,7 +97,7 @@ export type BookAppointmentResult = {
 | 0.2 | إضافة B على الـ repo، وتعبئة `.github/CODEOWNERS` | B بيبلّش | ✅ |
 | 0.3 | مشروع Supabase بـ **Frankfurt** (D-02). الانتباه للمنطقة وقت الإنشاء | | ✅ |
 | 0.4 | مشروع Next.js 16 (TypeScript، App Router، Tailwind v4، ESLint)، عربي RTL، وصفحة مؤقتة | B بيبني عليه | ✅ |
-| 0.6 | `lib/supabase/` (client، server، admin)، `proxy.ts`، `.env.example` | | ✅ |
+| 0.6 | `lib/supabase/` (client، server، admin)، `middleware.ts`، `.env.example` | | ✅ |
 | 0.7 | Supabase CLI: `supabase init` و `supabase link` | migrations من الجهاز | ✅ |
 | 0.8 | Cloudflare Workers + OpenNext: `deploy.yml` بيبني وبينشر، ورابط معاينة لكل PR (D-04) | B بيحط الرابط بالـ PR، والعيادة بتشوف | ⬜ |
 | 0.9 | Labels + Issue لكل مهمة + GitHub Project (مع B) | التنظيم | ⬜ |
@@ -126,7 +126,7 @@ export type BookAppointmentResult = {
 | 3.6 | إشعار حجز جديد للعيادة: Web Push (`lib/push/send.ts`، `public/admin-sw.js`، جدول `push_subscriptions`). بينبعت بعد `bookAppointment` بـ `after()` فما بيأخّر المريض. مفاتيح `VAPID_*` بـ `.env.local` و Cloudflare | | ⬜ |
 | 4.1 | الحسابات بالموبايل وكلمة السر: `signUp`، `signIn`، `signOut`، نسيت كلمة السر + `/dev/auth` | B بيربط أسبوع 4 | ⬜ |
 | — | `getMyAppointments()`، `cancelMyAppointment()` (حسب `cancel_before_hours`) | صفحة مواعيدي | ⬜ |
-| 5.1 | حماية `/admin`: `proxy.ts` (الزائر ← صفحة الدخول)، `requireStaff()` بـ `app/admin/layout.tsx` (المريض ← 404)، و RLS | | ⬜ |
+| 5.1 | حماية `/admin`: `middleware.ts` (الزائر ← صفحة الدخول)، `requireStaff()` بـ `app/admin/layout.tsx` (المريض ← 404)، و RLS | | ⬜ |
 
 ### الأسبوع 4-5: لوحة التحكم
 **المرجع:** `design/admin.html` (مهمة ─1.4). كل الكتابة بـ Server Actions بـ `lib/actions/admin/*`.
