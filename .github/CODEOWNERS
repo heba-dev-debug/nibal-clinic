@@ -1,0 +1,12 @@
+# GitHub asks these people to review automatically.
+# B (Dana) — patient-facing site
+/app/(site)/      @dana-mariam
+/components/      @dana-mariam
+/lib/mocks/       @dana-mariam
+
+# A (Heba) — database, server, admin, contracts
+/supabase/        @heba-dev-debug
+/lib/             @heba-dev-debug
+/proxy.ts         @heba-dev-debug
+/app/admin/       @heba-dev-debug
+/.github/         @heba-dev-debug

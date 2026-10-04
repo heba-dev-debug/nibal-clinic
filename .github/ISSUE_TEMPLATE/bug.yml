@@ -1,0 +1,38 @@
+name: مشكلة (Bug)
+description: إشي مش شغّال صح
+title: "[مشكلة] "
+labels: ["bug"]
+body:
+  - type: textarea
+    id: what
+    attributes:
+      label: شو صار؟
+      placeholder: بصفحة الحجز، الساعة 4:30 طالعة 3:30
+    validations:
+      required: true
+  - type: textarea
+    id: steps
+    attributes:
+      label: كيف أكرّرها؟
+      placeholder: |
+        1. افتح /book واختار تنظيف
+        2. اختار يوم الثلاثاء
+        3. الأوقات طالعة ساعة أبكر
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: شو كان المفروض يصير؟
+    validations:
+      required: true
+  - type: dropdown
+    id: where
+    attributes:
+      label: وين؟
+      multiple: true
+      options: [موبايل, كمبيوتر, localhost, رابط المعاينة, الإنتاج]
+  - type: textarea
+    id: screenshot
+    attributes:
+      label: صورة / رسالة الخطأ

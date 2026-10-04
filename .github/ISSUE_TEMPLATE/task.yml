@@ -1,0 +1,35 @@
+name: مهمة من الخطة
+description: مهمة من docs/PLAN.md
+title: "[1.2] "
+labels: ["task"]
+body:
+  - type: input
+    id: number
+    attributes:
+      label: رقم المهمة بالخطة
+      placeholder: "2.4"
+    validations:
+      required: true
+  - type: dropdown
+    id: owner
+    attributes:
+      label: مين
+      options: [A, B, A+B]
+    validations:
+      required: true
+  - type: textarea
+    id: done
+    attributes:
+      label: متى بتعتبر خلصت؟
+      description: شوف "متى المهمة تعتبر منتهية" بـ docs/CONTRIBUTING.md
+      placeholder: |
+        - [ ] مطابقة لـ design/book.html
+        - [ ] بيانات حقيقية من lib/queries
+        - [ ] موبايل 375px
+    validations:
+      required: true
+  - type: textarea
+    id: depends
+    attributes:
+      label: بتعتمد على شي؟ وشو البديل لحد ما يجهز؟
+      placeholder: "بتعتمد على 1.5 (الأوقات الفاضية) — البديل: lib/mocks/slots.ts"
