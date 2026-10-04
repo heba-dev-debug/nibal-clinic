@@ -56,7 +56,7 @@
 | 0.6 | ربط Supabase: `lib/supabase/` (client، server، admin)، `middleware.ts`، و `.env.example` | A | ✅ |
 | 0.7 | Supabase CLI: `supabase init` و `supabase link` | A | ✅ |
 | 0.8 | Cloudflare Workers + OpenNext: الإعداد و `deploy.yml` (تشغيل يدوي). **النشر نفسه مؤجّل للإطلاق** (D-09، مهمة 7.0) | A | ✅ |
-| 0.9 | Labels (`task`، `request`، `bug`، `needs-backend`، `needs-frontend`، `contract-change`) + Issue لكل مهمة + GitHub Project | A+B | ⬜ |
+| 0.9 | Labels (`task`، `request`، `bug`، `needs-backend`، `needs-frontend`، `contract-change`) + Issue لكل مهمة + [GitHub Project](https://github.com/users/heba-dev-debug/projects/1) | A+B | ✅ |
 | 0.10 | الفحص التلقائي (`ci.yml`): lint، types، اختبارات القاعدة، build | A | ⬜ |
 | 0.11 | صفحات الخطأ (`app/error.tsx`، `app/global-error.tsx`) + فحص المفاتيح | A | ⬜ |
 
@@ -96,7 +96,7 @@
 |---|---|---|
 | 2.1 | Layout: الهيدر (لوجو، القائمة، زر "احجز موعد")، الفوتر (العنوان، الدوام، الخريطة)، زر واتساب | ⬜ |
 | 2.2 | المكوّنات الأساسية: `ServiceCard`، `DoctorCard`، `Button`، `Section` | ⬜ |
-| 2.3 | الرئيسية: الواجهة، الخدمات، الأطباء، قبل وبعد، آراء المرضى، الأسئلة الشائعة، وكيف توصلنا | ⬜ |
+| 2.3 | الرئيسية: الواجهة، التقنية، الخدمات، الدكتورة، صور العيادة، قبل وبعد، آراء المرضى، الأسئلة الشائعة، وكيف توصلنا | ⬜ |
 | 2.4 | صفحة الخدمات `/services` وصفحة خدمة `/services/[slug]` (الوصف، المدة، السعر إذا ظاهر، وزر احجز هالخدمة) | ⬜ |
 | 2.5 | صفحة العيادة `/clinic`: الدكتورة، وصور العيادة (D-23) | ⬜ |
 | 2.6 | قبل وبعد (سلايدر) كقسم بصفحة العيادة `/clinic` | ⬜ |
