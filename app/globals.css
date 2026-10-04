@@ -1,0 +1,18 @@
+@import "tailwindcss";
+
+/* Placeholder colors. B replaces these with the brand theme from design/base.css (task 0.5). */
+:root {
+  --background: #ffffff;
+  --foreground: #171717;
+}
+
+@theme inline {
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+}
+
+body {
+  background: var(--background);
+  color: var(--foreground);
+  font-family: system-ui, "Segoe UI", Tahoma, Arial, sans-serif;
+}
