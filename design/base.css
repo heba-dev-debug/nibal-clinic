@@ -1,0 +1,100 @@
+/*
+ * Brand base: colors, fonts, spacing, radii and shadows (task −1.3, D-21).
+ * Source of truth for the look. Task 0.5 copies these tokens into app/globals.css (@theme).
+ *
+ * Palette 🟡 (D-24): blush pink + plum, two moods that alternate down the page:
+ *   light sections (hero, services, clinic) on blush, dark sections (technology, call to action) on plum.
+ * If the clinic picks another pair, only the values in "Colors" change; the names stay.
+ */
+
+@import url("https://fonts.googleapis.com/css2?family=Reem+Kufi:wght@600;700&family=IBM+Plex+Sans+Arabic:wght@300;400;500;600;700&family=Cormorant+Garamond:wght@500&display=swap");
+
+:root {
+  /* ---------- Colors ---------- */
+  /* Light sections */
+  --color-blush: #f6ecf1;          /* page background */
+  --color-blush-deep: #ebd6e1;     /* gradient end, hover fills */
+  --color-ink: #2b1b26;            /* main text, primary button: 14.1:1 on blush */
+  --color-muted: #6e5866;          /* body copy: 5.6:1 on blush */
+  --color-mauve: #c48aa8;          /* accent: glows, lines, icons. Decorative only (2.4:1, not for text) */
+  --color-mauve-deep: #8f5577;     /* small accent text (eyebrows): 4.9:1 on blush. Not on blush-deep */
+
+  /* Dark sections */
+  --color-plum: #2e1c29;           /* dark section background (top) */
+  --color-plum-deep: #1b1019;      /* dark section background (bottom) */
+  --color-on-plum: #f4e6ee;        /* text on plum: 13.2:1 */
+  --color-on-plum-muted: #cdb8c6;  /* body copy on plum: 8.6:1 */
+  --color-glow: #e7bcd2;           /* accent on plum: eyebrows, numbers, scan line */
+
+  /* Lines and glass */
+  --color-line: rgb(143 85 119 / 0.18);
+  --color-line-on-plum: rgb(255 255 255 / 0.1);
+  --color-glass: rgb(250 242 246 / 0.78);
+  --color-glass-on-plum: rgb(40 25 36 / 0.72);
+
+  /* Backgrounds as used in the design */
+  --bg-light: linear-gradient(160deg, #f7eef3 0%, #eedce6 55%, #e4ccda 100%);
+  --bg-dark: radial-gradient(1000px 700px at 30% 45%, #553349 0%, transparent 70%),
+             linear-gradient(180deg, #24161f, var(--color-plum));
+
+  /* ---------- Fonts ---------- */
+  --font-display: "Reem Kufi", serif;                       /* the hero headline only */
+  --font-body: "IBM Plex Sans Arabic", system-ui, sans-serif; /* everything else, headings included */
+  --font-latin: "Cormorant Garamond", serif;                 /* "DR. NIBAL MAHASNEH", numbers 01 02 03 */
+
+  --text-hero: clamp(44px, 6.4vw, 96px);
+  --text-h2: clamp(30px, 3.4vw, 50px);
+  --text-h3: 17px;
+  --text-lead: clamp(16px, 1.25vw, 19px);
+  --text-body: 15px;
+  --text-small: 13px;
+  --leading-tight: 1.15;
+  --leading-heading: 1.35;
+  --leading-body: 1.85;
+
+  /* ---------- Spacing (4px grid) ---------- */
+  --space-1: 4px;
+  --space-2: 8px;
+  --space-3: 12px;
+  --space-4: 16px;
+  --space-5: 24px;
+  --space-6: 32px;
+  --space-7: 48px;
+  --space-8: 64px;
+  --space-9: 96px;
+  --section-pad-y: 120px;
+  --page-gutter: clamp(16px, 6vw, 96px);
+  --content-max: 1400px;
+
+  /* ---------- Radii: sharp buttons, soft photos ---------- */
+  --radius-button: 2px;
+  --radius-card: 24px;
+  --radius-photo: 26px;
+  --radius-pill: 999px;            /* avoid on controls; the design keeps ovals to a minimum */
+
+  /* ---------- Shadows ---------- */
+  --shadow-soft: 0 18px 40px -28px rgb(110 60 90 / 0.5);
+  --shadow-photo: 0 40px 70px -45px rgb(90 40 70 / 0.55);
+  --shadow-header: 0 12px 40px -22px rgb(90 40 70 / 0.45);
+
+  /* ---------- Motion ---------- */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-reveal: 1.1s;
+}
+
+/* Minimal defaults so design/*.html pages look right when opened directly. */
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--bg-light);
+  color: var(--color-ink);
+  font-family: var(--font-body);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+}
+.dark-section { background: var(--bg-dark); color: var(--color-on-plum); }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
