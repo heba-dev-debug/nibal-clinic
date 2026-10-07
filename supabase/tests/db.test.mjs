@@ -176,6 +176,54 @@ await db.exec(`update public.staff set is_active = false where user_id = '${RECE
 expect("switched-off reception sees no patients", (await seen(RECEPTION, "public.patients")) === 0);
 await db.exec(`update public.staff set is_active = true where user_id = '${RECEPTION}'`);
 
+// ---------- 1.14: the medical file (D-13), only for `medical` ----------
+const DOCTOR = "00000000-0000-0000-0000-000000000004";  // the orthodontist, {medical}
+const FINANCE = "00000000-0000-0000-0000-000000000005"; // finance only
+await db.exec(`insert into auth.users (id) values ('${DOCTOR}'), ('${FINANCE}');
+  insert into public.staff (user_id, name, role, permissions, doctor_id)
+    select '${DOCTOR}', 'أخصائية التقويم', 'doctor', '{appointments,medical}', id from public.doctors where slug = 'orthodontist';
+  insert into public.staff (user_id, name, role, permissions) values ('${FINANCE}', 'محاسبة', 'reception', '{finance}')`);
+const patientA = `(select id from public.patients where phone = '+970591234567')`;
+const patientB = `(select id from public.patients where phone = '+970591234568')`;
+const visitSql = (patient, extra = "") => `insert into public.visits (patient_id, clinic_id, doctor_id, diagnosis${extra ? ", appointment_id" : ""})
+  select ${patient}, c.id, d.id, 'تسوّس بسيط'${extra ? `, ${extra}` : ""} from public.clinics c, public.doctors d
+  where c.slug = 'deir-abu-daif' and d.slug = 'nibal-mahasneh'`;
+const logCount = async () => (await one(`select count(*)::int n from public.medical_access_log`)).n;
+
+// the owner writes a visit and a procedure: both land, and both are logged as 'edit'
+expect("owner adds a visit", (await changed(OWNER, visitSql(patientA, `(select id from public.appointments where number = 1001)`))) === 1);
+expect("owner adds a procedure", (await changed(OWNER, `insert into public.procedures (patient_id, visit_id, tooth, description, cost)
+  select patient_id, id, 36, 'حشوة', 150 from public.visits limit 1`)) === 1);
+expect("each edit is logged", (await logCount()) === 2);
+
+// the shape of the file
+await refused("a visit on another patient's appointment", OWNER,
+  visitSql(patientA, `(select id from public.appointments where patient_id = ${patientB} limit 1)`));
+await refused("a procedure on another patient's visit", OWNER, `insert into public.procedures (patient_id, visit_id, description)
+  select ${patientB}, id, 'تنظيف' from public.visits limit 1`);
+await refused("a tooth number that doesn't exist (19)", OWNER, `insert into public.procedures (patient_id, tooth, description) values (${patientA}, 19, 'خطأ')`);
+await refused("a child tooth that doesn't exist (57)", OWNER, `insert into public.procedures (patient_id, tooth, description) values (${patientA}, 57, 'خطأ')`);
+await refused("a negative cost", OWNER, `insert into public.procedures (patient_id, description, cost) values (${patientA}, 'خطأ', -5)`);
+await refused("'done' without a date", OWNER, `update public.procedures set status = 'done'`);
+
+// who sees the medical file
+expect("a doctor with medical sees the visit", (await seen(DOCTOR, "public.visits")) === 1);
+expect("reception sees no visits", (await seen(RECEPTION, "public.visits")) === 0);
+expect("reception sees no procedures", (await seen(RECEPTION, "public.procedures")) === 0);
+expect("finance sees no visits (costs come through a view, 1.15)", (await seen(FINANCE, "public.visits")) === 0);
+expect("a patient doesn't see their own medical file (v1)", (await seen(PATIENT, "public.visits")) === 0);
+await refused("a visitor reads visits", null, `select * from public.visits`);
+await refused("reception writes a visit", RECEPTION, visitSql(patientA));
+
+// opening a file is logged; only the owner reads the log; nobody erases it
+await as(DOCTOR, `select public.log_medical_view(${patientA})`);
+expect("opening a file is logged as 'view'", (await one(`select action from public.medical_access_log order by id desc limit 1`)).action === "view");
+await refused("reception can't log a view (no medical)", RECEPTION, `select public.log_medical_view(${patientA})`);
+expect("only the owner reads the log", (await seen(OWNER, "public.medical_access_log")) === 3 && (await seen(DOCTOR, "public.medical_access_log")) === 0);
+await refused("the owner erases the log", OWNER, `delete from public.medical_access_log`);
+await refused("staff write to the log directly", DOCTOR, `insert into public.medical_access_log (staff_id, patient_id, action)
+  select id, ${patientA}, 'view' from public.staff limit 1`);
+
 const rls = (await db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`)).rows;
 expect("RLS on every table" + (rls.length ? ` (missing: ${rls.map((r) => r.relname)})` : ""), rls.length === 0);
 
