@@ -1,0 +1,93 @@
+/*
+ * Brand base: colors, fonts, spacing, radii and shadows (task −1.3, D-21, D-24).
+ * Source of truth for the look. Task 0.5 copies these tokens into app/globals.css (@theme).
+ *
+ * Palette: calm sage green on a near-white mint background, with a warm sand accent.
+ * Light sections (hero text sits on a photo, services, journey, FAQ) on `background`,
+ * soft bands (about) on `secondary`, dark bands (care, contact) on `primary` / `primary-deep`.
+ */
+
+@import url("https://fonts.googleapis.com/css2?family=Amiri:wght@400;700&family=Tajawal:wght@300;400;500;700&display=swap");
+
+:root {
+  /* ---------- Colors ---------- */
+  --color-background: #f4f8f6;         /* page background */
+  --color-foreground: #263028;         /* main text */
+  --color-card: #fbfefc;               /* cards, form fields */
+  --color-secondary: #e8f1f0;          /* soft band ("about") */
+  --color-muted: #e7eeeb;              /* subtle fills, hover */
+  --color-muted-foreground: #5d6c63;   /* body copy, captions */
+  --color-border: #d4ddd9;             /* lines, card borders */
+
+  --color-primary: #344b40;            /* buttons, icons, dark band ("care") */
+  --color-primary-deep: #23332a;       /* darkest band ("contact"), hero overlay */
+  --color-primary-foreground: #ffffff; /* text on primary */
+
+  --color-accent: #a98c5e;             /* sand: eyebrows, step numbers. Decorative and small text only */
+  --color-destructive: #d03833;        /* errors, "rejected", "cancelled" */
+
+  /* Appointment status (D-10, R-6). Used as small dots/badges, never as large fills */
+  --color-status-pending: #a98c5e;     /* بانتظار التأكيد */
+  --color-status-confirmed: #344b40;   /* مؤكَّد */
+  --color-status-completed: #5d6c63;   /* مكتمل */
+  --color-status-cancelled: #d03833;   /* ملغى / مرفوض */
+
+  /* Hero: photo with a green wash from the text side (RTL: right) and a fade into the page at the bottom */
+  --hero-overlay:
+    linear-gradient(0deg, var(--color-background) 0%, transparent 15%),
+    linear-gradient(270deg,
+      color-mix(in oklab, var(--color-primary-deep) 68%, transparent) 0%,
+      color-mix(in oklab, var(--color-primary-deep) 22%, transparent) 60%,
+      color-mix(in oklab, var(--color-primary-deep) 10%, transparent) 100%);
+
+  /* ---------- Fonts ---------- */
+  --font-display: "Amiri", serif;            /* h1, h2, h3, the clinic name */
+  --font-sans: "Tajawal", system-ui, sans-serif; /* everything else */
+
+  --text-hero: 64px;          /* 56px ≤1024px, 47px on mobile */
+  --text-hero-sub: 43px;      /* 36px ≤1024px, 31px on mobile */
+  --text-h2: 40px;
+  --text-h3: 24px;
+  --text-lead: 18px;
+  --text-body: 15px;
+  --text-small: 14px;
+  --text-eyebrow: 13px;
+  --leading-heading: 1.4;
+  --leading-body: 2;
+
+  /* ---------- Spacing ---------- */
+  --section-pad-y: 100px;     /* 65px on mobile */
+  --band-pad-y: 85px;         /* 60px on mobile */
+  --content-max: 1152px;
+  --page-gutter: 48px;        /* 28px ≤1024px, 20px on mobile */
+
+  /* ---------- Radii: soft cards, pill buttons ---------- */
+  --radius: 16px;             /* cards, photos, the request form */
+  --radius-field: 12px;       /* inputs */
+  --radius-pill: 999px;       /* buttons */
+
+  /* ---------- Shadows (very light; the design relies on borders, not shadows) ---------- */
+  --shadow-soft: 0 12px 30px -24px rgb(35 51 42 / 0.35);
+
+  /* ---------- Motion ---------- */
+  --ease-out: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --duration-appear: 0.9s;    /* "gently-appear" on the hero text */
+}
+
+/* Minimal defaults so design/*.html pages look right when opened directly. */
+html { scroll-behavior: smooth; }
+body {
+  margin: 0;
+  background: var(--color-background);
+  color: var(--color-foreground);
+  font-family: var(--font-sans);
+  font-size: var(--text-body);
+  line-height: var(--leading-body);
+  -webkit-font-smoothing: antialiased;
+}
+h1, h2, h3 { font-family: var(--font-display); font-weight: 400; margin: 0; }
+.eyebrow { color: var(--color-accent); font-size: var(--text-eyebrow); font-weight: 500; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+}
