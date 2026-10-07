@@ -9,3 +9,20 @@ export function formatDays(days: number[]): string {
     .map((d) => DAY_NAMES[d])
     .join("، ");
 }
+
+const TZ = "Asia/Hebron";
+
+/** "الثلاثاء 14 تشرين الأول" (D-18). */
+export function formatDate(iso: string): string {
+  return new Intl.DateTimeFormat("ar-PS-u-nu-latn", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
+}
+
+/** "4:30 م" (D-18). */
+export function formatTime(iso: string): string {
+  return new Intl.DateTimeFormat("ar-PS-u-nu-latn", { timeZone: TZ, hour: "numeric", minute: "2-digit" }).format(new Date(iso));
+}
+
+/** Hour 0-23 in Hebron, to split times into "صباحًا" and "مساءً". */
+export function hebronHour(iso: string): number {
+  return Number(new Intl.DateTimeFormat("en-US", { timeZone: TZ, hour: "numeric", hourCycle: "h23" }).format(new Date(iso)));
+}
