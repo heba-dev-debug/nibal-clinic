@@ -1079,7 +1079,9 @@ export type Database = {
         }
         Returns: Json
       }
+      cancel_by_token: { Args: { p_token: string }; Returns: Json }
       expire_proposals: { Args: never; Returns: number }
+      get_appointment_by_token: { Args: { p_token: string }; Returns: Json }
       get_available_slots: {
         Args: {
           p_clinic_id: string
@@ -1105,6 +1107,7 @@ export type Database = {
         }
         Returns: string[]
       }
+      get_proposal: { Args: { p_token: string }; Returns: Json }
       has_permission: { Args: { p: string }; Returns: boolean }
       is_owner: { Args: never; Returns: boolean }
       is_staff: { Args: never; Returns: boolean }

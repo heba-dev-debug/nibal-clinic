@@ -183,10 +183,48 @@ export async function getMyAppointments(): Promise<MyAppointment[]> {
   return mocks.getMyAppointments(); // TODO(4.1): appointments of the signed-in patient (RLS)
 }
 
+/** The reply link of a proposed time (3.8). null for a link that never existed. */
 export async function getProposal(token: string): Promise<Proposal | null> {
-  return mocks.getProposal(token); // TODO(3.8): by proposal_token_hash
+  const { data, error } = await createPublicClient().rpc("get_proposal", { p_token: token });
+  if (error) throw new Error(`Couldn't read the proposal: ${error.message}`);
+  const p = data as {
+    appointment_number: number; clinic_name: string; service_name: string; requested_starts_at: string;
+    proposed_starts_at: string; expires_at: string | null; state: Proposal["state"];
+  } | null;
+  if (!p) return null;
+  return {
+    appointmentNumber: p.appointment_number,
+    clinicName: p.clinic_name,
+    serviceName: p.service_name,
+    requestedStartsAt: p.requested_starts_at,
+    proposedStartsAt: p.proposed_starts_at,
+    expiresAt: p.expires_at ?? p.proposed_starts_at,
+    state: p.state,
+  };
 }
 
+/** The private appointment link (3.9, D-33): this appointment only, first name, nothing medical. */
 export async function getAppointmentByToken(token: string): Promise<PublicAppointment | null> {
-  return mocks.getAppointmentByToken(token); // TODO(3.9): by access_token_hash
+  const { data, error } = await createPublicClient().rpc("get_appointment_by_token", { p_token: token });
+  if (error) throw new Error(`Couldn't read the appointment: ${error.message}`);
+  const a = data as {
+    number: number; first_name: string; starts_at: string; clinic_name: string; clinic_address: string | null;
+    map_url: string | null; service_name: string; status: PublicAppointment["status"]; cancel_reason: string | null;
+    can_cancel: boolean; proposal: { requested_starts_at: string } | null;
+  } | null;
+  if (!a) return null;
+  return {
+    number: a.number,
+    firstName: a.first_name,
+    startsAt: a.starts_at,
+    clinicName: a.clinic_name,
+    clinicAddress: a.clinic_address,
+    mapUrl: a.map_url,
+    serviceName: a.service_name,
+    status: a.status,
+    cancelReason: a.cancel_reason,
+    canCancel: a.can_cancel,
+    // the private link itself answers the proposal (respond_to_proposal accepts it)
+    proposal: a.proposal ? { token, requestedStartsAt: a.proposal.requested_starts_at } : null,
+  };
 }
