@@ -2,7 +2,7 @@
 
 هاي **مسودة** لـ A يبلّش منها بالمرحلة 1، مكتوبة على المتطلبات الكاملة ([REQUIREMENTS.md](REQUIREMENTS.md)). كل تعديل بملف migration (شوف [CONTRIBUTING.md](CONTRIBUTING.md#قاعدة-البيانات)).
 
-**الجديد عن المسودة الأولى:** عيادتين وكل إشي إله عيادة (D-25)، الحجز طلب والدكتورة بتقبل أو بترفض أو بتقترح وقت (D-10)، ملف المريض والمعاينات (D-13)، المدفوعات والمصاريف (D-12)، الصلاحيات (D-27)، والإشعارات (D-26). **انشال:** `gallery_items` و `testimonials` (المرحلة 8، D-19) و `booking_mode`.
+**الجديد عن المسودة الأولى:** عيادتين وكل إشي إله عيادة (D-25)، الحجز طلب والدكتورة بتقبل أو بترفض أو بتقترح وقت (D-10)، ملف المريض والمعاينات (D-13)، المدفوعات والمصاريف (D-12)، الصلاحيات (D-27)، والإشعارات (D-26). **انشال:** `testimonials` (المرحلة 8) و `booking_mode`. و `gallery_items` **رجعت** (حالاتنا، D-19).
 
 ---
 
@@ -17,6 +17,7 @@
 | `getService(slug)` | `ServiceDetail \| null` | `/services/[slug]` |
 | `getDoctors()` | `DoctorCard[]` | `/book` (الخطوة مخفية لطبيبة وحدة، D-20) |
 | `getFaqs()` | `Faq[]` | الرئيسية |
+| `getGallery({ category? })` | `GalleryItem[]` الظاهرة بالترتيب (D-19) | `/cases`، وعيّنة بالرئيسية |
 | `getSiteContent()` | `SiteContent`: نصوص الرئيسية من `site_content` | الرئيسية |
 | `getAnnouncement()` | `Announcement \| null`: الإعلان الظاهر هلق | كل الموقع |
 | `getVisitingDays({ serviceId })` | `VisitingDay[]`: أيام زيارة الطبيب اللي بيعمل الخدمة | صفحة الخدمة، `/book` |
@@ -93,6 +94,16 @@ export type ServiceDetail = ServiceCard & { description: string };
 export type DoctorCard = { id: string; slug: string; name: string; title: string; photoUrl: string | null };
 
 export type Faq = { id: string; question: string; answer: string };
+
+// D-19: a published before/after case. No patient name or link to the patient file.
+export type GalleryItem = {
+  id: string;
+  category: string;          // "تبييض"، "تلبيس"…
+  title: string;             // "تبييض بجلسة واحدة"
+  description: string | null;
+  beforeUrl: string;
+  afterUrl: string;
+};
 
 export type SiteContent = { heroTitle: string; heroSubtitle: string; heroText: string; aboutTitle: string; aboutText: string };
 export type Announcement = { id: string; text: string; endsAt: string | null };
@@ -303,6 +314,7 @@ export type BookAppointmentResult = { number: number; startsAt: string; clinicNa
 | `lib/actions/admin/patients.ts` | `updatePatient`، `saveVisit` (المعاينة)، `saveProcedure` (`medical`) |
 | `lib/actions/admin/finance.ts` | `addPayment`، `addExpense`، `updateExpense`، `deleteExpense` (`finance`) |
 | `lib/actions/admin/settings.ts` | الخدمات والأسعار، العيادات، الدوام والإجازات، **أطباء زائرين وجلساتهم**، الإعدادات (`settings`)، والموظفين (`owner`) |
+| `lib/actions/admin/gallery.ts` | `saveGalleryItem` (بيرفض بدون موافقة)، `deleteGalleryItem`، `reorderGallery`، ورفع الصور لـ bucket `gallery` (`settings`) |
 | `lib/actions/admin/tools.ts` | `createManualAppointment` (مع إنشاء مريض)، `closeTime({ clinicId?, startsAt, endsAt, reason, announce })`، `markReminded`، `completeWithPayment(id, amount, method)`، `saveSiteContent`، `saveAnnouncement` |
 
 **كل** دالة بـ `lib/actions/admin/*` أول سطر فيها: `const staff = await requirePermission("…")`. وكل إجراء بيغيّر موعد بيرجع كمان `patientMessage` عشان اللوحة تفتح زر واتساب جاهز (D-26).
@@ -321,6 +333,7 @@ export type BookAppointmentResult = { number: number; startsAt: string; clinicNa
 | `doctors` | `slug`، `name`، `title`، `bio`، `photo_url`، `sort`، `is_visible`، **`is_visiting`** (طبيب زائر بأيام محددة، D-28) |
 | `doctor_services` | `doctor_id`، `service_id` |
 | `faqs` | `question`، `answer`، `sort`، `is_visible` |
+| **`gallery_items`** | حالاتنا (D-19): `category`، `title`، `description`، `before_path`، `after_path` (Storage)، **`consent_confirmed`** (`check = true`)، `consent_note`، `is_visible`، `sort`، `created_by`. **بدون `patient_id`** |
 | **`site_content`** | `key` (مثلًا `hero_title`، `about_text`)، `value`. كل نصوص الرئيسية من هون (D-29) |
 | **`announcements`** | `text`، `starts_at`، `ends_at`، `is_visible`، `clinic_id` (اختياري). شريط بأعلى الموقع ("العيادة مغلقة يوم الخميس") |
 

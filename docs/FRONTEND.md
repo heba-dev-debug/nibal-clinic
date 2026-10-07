@@ -419,8 +419,11 @@ export async function getServices(): Promise<ServiceCard[]> {
 - **البديل:** `lib/mocks/clinics.ts` بالعيادتين ودوامهم الحقيقي + Issue "طلب" لـ A (`getClinics()` والنوع `Clinic`).
 - **الفرع:** `feat/clinics-section`
 
-#### 2.6 · ~~قبل وبعد~~
-انتقلت للمرحلة 8 (D-19). مش بالتصميم ولا بالمتطلبات.
+#### 2.6 · حالاتنا (قبل وبعد) 🟡
+- **الملفات:** `app/(site)/cases/page.tsx`، `components/BeforeAfterSlider.tsx`، `components/home/CasesTeaser.tsx`.
+- **الخطوات:** `/cases`: فلتر حسب النوع، ولكل حالة سلايدر (سحب بالماوس واللمس، والأسهم بالكيبورد). وبالرئيسية شريط صغير بحالة وحدة وزر. إذا ما في حالات، الشريط والرابط ما بيطلعوا.
+- **البديل:** `getGallery()` mock بصور توضيحية (مش صور مرضى).
+- **الفرع:** `feat/before-after`
 
 #### 2.7 · التواصل ونموذج "طلب موعد" 🟢
 - **الملفات:** `components/ContactSection.tsx`، `QuickRequestForm.tsx`.
@@ -559,6 +562,7 @@ export async function getServices(): Promise<ServiceCard[]> {
 | `DebtorsList`، `Cashbox` | المستحقات وصندوق اليوم | 5.21 |
 | `AdminSearch` | بحث سريع بأعلى اللوحة | 5.22 |
 | `DoctorsEditor` | الأطباء الزائرين وأيام زيارتهم بالتاريخ (D-28) | 5.15 |
+| `GalleryEditor` | حالاتنا: إضافة حالة بصورة قبل وبعد، الموافقة، إخفاء وترتيب (D-19) | 5.23 |
 | `PatientMessageButton` | بعد كل إجراء: "أرسل للمريض عبر واتساب" بالرسالة الجاهزة، وعلامة "لسا ما انبعت" (D-26) | 3.7، 5.3 |
 | `EnablePushButton` | "فعّل الإشعارات على هذا الجهاز"، وشرح الإضافة للشاشة الرئيسية على آيفون (D-26) | 3.6 |
 | `PatientsTable`، `PatientFile` | القائمة والبحث، والملف: البيانات، الزيارات، المعاينة، الإجراءات، المالية | 5.8، 5.11 |
