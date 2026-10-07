@@ -2,6 +2,5 @@
 // query, its line here goes. When this file is empty, delete it and lib/mocks (launch checklist).
 export { getAnnouncement, getSiteContent } from "@/lib/mocks/admin-tools";
 export {
-  cancelByToken, cancelMyAppointment, getAppointmentByToken, getMyAppointments, getProposal,
-  requestPasswordReset, respondToProposal, signIn, signUp,
+  cancelMyAppointment, getMyAppointments, requestPasswordReset, signIn, signUp,
 } from "@/lib/mocks/account";
