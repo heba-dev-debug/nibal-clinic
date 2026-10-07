@@ -372,6 +372,72 @@ expect("a known number keeps its first name", (await one(`select full_name from 
 expect("one patient row per number", (await one(`select count(*)::int n from public.patients where phone = '+970599000001'`)).n === 1);
 await refused("a visitor still can't read appointments", null, `select * from public.appointments`);
 
+// ---------- 1.7: the doctor's decisions and the patient's answer (D-10, D-34) ----------
+const apptAt = async (date, time) => (await one(`select id, number from public.appointments
+  where starts_at = ${at(date, time)} and status not in ('cancelled', 'rejected') order by number desc limit 1`));
+const call = async (user, sql) => (await as(user, `select ${sql} r`)).rows[0].r;
+const statusOf = async (id) => (await one(`select status from public.appointments where id = '${id}'`)).status;
+const setStatus = (user, id, status, reason = null) =>
+  call(user, `public.set_appointment_status('${id}', '${status}', ${reason ? `'${reason}'` : "null"})`);
+const propose = (user, id, date, time) => call(user, `public.propose_new_time('${id}', ${at(date, time)})`);
+const respond = (token, accept) => call(null, `public.respond_to_proposal('${token}', ${accept})`);
+
+const A = await apptAt(SAT, "14:30"), B = await apptAt(SAT, "15:00"), C = await apptAt(MON, "09:00");
+expect("finance can't decide on appointments → forbidden", (await setStatus(FINANCE, A.id, "confirmed")).error === "forbidden");
+await refused("a visitor can't call set_appointment_status", null, `select public.set_appointment_status('${A.id}', 'confirmed')`);
+expect("reception accepts a request", (await setStatus(RECEPTION, A.id, "confirmed")).ok === true && (await statusOf(A.id)) === "confirmed");
+expect("the decision is in the history, with who and from → to", (await one(`select count(*)::int n from public.appointment_events
+  where appointment_id = '${A.id}' and action = 'status' and from_status = 'requested' and to_status = 'confirmed' and actor = '${RECEPTION}'`)).n === 1);
+expect("accepting twice → invalid_input", (await setStatus(RECEPTION, A.id, "confirmed")).error === "invalid_input");
+expect("confirmed can't jump to completed", (await setStatus(RECEPTION, A.id, "completed")).error === "invalid_input");
+await refused("even a direct update can't skip a step", RECEPTION, `update public.appointments set status = 'completed' where id = '${A.id}'`);
+expect("arrived, then completed", (await setStatus(RECEPTION, A.id, "arrived")).ok && (await setStatus(RECEPTION, A.id, "completed")).ok);
+
+expect("reject with a reason", (await setStatus(RECEPTION, B.id, "rejected", "الدكتورة مسافرة")).ok === true
+  && (await one(`select reject_reason from public.appointments where id = '${B.id}'`)).reject_reason === "الدكتورة مسافرة");
+expect("a rejected request is final", (await setStatus(RECEPTION, B.id, "confirmed")).error === "invalid_input");
+expect("a rejected request frees its time", (await times(DEIR, CLEANING, SAT)).includes("15:00"));
+
+// proposing another time holds it; the first time is free again
+const pC = await propose(RECEPTION, C.id, MON, "10:00");
+const rowC = await one(`select status, to_char(previous_starts_at at time zone 'Asia/Hebron', 'HH24:MI') prev,
+  to_char(starts_at at time zone 'Asia/Hebron', 'HH24:MI') now from public.appointments where id = '${C.id}'`);
+expect("propose 10:00 instead of 09:00", pC.ok === true && /^[0-9a-f]{48}$/.test(pC.proposal_token) && rowC.status === "proposed" && rowC.prev === "09:00" && rowC.now === "10:00");
+t = await times(DEIR, CLEANING, MON);
+expect("the proposed time is held, the old one is free", !t.includes("10:00") && t.includes("09:00"));
+const D = (await request({ service: WHITENING, date: MON, time: "11:00", phone: "+970599000003" }));
+const dId = (await apptAt(MON, "11:00")).id;
+expect("proposing a time that's held → slot_taken", D.ok && (await propose(RECEPTION, dId, MON, "10:00")).error === "slot_taken");
+const pD = await propose(RECEPTION, dId, MON, "11:30");
+expect("moving an hour-long visit by 30 min isn't blocked by itself", pD.ok === true);
+expect("a rejected request can't get a proposal", (await propose(RECEPTION, B.id, MON, "13:00")).error === "invalid_input");
+
+// the patient answers from the link
+expect("a wrong link → proposal_expired", (await respond("0".repeat(48), true)).error === "proposal_expired");
+expect("the patient accepts → confirmed", (await respond(pC.proposal_token, true)).state === "accepted" && (await statusOf(C.id)) === "confirmed");
+expect("the proposal details are cleared", (await one(`select previous_starts_at p, proposal_token_hash h from public.appointments where id = '${C.id}'`)).h === null);
+expect("the same link again → proposal_expired", (await respond(pC.proposal_token, true)).error === "proposal_expired");
+expect("the patient declines → cancelled by the patient", (await respond(pD.proposal_token, false)).state === "declined"
+  && (await one(`select status, cancelled_by from public.appointments where id = '${dId}'`)).cancelled_by === "patient");
+expect("a declined proposal frees its time", (await times(DEIR, WHITENING, MON)).includes("11:30"));
+
+// unanswered proposals expire
+await request({ date: MON, time: "13:00", phone: "+970599000004" });
+const E = await apptAt(MON, "13:00"), pE = await propose(RECEPTION, E.id, MON, "13:30");
+await db.exec(`update public.appointments set proposal_expires_at = now() - interval '1 minute' where id = '${E.id}'`);
+expect("answering after the deadline → proposal_expired, and the time is let go",
+  (await respond(pE.proposal_token, true)).error === "proposal_expired" && (await statusOf(E.id)) === "cancelled");
+await request({ date: MON, time: "14:00", phone: "+970599000005" });
+const F = await apptAt(MON, "14:00");
+await propose(RECEPTION, F.id, MON, "14:30");
+await db.exec(`update public.appointments set proposal_expires_at = now() - interval '1 minute' where id = '${F.id}'`);
+expect("expire_proposals() cancels unanswered proposals", (await one(`select public.expire_proposals() n`)).n === 1 && (await statusOf(F.id)) === "cancelled");
+
+// D-34: deleting a mistaken appointment leaves its number in the history
+await as(OWNER, `delete from public.appointments where id = '${F.id}'`);
+expect("a deleted appointment is logged with its number", (await one(`select count(*)::int n from public.appointment_events
+  where appointment_number = ${F.number} and action = 'deleted' and actor = '${OWNER}'`)).n === 1);
+
 const rls = (await db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`)).rows;
 expect("RLS on every table" + (rls.length ? ` (missing: ${rls.map((r) => r.relname)})` : ""), rls.length === 0);
 
