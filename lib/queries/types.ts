@@ -129,6 +129,7 @@ export type AdminAppointment = {
   endsAt: string;
   clinicId: string;
   clinicName: string;
+  serviceId: string;
   serviceName: string;
   doctorName: string;
   patient: { id: string; name: string; phone: string };

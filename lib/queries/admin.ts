@@ -35,11 +35,11 @@ const money = (n: number | string | null | undefined) => Number(n ?? 0);
 const safe = (s: string) => s.replace(/[,()%*:."\\]/g, " ").trim();
 
 export const APPOINTMENT_COLUMNS =
-  "id, number, starts_at, ends_at, clinic_id, status, source, patient_note, patient_notified_at, cancelled_by, " +
+  "id, number, starts_at, ends_at, clinic_id, service_id, status, source, patient_note, patient_notified_at, cancelled_by, " +
   "clinics (name), services (name), doctors (name), patients (id, full_name, phone)";
 
 type AppointmentRow = {
-  id: string; number: number; starts_at: string; ends_at: string; clinic_id: string; status: AppointmentStatus;
+  id: string; number: number; starts_at: string; ends_at: string; clinic_id: string; service_id: string; status: AppointmentStatus;
   source: AdminAppointment["source"]; patient_note: string | null; patient_notified_at: string | null;
   cancelled_by: string | null; clinics: { name: string } | null; services: { name: unknown } | null;
   doctors: { name: string } | null; patients: { id: string; full_name: string; phone: string } | null;
@@ -58,6 +58,7 @@ export function toAdminAppointment(r: AppointmentRow): AdminAppointment {
     endsAt: r.ends_at,
     clinicId: r.clinic_id,
     clinicName: r.clinics?.name ?? "",
+    serviceId: r.service_id,
     serviceName: (r.services?.name as { ar?: string } | null)?.ar ?? "",
     doctorName: r.doctors?.name ?? "",
     patient: { id: r.patients?.id ?? "", name: r.patients?.full_name ?? "", phone: r.patients?.phone ?? "" },

@@ -3,11 +3,13 @@
 import { useEffect, useRef, useState } from "react";
 import Link from "next/link";
 import { CalendarClock, Search, User } from "lucide-react";
-import { searchAdmin, type SearchHit } from "@/lib/mocks/admin-tools"; // MOCK until A's searchAdmin (#97)
+import { useAdminActions } from "./AdminActions";
+import type { SearchHit } from "@/lib/queries/types";
 
 // Task 5.22: find a patient by part of the name or number, or an appointment by its number (#1042).
 // patientHref: "/admin/patients/{id}?clinic=…" ({id} is replaced).
 export default function AdminSearch({ patientHref }: { patientHref: string }) {
+  const { search: searchAdmin } = useAdminActions();
   const [q, setQ] = useState("");
   const [hits, setHits] = useState<SearchHit[]>([]);
   const [open, setOpen] = useState(false);
@@ -23,7 +25,7 @@ export default function AdminSearch({ patientHref }: { patientHref: string }) {
       alive = false;
       clearTimeout(t);
     };
-  }, [q]);
+  }, [q, searchAdmin]);
 
   useEffect(() => {
     const close = (e: MouseEvent) => !box.current?.contains(e.target as Node) && setOpen(false);

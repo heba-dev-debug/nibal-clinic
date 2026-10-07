@@ -5,7 +5,8 @@ import { CalendarOff, CircleCheck } from "lucide-react";
 import { Button } from "../Button";
 import MessageList from "./MessageList";
 // MOCK until A's closeTime / getAffectedAppointments / saveAnnouncement (#92)
-import { closeTime, closureMessage, getAffectedAppointments } from "@/lib/mocks/admin-tools";
+import { useAdminActions } from "./AdminActions";
+import { closureMessage } from "@/lib/messages";
 import { hebronToIso } from "@/lib/mocks/dates";
 import type { AdminAppointment } from "@/lib/mocks/admin-types";
 import type { ActionResult, Announcement, Clinic } from "@/lib/mocks/types";
@@ -16,6 +17,7 @@ const field = "h-11 w-full rounded-field border border-border bg-background px-3
 type SaveAnnouncement = (next: { text: string; endsAt: string | null } | null) => Promise<ActionResult<Announcement | null>>;
 
 export default function CloseTimeFlow({ clinics, today, saveAnnouncement }: { clinics: Clinic[]; today: string; saveAnnouncement: SaveAnnouncement }) {
+  const { closeTime, affected: getAffectedAppointments } = useAdminActions();
   const [form, setForm] = useState({ clinicId: "all", from: today, to: today, allDay: true, startTime: "12:00", endTime: "14:00", reason: "", announce: true });
   const [affected, setAffected] = useState<AdminAppointment[] | null>(null);
   const [pending, setPending] = useState(false);

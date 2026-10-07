@@ -6,9 +6,10 @@ import { ChevronLeft, ChevronRight, Phone, X } from "lucide-react";
 import { Button } from "../Button";
 import StatusBadge from "../account/StatusBadge";
 import PatientMessageButton from "./PatientMessageButton";
+import NotSentBadge from "./NotSentBadge";
 import { formatClock, formatDay, formatPhone, hebronDate } from "./admin-format";
 // MOCK until A's lib/actions/admin/appointments.ts
-import { cancelAppointment, deleteAppointment, setStatus } from "@/lib/mocks/admin";
+import { useAdminActions } from "./AdminActions";
 import type { AdminAppointment, PatientMessage } from "@/lib/mocks/admin-types";
 import type { AppointmentStatus } from "@/lib/mocks/types";
 
@@ -49,6 +50,7 @@ type CalendarProps = { appointments: AdminAppointment[]; today: string; patientH
 
 // Task 5.3: day / week / month with status colors; tap an appointment for details and status changes.
 export default function AppointmentsCalendar({ appointments: initial, today, patientHref, showClinic }: CalendarProps) {
+  const { cancelAppointment, deleteAppointment, setStatus } = useAdminActions();
   const [appointments, setAppointments] = useState(initial);
   const [view, setView] = useState<View>("week");
   const [cursor, setCursor] = useState(today);
@@ -81,18 +83,22 @@ export default function AppointmentsCalendar({ appointments: initial, today, pat
   async function changeStatus(status: "arrived" | "completed" | "no_show") {
     if (!selected) return;
     setPending(status);
+    setError("");
     const result = await setStatus(selected.id, status);
     setPending(null);
     if (result.ok) update({ ...selected, status });
+    else setError(result.error.message);
   }
 
   // D-34: cancel keeps the appointment in the patient's history and messages the reason; delete is for mistakes.
   const [removing, setRemoving] = useState<null | "cancel" | "delete">(null);
   const [reason, setReason] = useState("");
+  const [error, setError] = useState("");
 
   async function cancel() {
     if (!selected) return;
     setPending("cancel");
+    setError("");
     const result = await cancelAppointment(selected.id, reason);
     setPending(null);
     if (result.ok) {
@@ -100,19 +106,20 @@ export default function AppointmentsCalendar({ appointments: initial, today, pat
       setMessage(result.data.patientMessage);
       setRemoving(null);
       setReason("");
-    }
+    } else setError(result.error.message);
   }
 
   async function remove() {
     if (!selected) return;
     setPending("delete");
+    setError("");
     const result = await deleteAppointment(selected.id);
     setPending(null);
     if (result.ok) {
       setAppointments((list) => list.filter((x) => x.id !== selected.id));
       setSelected(null);
       setRemoving(null);
-    }
+    } else setError(result.error.message);
   }
 
   const title =
@@ -127,6 +134,7 @@ export default function AppointmentsCalendar({ appointments: initial, today, pat
         setMessage(null);
         setRemoving(null);
         setReason("");
+        setError("");
       }}
       className={`block w-full rounded-md border-s-[3px] px-2 py-1.5 text-start text-xs transition-colors hover:brightness-95 ${CHIP[a.status]}`}
     >
@@ -251,7 +259,11 @@ export default function AppointmentsCalendar({ appointments: initial, today, pat
             </div>
             <p className="mt-4 text-sm">{formatDay(selected.startsAt)}، {formatClock(selected.startsAt)}</p>
             <p className="text-sm text-muted-foreground">{selected.serviceName} · {selected.clinicName}</p>
-            <div className="mt-3"><StatusBadge status={selected.status} /></div>
+            <div className="mt-3 flex flex-wrap gap-2">
+              <StatusBadge status={selected.status} />
+              {!selected.patientNotified && !message && <NotSentBadge />}
+            </div>
+            {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
 
             {["confirmed", "arrived"].includes(selected.status) && (
               <div className="mt-5 flex flex-wrap gap-2">
@@ -296,7 +308,7 @@ export default function AppointmentsCalendar({ appointments: initial, today, pat
                 )}
               </div>
             )}
-            {message && <div className="mt-5"><PatientMessageButton appointmentId={selected.id} message={message} /></div>}
+            {message && <div className="mt-5"><PatientMessageButton appointmentId={selected.id} message={message} onSent={() => update({ ...selected, patientNotified: true })} /></div>}
           </div>
         </div>
       )}
