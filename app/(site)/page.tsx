@@ -1,0 +1,30 @@
+import Hero from "@/components/home/Hero";
+import ServicesSection from "@/components/home/ServicesSection";
+import ClinicsSection from "@/components/home/ClinicsSection";
+import AboutSection from "@/components/home/AboutSection";
+import JourneySteps from "@/components/home/JourneySteps";
+import CareBand from "@/components/home/CareBand";
+import FaqSection from "@/components/home/FaqSection";
+import ContactSection from "@/components/home/ContactSection";
+// MOCK until #25 and #80: then all from "@/lib/queries"
+import { getSettings } from "@/lib/mocks/settings";
+import { getServices } from "@/lib/mocks/services";
+import { getClinics } from "@/lib/mocks/clinics";
+import { getFaqs } from "@/lib/mocks/faqs";
+
+export default async function HomePage() {
+  const [settings, services, clinics, faqs] = await Promise.all([getSettings(), getServices(), getClinics(), getFaqs()]);
+
+  return (
+    <>
+      <Hero name={settings.name} title={settings.heroTitle} subtitle={settings.heroSubtitle} />
+      <ServicesSection services={services} />
+      <ClinicsSection clinics={clinics} />
+      <AboutSection name={settings.name} />
+      <JourneySteps />
+      <CareBand />
+      <FaqSection faqs={faqs} />
+      <ContactSection name={settings.name} whatsapp={settings.whatsapp} phone={settings.phones[0]} />
+    </>
+  );
+}
