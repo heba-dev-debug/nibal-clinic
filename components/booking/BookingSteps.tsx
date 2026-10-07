@@ -1,0 +1,407 @@
+"use client";
+
+import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useRouter } from "next/navigation";
+import { ArrowRight, CalendarDays, Check, Clock, MapPin } from "lucide-react";
+import { Button } from "../Button";
+import ServiceIcon from "../ServiceIcon";
+import PhoneField, { splitPhone, toE164 } from "./PhoneField";
+import { formatDate, formatDays, formatTime, hebronHour } from "../format";
+import { BOOKING_CONTACT_KEY, LAST_REQUEST_KEY } from "../site-links";
+// MOCK until #25 / #80: then getOpenDays / getAvailableSlots through A's server route, and bookAppointment from "@/lib/actions"
+import { bookAppointment, getAvailableSlots, getOpenDays } from "@/lib/mocks/booking";
+import type { Clinic, DoctorCard, ServiceCard } from "@/lib/mocks/types";
+
+// The doctor step is left out while there is one doctor (D-20). Add "doctor" after "service" when a second one joins.
+const STEPS = ["clinic", "service", "day", "time", "info", "confirm"] as const;
+type Step = (typeof STEPS)[number];
+
+const STEP_TITLES: Record<Step, string> = {
+  clinic: "اختر العيادة",
+  service: "اختر الخدمة",
+  day: "اختر اليوم",
+  time: "اختر الوقت",
+  info: "معلوماتك",
+  confirm: "راجع طلبك",
+};
+
+type BookingStepsProps = {
+  clinics: Clinic[];
+  services: ServiceCard[];
+  doctors: DoctorCard[];
+  initialClinic?: string; // slug from ?clinic=
+  initialService?: string; // slug from ?service=
+};
+
+export default function BookingSteps({ clinics, services, doctors, initialClinic, initialService }: BookingStepsProps) {
+  const router = useRouter();
+  const presetClinic = clinics.find((c) => c.slug === initialClinic);
+  const presetService = services.find((s) => s.slug === initialService);
+
+  const [clinicId, setClinicId] = useState(presetClinic?.id ?? (clinics.length === 1 ? clinics[0].id : ""));
+  const [serviceId, setServiceId] = useState(
+    presetService && (!presetClinic || presetService.clinicIds.includes(presetClinic.id)) ? presetService.id : "",
+  );
+  const [date, setDate] = useState("");
+  const [startsAt, setStartsAt] = useState("");
+  const [name, setName] = useState("");
+  const [phone, setPhone] = useState({ code: "+970", local: "" });
+  const [note, setNote] = useState("");
+  const [step, setStep] = useState<Step>(() => (!clinicId ? "clinic" : !serviceId ? "service" : "day"));
+  const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
+  const [notice, setNotice] = useState("");
+  const [pending, setPending] = useState(false);
+
+  // Name and phone handed over by the home page form (D-22). Read once, after mount.
+  useEffect(() => {
+    try {
+      const saved = JSON.parse(sessionStorage.getItem(BOOKING_CONTACT_KEY) ?? "null");
+      if (saved?.name) setName(saved.name); // eslint-disable-line react-hooks/set-state-in-effect
+      if (saved?.phone) setPhone(splitPhone(String(saved.phone).trim()));
+    } catch {
+      // nothing saved
+    }
+  }, []);
+
+  const clinic = clinics.find((c) => c.id === clinicId);
+  const service = services.find((s) => s.id === serviceId);
+  const clinicServices = services.filter((s) => !clinicId || s.clinicIds.includes(clinicId));
+  const clinicsForService = presetService && !clinicId ? clinics.filter((c) => presetService.clinicIds.includes(c.id)) : clinics;
+
+  const days = useMemo(() => (clinicId && serviceId ? getOpenDays({ clinicId, serviceId }) : []), [clinicId, serviceId]);
+  const slots = useMemo(
+    () => (clinicId && serviceId && date ? getAvailableSlots({ clinicId, serviceId, date }) : []),
+    [clinicId, serviceId, date],
+  );
+
+  const index = STEPS.indexOf(step);
+  const go = (next: Step) => {
+    setNotice("");
+    setStep(next);
+    window.scrollTo({ top: 0, behavior: "smooth" });
+  };
+
+  function pickClinic(id: string) {
+    setClinicId(id);
+    if (service && !service.clinicIds.includes(id)) setServiceId("");
+    setDate("");
+    setStartsAt("");
+    go(service && service.clinicIds.includes(id) ? "day" : "service");
+  }
+
+  function validateInfo() {
+    const next: typeof errors = {};
+    if (name.trim().length < 2) next.name = "اكتب اسمك (حرفان على الأقل).";
+    if (!toE164(phone.code, phone.local)) next.phone = "اكتب رقم موبايل صحيح، مثل 0591234567.";
+    setErrors(next);
+    return !next.name && !next.phone;
+  }
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    if (pending || !clinic || !service) return;
+    setPending(true);
+    const result = await bookAppointment({
+      clinicId: clinic.id,
+      serviceId: service.id,
+      doctorId: doctors.length === 1 ? doctors[0].id : undefined,
+      startsAt,
+      patient: { name: name.trim(), phone: toE164(phone.code, phone.local)!, note: note.trim() || undefined },
+    });
+    setPending(false);
+
+    if (result.ok) {
+      try {
+        sessionStorage.setItem(
+          LAST_REQUEST_KEY,
+          JSON.stringify({ ...result.data, serviceName: service.name.ar, clinicArea: clinic.area }),
+        );
+        sessionStorage.removeItem(BOOKING_CONTACT_KEY);
+      } catch {
+        // the done page falls back to the number only
+      }
+      router.push(`/book/done?n=${result.data.number}`);
+    } else if (result.error.code === "slot_taken") {
+      // Gentle message, back to the times, name and phone stay (FRONTEND.md, section 7).
+      setStartsAt("");
+      setStep("time");
+      setNotice("للأسف، سبقك أحدهم إلى هذا الوقت قبل لحظات. اختر وقتًا آخر، ومعلوماتك محفوظة.");
+    } else {
+      setNotice(result.error.message);
+    }
+  }
+
+  const morning = slots.filter((s) => hebronHour(s.startsAt) < 12);
+  const evening = slots.filter((s) => hebronHour(s.startsAt) >= 12);
+
+  return (
+    <div>
+      {/* Progress */}
+      <div className="mb-8">
+        <div className="mb-2 flex items-center justify-between text-xs text-muted-foreground">
+          <span>
+            الخطوة {index + 1} من {STEPS.length}
+          </span>
+          {index > 0 && (
+            <button type="button" onClick={() => go(STEPS[index - 1])} className="flex items-center gap-1 text-primary hover:underline">
+              <ArrowRight className="size-3.5" aria-hidden />
+              رجوع
+            </button>
+          )}
+        </div>
+        <div className="h-1 overflow-hidden rounded-full bg-muted" aria-hidden>
+          <div className="h-full rounded-full bg-primary transition-[width] duration-300" style={{ width: `${((index + 1) / STEPS.length) * 100}%` }} />
+        </div>
+      </div>
+
+      <h1 className="mb-2 text-3xl sm:text-4xl">{STEP_TITLES[step]}</h1>
+
+      {notice && (
+        <p role="alert" className="my-5 rounded-field border border-accent/40 bg-accent/10 px-4 py-3 text-sm">
+          {notice}
+        </p>
+      )}
+
+      {/* 1. Clinic */}
+      {step === "clinic" && (
+        <div className="mt-6 grid gap-3">
+          {clinicsForService.map((c) => (
+            <Choice key={c.id} selected={c.id === clinicId} onClick={() => pickClinic(c.id)}>
+              <span className="block font-display text-xl">{c.name}</span>
+              <span className="mt-2 flex items-center gap-2 text-sm text-muted-foreground">
+                <MapPin className="size-4" strokeWidth={1.5} aria-hidden />
+                {c.area}
+              </span>
+              <span className="mt-1 flex items-center gap-2 text-sm">
+                <CalendarDays className="size-4 text-primary" strokeWidth={1.5} aria-hidden />
+                {formatDays(c.days)}، {c.hoursText}
+              </span>
+            </Choice>
+          ))}
+        </div>
+      )}
+
+      {/* 2. Service */}
+      {step === "service" && (
+        <div className="mt-6 grid gap-3 sm:grid-cols-2">
+          {clinicServices.map((s) => (
+            <Choice
+              key={s.id}
+              selected={s.id === serviceId}
+              onClick={() => {
+                setServiceId(s.id);
+                setDate("");
+                setStartsAt("");
+                go("day");
+              }}
+            >
+              <span className="flex items-center gap-3">
+                <ServiceIcon name={s.icon} className="size-5 shrink-0 text-primary" />
+                <span>
+                  <span className="block text-[15px] font-medium">{s.name.ar}</span>
+                  <span className="text-xs text-muted-foreground">{s.category} · حوالي {s.durationMin} دقيقة</span>
+                </span>
+              </span>
+            </Choice>
+          ))}
+        </div>
+      )}
+
+      {/* 3. Day */}
+      {step === "day" && clinic && (
+        <>
+          <p className="text-sm text-muted-foreground">
+            {clinic.name} تستقبل المرضى أيام {formatDays(clinic.days)}.
+          </p>
+          <div className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-5">
+            {days.map((d) => {
+              const iso = `${d.date}T12:00:00Z`;
+              const [weekdayName, dayMonth] = formatDate(iso).split("، ");
+              return (
+                <button
+                  key={d.date}
+                  type="button"
+                  disabled={!d.open}
+                  aria-pressed={d.date === date}
+                  onClick={() => {
+                    setDate(d.date);
+                    setStartsAt("");
+                    go("time");
+                  }}
+                  className="flex min-h-18 flex-col items-center justify-center rounded-field border border-border bg-card px-2 py-2 text-center transition-colors hover:border-primary disabled:cursor-not-allowed disabled:border-transparent disabled:bg-muted/60 disabled:text-muted-foreground/60 aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                >
+                  <span className="text-sm font-medium">{weekdayName}</span>
+                  <span className="text-xs opacity-80">{d.open ? dayMonth : "مغلق"}</span>
+                </button>
+              );
+            })}
+          </div>
+        </>
+      )}
+
+      {/* 4. Time */}
+      {step === "time" && (
+        <>
+          <p className="text-sm text-muted-foreground">{formatDate(`${date}T12:00:00Z`)}، بتوقيت فلسطين.</p>
+          {slots.length === 0 ? (
+            <p className="mt-6 rounded-field bg-muted px-4 py-5 text-sm">لا توجد مواعيد متاحة في هذا اليوم، جرّب يومًا آخر.</p>
+          ) : (
+            [
+              { label: "صباحًا", list: morning },
+              { label: "مساءً", list: evening },
+            ].map(
+              (group) =>
+                group.list.length > 0 && (
+                  <div key={group.label} className="mt-6">
+                    <h2 className="mb-3 font-sans text-sm text-muted-foreground">{group.label}</h2>
+                    <div className="grid grid-cols-3 gap-2 sm:grid-cols-4">
+                      {group.list.map((slot) => (
+                        <button
+                          key={slot.startsAt}
+                          type="button"
+                          aria-pressed={slot.startsAt === startsAt}
+                          onClick={() => {
+                            setStartsAt(slot.startsAt);
+                            go("info");
+                          }}
+                          className="h-12 rounded-field border border-border bg-card text-[15px] transition-colors hover:border-primary aria-pressed:border-primary aria-pressed:bg-primary aria-pressed:text-primary-foreground"
+                        >
+                          {formatTime(slot.startsAt)}
+                        </button>
+                      ))}
+                    </div>
+                  </div>
+                ),
+            )
+          )}
+        </>
+      )}
+
+      {/* 5. Info */}
+      {step === "info" && (
+        <form
+          className="mt-6 flex flex-col gap-5"
+          noValidate
+          onSubmit={(e) => {
+            e.preventDefault();
+            if (validateInfo()) go("confirm");
+          }}
+        >
+          <div>
+            <label htmlFor="b-name" className="mb-2 block text-sm">الاسم الكامل</label>
+            <input
+              id="b-name"
+              autoComplete="name"
+              value={name}
+              onChange={(e) => setName(e.target.value)}
+              onBlur={() => name && validateInfo()}
+              aria-invalid={!!errors.name}
+              aria-describedby={errors.name ? "b-name-error" : undefined}
+              className="h-12 w-full rounded-field border border-border bg-card px-4 text-[15px] focus:border-primary focus:outline-none aria-[invalid=true]:border-destructive"
+            />
+            {errors.name && <p id="b-name-error" className="mt-1.5 text-xs text-destructive">{errors.name}</p>}
+          </div>
+          <div>
+            <label htmlFor="b-phone" className="mb-2 block text-sm">رقم الموبايل</label>
+            <PhoneField
+              id="b-phone"
+              code={phone.code}
+              local={phone.local}
+              onChange={setPhone}
+              invalid={!!errors.phone}
+              describedBy={errors.phone ? "b-phone-error" : "b-phone-hint"}
+            />
+            {errors.phone ? (
+              <p id="b-phone-error" className="mt-1.5 text-xs text-destructive">{errors.phone}</p>
+            ) : (
+              <p id="b-phone-hint" className="mt-1.5 text-xs text-muted-foreground">نتواصل معك على هذا الرقم لتأكيد الموعد.</p>
+            )}
+          </div>
+          <div>
+            <label htmlFor="b-note" className="mb-2 block text-sm">
+              ملاحظة <span className="text-muted-foreground">(اختياري)</span>
+            </label>
+            <textarea
+              id="b-note"
+              rows={3}
+              maxLength={200}
+              value={note}
+              onChange={(e) => setNote(e.target.value)}
+              aria-describedby="b-note-hint"
+              className="w-full rounded-field border border-border bg-card px-4 py-3 text-[15px] focus:border-primary focus:outline-none"
+            />
+            <p id="b-note-hint" className="mt-1.5 text-xs text-muted-foreground">
+              يُرجى عدم كتابة معلومات طبية مفصّلة. ({note.length}/200)
+            </p>
+          </div>
+          <Button type="submit" size="lg" arrow className="mt-2 w-full sm:w-auto">
+            التالي
+          </Button>
+        </form>
+      )}
+
+      {/* 6. Confirm */}
+      {step === "confirm" && clinic && service && (
+        <form onSubmit={submit} className="mt-6">
+          <dl className="divide-y divide-border rounded-card border border-border bg-card text-sm">
+            <SummaryRow label="العيادة" value={clinic.name} onEdit={() => go("clinic")} />
+            <SummaryRow label="الخدمة" value={service.name.ar} onEdit={() => go("service")} />
+            <SummaryRow
+              label="الموعد"
+              value={
+                <span className="flex items-center gap-2">
+                  <Clock className="size-4 text-primary" strokeWidth={1.5} aria-hidden />
+                  {formatDate(startsAt)}، {formatTime(startsAt)}
+                </span>
+              }
+              onEdit={() => go("day")}
+            />
+            <SummaryRow
+              label="الاسم والرقم"
+              value={
+                <>
+                  {name} · <span dir="ltr">{toE164(phone.code, phone.local)}</span>
+                </>
+              }
+              onEdit={() => go("info")}
+            />
+          </dl>
+          <p className="mt-5 flex items-start gap-2 text-sm text-muted-foreground">
+            <Check className="mt-0.5 size-4 shrink-0 text-primary" aria-hidden />
+            هذا طلب موعد: تراجعه الدكتورة وتؤكّده، ويصلك الرد على واتساب.
+          </p>
+          <Button type="submit" size="lg" arrow pending={pending} className="mt-6 w-full sm:w-auto">
+            إرسال الطلب
+          </Button>
+        </form>
+      )}
+    </div>
+  );
+}
+
+function Choice({ selected, onClick, children }: { selected: boolean; onClick: () => void; children: React.ReactNode }) {
+  return (
+    <button
+      type="button"
+      onClick={onClick}
+      aria-pressed={selected}
+      className="w-full rounded-card border border-border bg-card p-5 text-start transition-colors hover:border-primary aria-pressed:border-primary aria-pressed:ring-1 aria-pressed:ring-primary"
+    >
+      {children}
+    </button>
+  );
+}
+
+function SummaryRow({ label, value, onEdit }: { label: string; value: React.ReactNode; onEdit: () => void }) {
+  return (
+    <div className="flex items-center justify-between gap-4 px-5 py-4">
+      <div>
+        <dt className="text-xs text-muted-foreground">{label}</dt>
+        <dd className="mt-1 text-[15px]">{value}</dd>
+      </div>
+      <button type="button" onClick={onEdit} className="shrink-0 text-xs text-primary hover:underline">
+        تعديل
+      </button>
+    </div>
+  );
+}

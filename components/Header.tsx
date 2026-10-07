@@ -21,6 +21,8 @@ export default function Header({ name }: { name: string }) {
   }, []);
 
   const overlay = pathname === "/" && !scrolled;
+  // Inside the booking flow the button would only send the patient back to step 1.
+  const showBook = !pathname.startsWith(BOOK_HREF);
 
   return (
     <header
@@ -49,17 +51,19 @@ export default function Header({ name }: { name: string }) {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link
-            href={BOOK_HREF}
-            className={`hidden h-10 items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors sm:inline-flex ${
-              overlay
-                ? "bg-primary-foreground/80 text-primary hover:bg-primary-foreground"
-                : "bg-primary text-primary-foreground hover:bg-primary-deep"
-            }`}
-          >
-            حجز موعد
-            <ArrowLeft className="size-4" aria-hidden />
-          </Link>
+          {showBook && (
+            <Link
+              href={BOOK_HREF}
+              className={`hidden h-10 items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors sm:inline-flex ${
+                overlay
+                  ? "bg-primary-foreground/80 text-primary hover:bg-primary-foreground"
+                  : "bg-primary text-primary-foreground hover:bg-primary-deep"
+              }`}
+            >
+              حجز موعد
+              <ArrowLeft className="size-4" aria-hidden />
+            </Link>
+          )}
           <MobileMenu overlay={overlay} />
         </div>
       </div>
