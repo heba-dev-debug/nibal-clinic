@@ -267,6 +267,73 @@ expect("finance can't delete a payment", (await changed(FINANCE, `delete from pu
 expect("finance corrects a payment", (await changed(FINANCE, `update public.payments set method = 'card'`)) === 1);
 expect("the owner deletes an expense", (await changed(OWNER, `delete from public.expenses`)) === 1);
 
+// ---------- 1.5: free times, decided by the database (D-30) ----------
+const hebronToday = `(now() at time zone 'Asia/Hebron')::date`;
+const nextDay = async (dow) => (await one(`select d::date::text d from generate_series(${hebronToday} + 2, ${hebronToday} + 8, interval '1 day') d
+  where extract(dow from d) = ${dow}`)).d;
+const idOf = async (table, slug) => (await one(`select id from public.${table} where slug = '${slug}'`)).id;
+const DEIR = await idOf("clinics", "deir-abu-daif"), MUG = await idOf("clinics", "al-mughayyir");
+const CLEANING = await idOf("services", "cleaning"), WHITENING = await idOf("services", "whitening");
+const ROOT_CANAL = await idOf("services", "root-canal"), ORTHO = await idOf("services", "orthodontics");
+const NIBAL = await idOf("doctors", "nibal-mahasneh");
+const SAT = await nextDay(6), FRI = await nextDay(5), SUN = await nextDay(0);
+// asked as a visitor, like the site
+const times = async (clinic, service, date) => (await as(null, `select to_char(starts_at at time zone 'Asia/Hebron', 'HH24:MI') t
+  from public.get_available_slots('${clinic}', '${service}', '${date}')`)).rows.map((r) => r.t);
+const at = (date, hhmm) => `('${date}'::date + '${hhmm}'::time) at time zone 'Asia/Hebron'`;
+const book = (clinic, date, from, to, status = "requested") => db.exec(`insert into public.appointments
+  (patient_id, clinic_id, service_id, doctor_id, starts_at, ends_at, status)
+  values (${patientB}, '${clinic}', '${CLEANING}', '${NIBAL}', ${at(date, from)}, ${at(date, to)}, '${status}')`);
+
+let t = await times(DEIR, CLEANING, SAT);
+expect("Saturday at Deir Abu Daif: cleaning every 30 min, 09:00 to 15:30 (14 times)", t.length === 14 && t[0] === "09:00" && t.at(-1) === "15:30");
+t = await times(DEIR, WHITENING, SAT);
+expect("a 60-minute service must end by 16:00: last start 15:00", t.at(-1) === "15:00" && t.length === 13);
+expect("Al-Mughayyir is closed on Saturday", (await times(MUG, CLEANING, SAT)).length === 0);
+expect("nobody works on Friday", (await times(DEIR, CLEANING, FRI)).length === 0);
+expect("root canal isn't offered at Al-Mughayyir", (await times(MUG, ROOT_CANAL, SUN)).length === 0);
+expect("a hidden service has no times", (await times(DEIR, await idOf("services", "skin-boosters"), SAT)).length === 0);
+expect("yesterday has no times", (await times(DEIR, CLEANING, (await one(`select (${hebronToday} - 1)::text d`)).d)).length === 0);
+expect("more than 30 days ahead has no times", (await times(DEIR, CLEANING, (await one(`select (${hebronToday} + 31)::text d`)).d)).length === 0);
+
+// the visiting orthodontist: only on her visit days, at that clinic (D-28)
+const visit = await one(`select date::text d, clinic_id c from public.doctor_sessions where date > ${hebronToday} order by date limit 1`);
+t = (await as(null, `select to_char(starts_at at time zone 'Asia/Hebron', 'HH24:MI') t, doctor_name n
+  from public.get_available_slots('${visit.c}', '${ORTHO}', '${visit.d}')`)).rows;
+expect("orthodontics on her visit day: 10:00 to 14:30 with the orthodontist", t.length === 10 && t[0].t === "10:00" && t.every((r) => r.n === "أخصائية التقويم"));
+expect("no orthodontics on a normal day", (await times(DEIR, ORTHO, SAT)).length === 0);
+
+// what takes a time away
+await book(DEIR, SAT, "10:00", "10:30");
+t = await times(DEIR, CLEANING, SAT);
+expect("a requested appointment takes its time", !t.includes("10:00") && t.includes("10:30"));
+expect("a 60-minute service can't start 30 min before it", !(await times(DEIR, WHITENING, SAT)).includes("09:30"));
+await book(DEIR, SAT, "11:00", "11:30", "cancelled");
+expect("a cancelled appointment frees its time", (await times(DEIR, CLEANING, SAT)).includes("11:00"));
+await book(MUG, SAT, "12:00", "12:30");
+expect("the doctor booked at the other clinic isn't free here (D-31)", !(await times(DEIR, CLEANING, SAT)).includes("12:00"));
+await db.exec(`insert into public.time_off (starts_at, ends_at, reason) values (${at(SAT, "13:00")}, ${at(SAT, "14:00")}, 'اجتماع')`);
+t = await times(DEIR, CLEANING, SAT);
+expect("closed hours at both clinics take 13:00 and 13:30", !t.includes("13:00") && !t.includes("13:30") && t.includes("14:00"));
+await db.exec(`insert into public.time_off (clinic_id, starts_at, ends_at) values ('${MUG}', ${at(SAT, "15:00")}, ${at(SAT, "16:00")})`);
+expect("closing the other clinic doesn't close this one", (await times(DEIR, CLEANING, SAT)).includes("15:00"));
+
+// time rules
+expect("nothing sooner than 2 hours from now (min_notice_hours)", (await one(`select count(*)::int n from public.clinics c,
+  lateral public.get_available_slots(c.id, '${CLEANING}', ${hebronToday}) s where s.starts_at < now() + interval '2 hours'`)).n === 0);
+expect("09:00 Hebron is 06:00 UTC in summer and 07:00 UTC in winter",
+  await one(`select to_char(${at("2026-07-01", "09:00")} at time zone 'UTC', 'HH24:MI') s, to_char(${at("2026-12-01", "09:00")} at time zone 'UTC', 'HH24:MI') w`)
+    .then((r) => r.s === "06:00" && r.w === "07:00"));
+expect("every open day in the next month starts at 09:00 local, across any clock change",
+  (await one(`select bool_and(first = '09:00') ok from (
+    select (select to_char(min(starts_at) at time zone 'Asia/Hebron', 'HH24:MI') from public.get_available_slots('${DEIR}', '${CLEANING}', d::date)) first
+    from generate_series(${hebronToday} + 1, ${hebronToday} + 30, interval '1 day') d) x where first is not null`)).ok === true);
+
+// the calendar
+const days = (await as(null, `select extract(dow from d)::int w from public.get_open_days('${DEIR}', '${CLEANING}', ${hebronToday} + 1, ${hebronToday} + 14) d`)).rows;
+expect("open days at Deir Abu Daif are Sat, Mon and Wed only", days.length >= 5 && days.every((r) => [6, 1, 3].includes(r.w)));
+expect("asking for a year of days returns at most 62", (await one(`select count(*)::int n from public.get_open_days('${DEIR}', '${CLEANING}', ${hebronToday}, ${hebronToday} + 365) d`)).n <= 62);
+
 const rls = (await db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`)).rows;
 expect("RLS on every table" + (rls.length ? ` (missing: ${rls.map((r) => r.relname)})` : ""), rls.length === 0);
 
