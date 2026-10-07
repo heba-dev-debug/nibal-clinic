@@ -13,6 +13,8 @@ export const mockClinics: Clinic[] = [
     phone: null,
     days: [6, 1, 3],
     hoursText: "9:00 ص – 4:00 م",
+    opensAt: "09:00",
+    closesAt: "16:00",
   },
   {
     id: "c2",
@@ -24,6 +26,8 @@ export const mockClinics: Clinic[] = [
     phone: null,
     days: [0, 2, 4],
     hoursText: "9:00 ص – 4:00 م",
+    opensAt: "09:00",
+    closesAt: "16:00",
   },
 ];
 

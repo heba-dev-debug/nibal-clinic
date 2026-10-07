@@ -22,6 +22,7 @@ export async function generateMetadata({ params }: PageProps<"/services/[slug]">
   return {
     title: `${service.name.ar} | نبال محاسنة`,
     description: service.shortDescription,
+    alternates: { canonical: `/services/${service.slug}` },
   };
 }
 

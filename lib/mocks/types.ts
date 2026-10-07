@@ -21,6 +21,8 @@ export type Clinic = {
   phone: string | null;
   days: number[]; // 0 = Sunday … 6 = Saturday
   hoursText: string;
+  opensAt: string; // "09:00" (for Google, D-25)
+  closesAt: string; // "16:00"
 };
 
 export type ServiceCard = {
