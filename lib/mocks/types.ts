@@ -4,11 +4,7 @@
 export type ClinicSettings = {
   name: string;
   phones: string[]; // with country code: "+970591234567"
-  whatsapp: string; // with country code
-  address: string;
-  mapUrl: string | null;
-  openingHoursText: string;
+  whatsapp: string; // the clinic's WhatsApp for patients
   heroTitle: string;
   heroSubtitle: string;
-  bookingMode: "request" | "instant"; // D-10
 };
