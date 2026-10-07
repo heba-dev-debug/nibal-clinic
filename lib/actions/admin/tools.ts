@@ -2,12 +2,13 @@
 
 // Dashboard tools the browser calls (tasks 5.17, 5.20, 5.22; D-29). Reads that a Client Component needs are
 // wrapped here, since lib/queries/admin is server-only.
+import { revalidatePath } from "next/cache";
 import { requirePermission } from "@/lib/auth/staff";
 import { getAffectedAppointments, searchAdmin } from "@/lib/queries/admin";
 import type { AdminAppointment, SearchHit } from "@/lib/queries/types";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "../types";
-import { fail, guarded } from "./shared";
+import { fail, guarded, replaceAnnouncement } from "./shared";
 
 /** The search box at the top of the dashboard (5.22). */
 export async function fetchSearch(q: string): Promise<SearchHit[]> {
@@ -40,7 +41,25 @@ export async function closeTime(input: {
       .select("id")
       .single();
     if (error) throw error;
-    // TODO(5.17, 5.20): `announce` shows a banner on the site once the announcements table exists.
+    if (input.announce) {
+      await replaceAnnouncement({ text: await closureNotice(input), endsAt: input.endsAt });
+      revalidatePath("/", "layout");
+    }
     return { ok: true, data: { id: data.id } };
   });
+}
+
+/** "عيادة المغيّر مغلقة يوم الخميس 15 أكتوبر (سفر)." for the line at the top of the site. */
+async function closureNotice(input: { clinicId?: string; startsAt: string; endsAt: string; reason: string }): Promise<string> {
+  let place = "العيادة";
+  if (input.clinicId) {
+    const supabase = await createClient();
+    const { data } = await supabase.from("clinics").select("name").eq("id", input.clinicId).maybeSingle();
+    if (data) place = data.name;
+  }
+  const day = (iso: string) => new Intl.DateTimeFormat("ar-PS-u-nu-latn", { timeZone: "Asia/Hebron", weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
+  const first = day(input.startsAt);
+  const last = day(new Date(Date.parse(input.endsAt) - 1).toISOString());
+  const reason = input.reason.trim();
+  return `${place} مغلقة ${first === last ? `يوم ${first}` : `من ${first} حتى ${last}`}${reason ? ` (${reason})` : ""}.`;
 }

@@ -3,7 +3,9 @@
 import { useState } from "react";
 import { ExternalLink, Megaphone } from "lucide-react";
 import { Button } from "../Button";
-import type { ActionResult, Announcement, SiteContent } from "@/lib/mocks/types";
+import type { ActionResult } from "@/lib/actions/types";
+import type { Announcement, SiteContent } from "@/lib/queries/types";
+import { addDays, hebronToIso } from "@/lib/queries/time";
 
 // The page passes the save actions (server actions), so this component works with the preview and with A's real ones (#95).
 type Actions = {
@@ -18,15 +20,20 @@ export default function SiteContentEditor({ content: initial, announcement: init
   const { saveAnnouncement, saveSiteContent } = actions;
   const [content, setContent] = useState(initial);
   const [notice, setNotice] = useState(initialNotice?.text ?? "");
-  const [noticeEnds, setNoticeEnds] = useState(initialNotice?.endsAt?.slice(0, 10) ?? "");
+  // the last day it shows, in Hebron (it ends at the start of the next day)
+  const [noticeEnds, setNoticeEnds] = useState(initialNotice?.endsAt ? lastDay(initialNotice.endsAt) : "");
   const [pending, setPending] = useState(false);
   const [saved, setSaved] = useState("");
+  const [error, setError] = useState("");
 
-  async function save(what: string, action: () => Promise<unknown>) {
+  async function save(what: string, action: () => Promise<ActionResult<unknown>>) {
     setPending(true);
-    await action();
+    setError("");
+    setSaved("");
+    const result = await action();
     setPending(false);
-    setSaved(what);
+    if (result.ok) setSaved(what);
+    else setError(result.error.message);
   }
 
   const fields: [keyof SiteContent, string, number][] = [
@@ -39,6 +46,7 @@ export default function SiteContentEditor({ content: initial, announcement: init
 
   return (
     <div className="flex flex-col gap-8">
+      {error && <p role="alert" className="rounded-field bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
       {saved && <p role="status" className="rounded-field bg-secondary px-4 py-3 text-sm">تمّ حفظ {saved}. التغيير ظاهر على الموقع.</p>}
 
       <section className="rounded-card border border-accent/50 bg-card p-5">
@@ -53,7 +61,7 @@ export default function SiteContentEditor({ content: initial, announcement: init
             يختفي لحاله بعد (اختياري)
             <input type="date" value={noticeEnds} onChange={(e) => setNoticeEnds(e.target.value)} className={`${field} mt-1 w-44`} />
           </label>
-          <Button pending={pending} onClick={() => save("الإعلان", () => saveAnnouncement(notice.trim() ? { text: notice, endsAt: noticeEnds ? `${noticeEnds}T21:00:00Z` : null } : null))}>
+          <Button pending={pending} onClick={() => save("الإعلان", () => saveAnnouncement(notice.trim() ? { text: notice, endsAt: noticeEnds ? hebronToIso(addDays(noticeEnds, 1)) : null } : null))}>
             حفظ الإعلان
           </Button>
         </div>
@@ -84,4 +92,8 @@ export default function SiteContentEditor({ content: initial, announcement: init
 
     </div>
   );
+}
+
+function lastDay(endsAt: string): string {
+  return new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Hebron" }).format(new Date(Date.parse(endsAt) - 1));
 }

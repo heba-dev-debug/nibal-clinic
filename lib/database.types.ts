@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      announcements: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          ends_at: string | null
+          id: string
+          starts_at: string
+          text: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          starts_at?: string
+          text: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          starts_at?: string
+          text?: string
+        }
+        Relationships: []
+      }
       appointment_events: {
         Row: {
           action: string
@@ -765,6 +792,30 @@ export type Database = {
           show_price?: boolean
           slug?: string
           sort?: number
+        }
+        Relationships: []
+      }
+      site_content: {
+        Row: {
+          about_text: string
+          about_title: string
+          hero_text: string
+          id: boolean
+          updated_at: string
+        }
+        Insert: {
+          about_text?: string
+          about_title?: string
+          hero_text?: string
+          id?: boolean
+          updated_at?: string
+        }
+        Update: {
+          about_text?: string
+          about_title?: string
+          hero_text?: string
+          id?: boolean
+          updated_at?: string
         }
         Relationships: []
       }

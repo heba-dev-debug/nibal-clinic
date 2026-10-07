@@ -3,7 +3,7 @@ import "server-only";
 
 import { ForbiddenError } from "@/lib/auth/staff";
 import { APPOINTMENT_COLUMNS, toAdminAppointment } from "@/lib/queries/admin";
-import type { AdminAppointment } from "@/lib/queries/types";
+import type { AdminAppointment, Announcement } from "@/lib/queries/types";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionErrorCode, ActionResult } from "../types";
 
@@ -58,4 +58,16 @@ export async function afterChange(id: string, withLink = true): Promise<{ appoin
     .single();
   if (error || !data) throw new Error(`Couldn't read the appointment back: ${error?.message ?? "no row"}`);
   return { appointment: toAdminAppointment(data as never), token: link?.token ?? null };
+}
+
+/** Ends the announcement showing now and, if given, starts a new one. Also used when closing a day (5.17). */
+export async function replaceAnnouncement(next: { text: string; endsAt: string | null } | null): Promise<Announcement | null> {
+  const supabase = await createClient();
+  const now = new Date().toISOString();
+  const ended = await supabase.from("announcements").update({ ends_at: now }).lte("starts_at", now).or(`ends_at.is.null,ends_at.gt.${now}`);
+  if (ended.error) throw ended.error;
+  if (!next) return null;
+  const { data, error } = await supabase.from("announcements").insert({ text: next.text, ends_at: next.endsAt }).select("id, text, ends_at").single();
+  if (error) throw error;
+  return { id: data.id, text: data.text, endsAt: data.ends_at };
 }
