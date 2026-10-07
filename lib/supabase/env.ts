@@ -10,6 +10,14 @@ function required(name: string, value: string | undefined): string {
   return value;
 }
 
+/** Names of the public Supabase settings that are missing, all at once (task 0.11). */
+export function missingPublicEnv(): string[] {
+  const missing: string[] = [];
+  if (!process.env.NEXT_PUBLIC_SUPABASE_URL) missing.push("NEXT_PUBLIC_SUPABASE_URL");
+  if (!process.env.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY) missing.push("NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY");
+  return missing;
+}
+
 export function supabaseUrl(): string {
   return required("NEXT_PUBLIC_SUPABASE_URL", process.env.NEXT_PUBLIC_SUPABASE_URL);
 }

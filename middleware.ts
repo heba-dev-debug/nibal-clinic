@@ -3,10 +3,23 @@
 // /admin protection is added in task 5.1.
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
-import { supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
+import { missingPublicEnv, supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
+
+let warnedMissingEnv = false;
 
 export async function middleware(request: NextRequest) {
   let response = NextResponse.next({ request });
+
+  // Missing keys must not take the whole site down with an English error (task 0.11):
+  // skip the session refresh and say clearly, once, what is missing.
+  const missing = missingPublicEnv();
+  if (missing.length > 0) {
+    if (!warnedMissingEnv) {
+      console.error(`Missing ${missing.join(", ")}. Copy .env.example to .env.local and fill it in (A has the values).`);
+      warnedMissingEnv = true;
+    }
+    return response;
+  }
 
   const supabase = createServerClient(supabaseUrl(), supabasePublishableKey(), {
     cookies: {
