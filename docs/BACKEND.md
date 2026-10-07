@@ -1,6 +1,6 @@
 # خطة الباك إند (A)
 
-مسؤولية A: **قاعدة البيانات، السيرفر، لوحة التحكم، والنشر.** المهام مرتبة حسب **اللي بيستناه B**، عشان ما يعلق أبدًا.
+مسؤولية A: **قاعدة البيانات، السيرفر، منطق لوحة التحكم وصلاحياتها، الإشعارات، والنشر.** المهام مرتبة حسب **اللي بيستناه B**، عشان ما يعلق أبدًا. النطاق الكامل بـ [REQUIREMENTS.md](REQUIREMENTS.md).
 
 > الخطة الموازية: [FRONTEND.md](FRONTEND.md). الأسابيع نفسها بالملفين.
 >
@@ -16,13 +16,15 @@
 ```
 supabase/                 migrations، seed، الاختبارات
 lib/supabase/             الاتصال (client، server، admin)
-lib/queries/              العقد: جلب البيانات للواجهة
-lib/actions/              العقد: الحجز والتسجيل (Server Actions)
+lib/queries/              العقد: جلب البيانات (والـ admin/ للوحة)
+lib/actions/              العقد: الحجز والحسابات (والـ admin/ للوحة)
+lib/auth/                 getStaff()، requirePermission() (D-27)
+lib/notify/               الإشعارات: واتساب و Web Push، والـ outbox (D-26)
 lib/database.types.ts     مولّد: npx supabase gen types …
-lib/push/                 إشعار الحجز الجديد للعيادة
 components/PhoneInput.tsx خانة الموبايل مع المقدّمة (D-15)
 middleware.ts             تحديث الجلسة، وحماية /admin
-app/admin/                لوحة التحكم
+app/admin/                صفحات لوحة التحكم (الربط والصلاحيات). المكوّنات من B (components/admin/)
+app/api/                  webhook واتساب، ومهام دورية إذا لزم
 app/dev/                  صفحات فحص للتطوير
 .env.example، Cloudflare، .github/workflows/
 ```
@@ -32,59 +34,37 @@ app/dev/                  صفحات فحص للتطوير
 |---|---|
 | كل تغيير بقاعدة البيانات | migration + `npm run test:db` + توليد الأنواع + تحديث `DATABASE.md` |
 | كل تغيير بـ `lib/queries` أو `lib/actions` | label **`contract-change`** على الـ PR، وسطر بالوصف "شو تغيّر لـ B" |
-| كل Server Action للوحة التحكم | أول سطر فيها: `getStaff()` |
+| كل Server Action أو query للوحة التحكم | أول سطر فيها: `requirePermission("…")` (D-27)، والـ RLS كمان |
+| كل فتح أو تعديل لملف طبي | سطر بـ `medical_access_log` (D-13) |
+| كل تغيير بحالة موعد | إشعار للمريض بالـ outbox (D-26) |
 | B فتح Issue بـ `needs-backend` | الرد خلال يوم: متى، أو اقتراح بديل |
 | B فتح PR | المراجعة خلال يوم |
 | أول يوم لـ B | الدعوة، والرابط والمفتاح **العام** بس (السري عند A)، وجلسة 30 دقيقة |
-| بيانات التطوير | `dev_sample_data.sql` محدّث، عشان B دايمًا يشوف خدمات وأوقات فاضية |
-| الأسرار | ما بتنحط بالـ repo. وإذا تسرّبت: بتتبدّل فورًا |
-| بيانات المرضى | ما في بيانات مرضى حقيقية برّا الإنتاج، وما في ملفات طبية (D-13) |
+| بيانات التطوير | `dev_sample_data.sql` محدّث: العيادتين، خدمات، أوقات فاضية، مرضى ومعاينات ودفعات **وهمية** |
+| الأسرار | ما بتنحط بالـ repo (ولا مفتاح واتساب). وإذا تسرّبت: بتتبدّل فورًا |
+| بيانات المرضى | ما في بيانات مرضى حقيقية برّا الإنتاج. الملف الطبي بـ RLS، والنسخ الاحتياطية مشفّرة |
 
 ---
 
-## 2. العقد مع B (بيتسلّم أسبوع 1)
+## 2. العقد مع B
 
-**الفكرة:** A بيكتب **الأنواع والتوقيعات** أول، وكل دالة مش جاهزة بترجع `not_implemented` برسالة عربية. B بيبني الصفحات عليها، و A بيبدّل الداخل بالحقيقي بعدين بدون ما يتغيّر إشي عند B. التفاصيل الكاملة بـ [DATABASE.md](DATABASE.md).
+**الفكرة:** A بيكتب **الأنواع والتوقيعات** أول، وكل دالة مش جاهزة بترجع `not_implemented` برسالة عربية. B بيبني الصفحات عليها، و A بيبدّل الداخل بالحقيقي بعدين بدون ما يتغيّر إشي عند B.
 
-```ts
-// lib/actions/types.ts
-export type ActionResult<T> =
-  | { ok: true; data: T }
-  | { ok: false; error: { code: ActionErrorCode; message: string } }; // message بالعربي، جاهز للعرض
-
-export type ActionErrorCode =
-  | "not_implemented" | "invalid_input" | "invalid_phone"
-  | "slot_taken" | "outside_hours" | "too_soon" | "too_far" | "rate_limited"
-  | "phone_taken" | "wrong_credentials" | "unknown";
-
-export type BookAppointmentInput = {
-  serviceId: string;
-  doctorId?: string;       // إذا ما اختار، السيرفر بيختار طبيب فاضي
-  startsAt: string;        // ISO، من getAvailableSlots
-  patient: { name: string; phone: string; note?: string }; // phone مع المقدّمة (D-15)
-};
-
-export type BookAppointmentResult = {
-  number: number;          // رقم الموعد للعرض
-  startsAt: string;
-  status: "requested" | "confirmed"; // حسب D-10
-};
-```
-
-أشكال القراءة (`ClinicSettings`، `ServiceCard`، `Slot`، `MyAppointment`…) مكتوبة كاملة بـ [DATABASE.md](DATABASE.md#أشكال-البيانات-libqueriestypests-مقترح). **B بيبني الـ mocks عليها من أول يوم**، فبتنتسخ زي ما هي لـ `lib/queries/types.ts`، وأي تغيير فيها = `contract-change`.
+**الأشكال الكاملة** (موقع المريض ولوحة التحكم) و `ActionResult` و `BookAppointmentInput` بـ [DATABASE.md](DATABASE.md#أشكال-البيانات-libqueriestypests-مقترح). **B بيبني الـ mocks عليها من أول يوم**، فبتنتسخ زي ما هي لـ `lib/queries/types.ts` و `lib/actions/types.ts`، وأي تغيير فيها = `contract-change`. (طلب B المفتوح: #80.)
 
 | الدالة | الملف | الحقيقي بأسبوع | الحالة |
 |---|---|---|---|
-| `getSettings`، `getServices`، `getService`، `getDoctors`، `getDoctor` | `lib/queries/` | 1 | ⬜ |
-| `getGallery`، `getTestimonials`، `getFaqs` | `lib/queries/` | 1 | ⬜ |
-| `getViewer()` (زائر، مريض، أو موظف) | `lib/queries/` | 1 | ⬜ |
+| `getSettings`، **`getClinics`**، `getServices`، `getService`، `getDoctors`، `getFaqs` | `lib/queries/` | 1 | ⬜ |
+| `getViewer()` (زائر، مريض، أو موظف بصلاحياته) | `lib/queries/` | 1 | ⬜ |
 | `PhoneInput` (D-15) | `components/PhoneInput.tsx` | 1 | ⬜ |
-| `getAvailableSlots`، `getOpenDays` | `lib/queries/booking.ts` | 2 | ⬜ |
+| `getAvailableSlots`، `getOpenDays` (بـ `clinicId`) | `lib/queries/booking.ts` | 2 | ⬜ |
 | `bookAppointment` | `lib/actions/booking.ts` | 2 | ⬜ |
+| **`getProposal`، `respondToProposal`** | `lib/queries/`، `lib/actions/` | 3 | ⬜ |
 | `signUp`، `signIn`، `signOut`، `requestPasswordReset`، `updatePassword` | `lib/actions/auth.ts` | 3 | ⬜ |
-| `getMyAppointments`، `cancelMyAppointment`، `getMyProfile` | `lib/queries/`، `lib/actions/` | 3 | ⬜ |
+| `getMyAppointments`، `cancelMyAppointment` | `lib/queries/`، `lib/actions/` | 3 | ⬜ |
+| **أنواع لوحة التحكم + stubs** (`getDashboard`، `getAppointments`، `getPatientFile`، `getFinance`…) | `lib/queries/admin/`، `lib/actions/admin/` | 4 | ⬜ |
 
-صفحة **`/dev/booking`** فيها مثال كامل بيجرّب فيه B الحجز قبل ما تجهز صفحته: بيختار خدمة ويوم، بيشوف الأوقات الفاضية، وبيحجز.
+صفحة **`/dev/booking`** فيها مثال كامل بيجرّب فيه B الحجز قبل ما تجهز صفحته: بيختار عيادة وخدمة ويوم، بيشوف الأوقات الفاضية، وبيحجز.
 
 ---
 
@@ -93,99 +73,127 @@ export type BookAppointmentResult = {
 ### الأسبوع 1: B ما يعلق
 | # | المهمة | ليش هلأ | الحالة |
 |---|---|---|---|
-| 0.1 | repo **Private** على GitHub ورفع المجلد (بدون `private/`) | كل إشي بيبلّش منه | ✅ |
-| 0.2 | إضافة B على الـ repo، وتعبئة `.github/CODEOWNERS` | B بيبلّش | ✅ |
-| 0.3 | مشروع Supabase بـ **Frankfurt** (D-02). الانتباه للمنطقة وقت الإنشاء | | ✅ |
-| 0.4 | مشروع Next.js 16 (TypeScript، App Router، Tailwind v4، ESLint)، عربي RTL، وصفحة مؤقتة | B بيبني عليه | ✅ |
-| 0.6 | `lib/supabase/` (client، server، admin)، `middleware.ts`، `.env.example` | | ✅ |
-| 0.7 | Supabase CLI: `supabase init` و `supabase link` | migrations من الجهاز | ✅ |
-| 0.8 | Cloudflare Workers + OpenNext: الإعداد و `deploy.yml` (يدوي). النشر نفسه بمهمة 7.0 (D-09) | جاهز للإطلاق | ✅ |
-| 0.9 | Labels + Issue لكل مهمة + GitHub Project (مع B) | التنظيم | ✅ |
+| 0.1-0.4، 0.6-0.9 | الـ repo، Supabase، Next.js، الاتصال، CLI، Cloudflare، Labels و Issues | | ✅ |
 | 0.10 | `ci.yml`: lint، types، اختبارات القاعدة، build | كل PR بيتفحص لحاله | ⬜ |
-| 0.11 | صفحات الخطأ (`app/error.tsx`، `app/global-error.tsx`) + `lib/supabase/env.ts` (رسالة واضحة إذا المفاتيح ناقصة) | الموقع ما بيوقع بشاشة إنجليزية | ⬜ |
-| 1.1-1.3 | الجداول: العيادة والخدمات والأطباء، الدوام والإجازات، المرضى والمواعيد | | ⬜ |
-| 1.8 | `gallery_items`، `testimonials`، `faqs`، `staff` | | ⬜ |
-| 1.9 | RLS | الأمان من أول يوم | ⬜ |
-| 1.10 | `seed.sql` (خدمات ودوام **تجريبي**) و `dev_sample_data.sql` | B بيشوف بيانات | ⬜ |
+| 0.11 | صفحات الخطأ (`app/error.tsx`، `app/global-error.tsx`) + رسالة واضحة إذا المفاتيح ناقصة | الموقع ما بيوقع بشاشة إنجليزية | ⬜ |
+| 1.1 | `clinic_settings`، **`clinics`**، `services` (الفئة والأيقونة)، **`clinic_services`**، `doctors`، `doctor_services` | | ⬜ |
+| 1.2 | `working_hours` و `time_off` **لكل عيادة** | | ⬜ |
+| 1.3 | `patients`، `appointments` (مع `clinic_id` وحالة `proposed`)، `appointment_events` | | ⬜ |
+| 1.8 | `faqs`، `staff` بالأدوار والصلاحيات (D-27) | | ⬜ |
+| 1.9 | RLS (الجدول بـ DATABASE.md) و `has_permission()` | الأمان من أول يوم | ⬜ |
+| 1.10 | `seed.sql`: **العيادتين بدوامهم الحقيقي** (R-1)، خدمات تجريبية بفئات، و `dev_sample_data.sql` | B بيشوف بيانات | ⬜ |
 | 1.11 | توليد `lib/database.types.ts` | | ⬜ |
-| 1.12 | **العقد كامل** (`lib/queries`، `lib/actions`، الأنواع) + القراءة حقيقية + `PhoneInput` + `/dev/booking`. **بيراجعه B** | B بيبني الصفحات والحجز | ⬜ |
+| 1.12 | **العقد** (موقع المريض) + القراءة حقيقية + `PhoneInput` + `/dev/booking`. **بيراجعه B** | B بيبني الصفحات والحجز | ⬜ |
 
 ### الأسبوع 2: الحجز الحقيقي
 | # | المهمة | B بيستخدمه | الحالة |
 |---|---|---|---|
-| 1.4 | `EXCLUDE` constraint: منع الحجز المزدوج (D-31) | — | ⬜ |
-| 1.5 | `get_available_slots()` مع اختبارات الدوام والإجازة والتوقيت الصيفي (`Asia/Hebron`) | اختيار اليوم والساعة | ⬜ |
-| 1.6 | `book_appointment()`: بتعيد كل الفحوصات (D-30)، والحد لكل رقم (D-32) | — | ⬜ |
-| 3.4 | `bookAppointment()`: validation ← `book_appointment()` ← ترجمة الأخطاء لعربي | زر التأكيد | ⬜ |
-| 1.7 | `set_appointment_status()`: الانتقالات المسموحة بس + السجل | لوحة التحكم | ⬜ |
-| 1.13 | اختبارات `npm run test:db`: الصلاحيات، الأوقات الفاضية، الحجز المزدوج، الحد لكل رقم | — | ⬜ |
+| 1.4 | `EXCLUDE` constraint على الطبيب (D-31)، والحالات اللي بتمسك الوقت فيها `proposed` | — | ⬜ |
+| 1.5 | `get_available_slots()` لعيادة وخدمة ويوم، مع اختبارات الأيام المسكّرة والإجازة والتوقيت الصيفي | اختيار اليوم والساعة | ⬜ |
+| 1.6 | `book_appointment()`: بتعيد كل الفحوصات (D-30)، والحد لكل رقم (D-32)، والحالة `requested` دايمًا | — | ⬜ |
+| 3.4 | `bookAppointment()`: validation ← `book_appointment()` ← ترجمة الأخطاء لعربي ← إشعار بالـ outbox | زر التأكيد | ⬜ |
+| 1.7 | `set_appointment_status()`، `propose_new_time()`، `respond_to_proposal()` + السجل | الرد على الاقتراح، واللوحة | ⬜ |
+| 1.13 | اختبارات `npm run test:db` (القائمة بـ DATABASE.md) | — | ⬜ |
 
-### الأسبوع 3: الإشعار وتسجيل الدخول
+### الأسبوع 3: الإشعارات والحسابات
 | # | المهمة | ملاحظات | الحالة |
 |---|---|---|---|
-| 3.6 | إشعار حجز جديد للعيادة: Web Push (`lib/push/send.ts`، `public/admin-sw.js`، جدول `push_subscriptions`). بينبعت بعد `bookAppointment` بـ `after()` فما بيأخّر المريض. مفاتيح `VAPID_*` بـ `.env.local` و Cloudflare | | ⬜ |
-| 4.1 | الحسابات بالموبايل وكلمة السر: `signUp`، `signIn`، `signOut`، نسيت كلمة السر + `/dev/auth` | B بيربط أسبوع 4 | ⬜ |
-| — | `getMyAppointments()`، `cancelMyAppointment()` (حسب `cancel_before_hours`) | صفحة مواعيدي | ⬜ |
-| 5.1 | حماية `/admin`: `middleware.ts` (الزائر ← صفحة الدخول)، `requireStaff()` بـ `app/admin/layout.tsx` (المريض ← 404)، و RLS | | ⬜ |
+| 3.6 | **إشعار الدكتورة بطلب جديد** (القسم 4 تحت): `lib/notify/`، جدول `notifications`، والإرسال بـ `after()` فما بيأخّر المريض. Web Push كبديل | ⏳ قرار العيادة عن التكلفة | ⬜ |
+| 3.7 | **إشعار المريض** بالقبول والرفض والوقت المقترح (مع الرابط) والتغيير والإلغاء | | ⬜ |
+| 3.8 | `getProposal(token)` و `respondToProposal()` حقيقيين، و`pg_cron` لانتهاء المهلة | B بيربط صفحة الرد | ⬜ |
+| 4.1 | الحسابات: `signUp`، `signIn`، `signOut`، نسيت كلمة السر + `/dev/auth` | B بيربط أسبوع 4 | ⬜ |
+| — | `getMyAppointments()` (فيها `proposed`)، `cancelMyAppointment()` | صفحة مواعيدي | ⬜ |
+| 5.1 | حماية `/admin`: `middleware.ts` (الزائر ← الدخول)، `requirePermission()`، و RLS | | ⬜ |
 
-### الأسبوع 4-5: لوحة التحكم
-**المرجع:** `design/admin.html` (مهمة ─1.4). كل الكتابة بـ Server Actions بـ `lib/actions/admin/*`.
-
+### الأسبوع 4: عقد لوحة التحكم (B بيبلّش الشكل)
 | # | المهمة | الحالة |
 |---|---|---|
-| 5.2 | الرئيسية: **مواعيد اليوم** بالترتيب، الجديدة بانتظار التأكيد، وأرقام بسيطة | ⬜ |
-| 5.3 | المواعيد: عرض يوم/أسبوع، فلترة بالطبيب والحالة، تفاصيل، تغيير الحالة | ⬜ |
-| 3.7 | لما العيادة تأكّد: زر واتساب برسالة التأكيد جاهزة للمريض | ⬜ |
-| 5.4 | موعد يدوي (للي بيحجز بالتلفون)، وتغيير موعد لوقت ثاني | ⬜ |
-| 5.5 | الخدمات: إضافة وتعديل (الاسم، المدة، السعر، ظاهر/مخفي، الترتيب) | ⬜ |
-| 5.6 | الأطباء: المعلومات والصورة والخدمات (D-20: طبيبة وحدة بالبداية) | ⬜ |
-| 5.7 | الدوام والإجازات: ساعات كل يوم، وأيام العطل | ⬜ |
-| 5.8 | المرضى: سطر لكل رقم، عدد المواعيد، آخر زيارة، "ما إجا" كم مرة، بحث وواتساب | ⬜ |
-| 5.9 | المحتوى: نصوص الواجهة، قبل وبعد (مع الموافقة D-19)، آراء المرضى، الأسئلة الشائعة | ⬜ |
-| 5.10 | الإعدادات: معلومات العيادة، طريقة الحجز (D-10)، أقل مدة قبل الموعد، أبعد يوم للحجز | ⬜ |
-| 6.1-6.2 | رفع الصور: من الكاميرا أو الملفات، ضغط WebP بالمتصفح، bucket للصور (قراءة للكل، كتابة للموظفين) | ⬜ |
+| 1.14 | `visits`، `procedures`، `medical_access_log` + RLS بـ `medical` + اختبارات | ⬜ |
+| 1.15 | `payments`، `expenses`، view `patient_balances` + RLS بـ `finance` + اختبارات | ⬜ |
+| — | **أنواع اللوحة و stubs** بـ `lib/queries/admin/` و `lib/actions/admin/` (`contract-change`)، و `dev_sample_data.sql` فيه معاينات ودفعات وهمية | ⬜ |
 
-### الأسبوع 5-6: الإطلاق
+### الأسبوع 5-8: لوحة التحكم
+**التقسيم:** B بيبني المكوّنات (`components/admin/`) على mocks، و A بيبني الصفحات (`app/admin/`) والربط والصلاحيات. **المرجع:** `design/admin.html` (─1.4). كل صفحة فيها التبديل بين العيادتين أو "الكل".
+
+| # | المهمة | الصلاحية | الحالة |
+|---|---|---|---|
+| 5.2 | الرئيسية: مواعيد اليوم، طلبات جديدة، عدد المرضى، القادمة، المستحق | `appointments` (+`finance`) | ⬜ |
+| 5.3 | الطلبات والتقويم: قبول، رفض، اقتراح وقت، وتغيير الحالة | `appointments` | ⬜ |
+| 5.4 | موعد يدوي، تغيير موعد، حذف | `appointments` | ⬜ |
+| 5.8 | المرضى: قائمة وبحث والمتبقي | `patients` | ⬜ |
+| 5.11 | ملف المريض: البيانات، الزيارات، **المعاينة** (التشخيص، الملاحظات، الخطة)، الإجراءات | `medical` | ⬜ |
+| 5.12 | المدفوعات: تسجيل دفعة، المدفوع والمتبقي | `finance` | ⬜ |
+| 5.13 | المصاريف والملخص المالي لكل عيادة وشهر | `finance` | ⬜ |
+| 5.5 | الخدمات والأسعار (وبأي عيادة) | `settings` | ⬜ |
+| 5.6 | الأطباء | `settings` | ⬜ |
+| 5.7 | العيادتين والدوام والإجازات | `settings` | ⬜ |
+| 5.9 | المحتوى: نصوص الواجهة والأسئلة الشائعة | `settings` | ⬜ |
+| 5.10 | الإعدادات: رقم إشعارات الدكتورة، أقل مدة، أبعد يوم، مهلة الاقتراح | `settings` | ⬜ |
+| 5.14 | الموظفين والصلاحيات | `owner` | ⬜ |
+| 6.1-6.2 | رفع الصور: ضغط WebP بالمتصفح، bucket للصور (قراءة للكل، كتابة للموظفين) | `settings` | ⬜ |
+
+### الأسبوع 9-10: الإطلاق
 | # | المهمة | الحالة |
 |---|---|---|
-| 7.0 | أول نشر على Cloudflare: Actions ← Deploy ← Run workflow، و `SUPABASE_SECRET_KEY` على الـ Worker (D-09) | ⬜ |
-| 7.1 | مسح المواعيد والمرضى التجريبيين، ونقل الحسابات للعيادة (D-06، D-07) | ⬜ |
-| 7.2 | العيادة بتدخّل البيانات الحقيقية من اللوحة ⏳ (A بيساعد) | ⬜ |
+| 7.0 | أول نشر على Cloudflare، و `SUPABASE_SECRET_KEY` ومفاتيح واتساب على الـ Worker (D-09) | ⬜ |
+| 7.1 | مسح المواعيد والمرضى والدفعات التجريبية، ونقل الحسابات للعيادة (D-06، D-07) | ⬜ |
+| 7.2 | العيادة بتدخّل الخدمات والأسعار ⏳ (A بيساعد) | ⬜ |
 | 7.3 | الدومين + HTTPS | ⬜ |
-| 7.4 | نسخة احتياطية يومية مشفّرة (GitHub Action) + تجربة استرجاع | ⬜ |
-| 7.6 | اختبار كامل مع B | ⬜ |
-| 7.8 | تدريب موظفة الاستقبال على اللوحة | ⬜ |
+| 7.4 | نسخة احتياطية يومية مشفّرة + تجربة استرجاع (فيها ملفات طبية) | ⬜ |
+| 7.6 | اختبار كامل مع B (LAUNCH.md) | ⬜ |
+| 7.8 | تدريب الدكتورة والاستقبال | ⬜ |
 
 ---
 
-## 4. نقاط التسليم لـ B (نفس الجدول بـ FRONTEND.md)
+## 4. الإشعارات (D-26)
+
+**الطريقة:** كل إشعار بينحط أول بجدول `notifications` (outbox) **جوّا نفس العملية** اللي غيّرت الموعد، وبعدين بينبعت بـ `after()`. إذا فشل الإرسال، الموعد ما بيخرب، والإشعار بيضل `pending` وبينعاد (حد أقصى 3 مرات).
+
+| الحدث | لمين | القالب (template) |
+|---|---|---|
+| طلب جديد | الدكتورة (`doctor_notify_phone`) | لديك حجز جديد – المريض: _، الهاتف: _، العيادة: _، الموعد: _، الخدمة: _. يرجى مراجعة الطلب من لوحة التحكم. |
+| قبول | المريض | تمّ تأكيد موعدك في عيادة _ يوم _ الساعة _. |
+| رفض | المريض | نعتذر، لم نتمكّن من تأكيد موعدك _. للتواصل: _ |
+| وقت مقترح | المريض | نقترح موعدًا آخر: _ في عيادة _. للموافقة أو طلب وقت آخر: _رابط_ |
+| تغيير / إلغاء من العيادة | المريض | تمّ تغيير / إلغاء موعدك _ … |
+
+- **WhatsApp Cloud API** (Meta): `WHATSAPP_TOKEN`، `WHATSAPP_PHONE_NUMBER_ID` (سرية، على Cloudflare بس). الرسائل اللي بتبدأها العيادة لازم تكون **قوالب موافق عليها** من Meta، فبتنكتب وبتنبعت للموافقة بدري (أسبوع 2).
+- **البديل لحد ما العيادة توافق (⏳):** Web Push للدكتورة على الموبايل (`lib/notify/push.ts`، `public/admin-sw.js`، `VAPID_*`)، وبلوحة التحكم زر "أرسل للمريض عبر واتساب" بيفتح `wa.me` والرسالة جاهزة. نفس الـ outbox، بس `channel = push`.
+- **ما بينبعت** بالرسائل أي معلومة طبية.
+
+---
+
+## 5. نقاط التسليم لـ B (نفس الجدول بـ FRONTEND.md)
 
 | متى | A بيسلّم | كيف |
 |---|---|---|
 | أول يوم | الـ repo والمفتاح العام والجلسة | رسالة خاصة للمفاتيح |
-| آخر أسبوع 1 | العقد كامل + القراءة حقيقية + `PhoneInput` | PR بـ `contract-change` |
-| آخر أسبوع 2 | `getAvailableSlots` و `bookAppointment` حقيقيين | PR بـ `contract-change` |
-| آخر أسبوع 3 | الحسابات و `getMyAppointments` و `cancelMyAppointment` | PR بـ `contract-change` |
-| أسبوع 5-6 | الصور الحقيقية | من لوحة التحكم |
+| آخر أسبوع 1 | العقد (مع `getClinics()`) + القراءة حقيقية + `PhoneInput` | PR بـ `contract-change` |
+| آخر أسبوع 2 | `getAvailableSlots()` و `bookAppointment()` حقيقيين (لكل عيادة) | PR بـ `contract-change` |
+| آخر أسبوع 3 | الحسابات، `getMyAppointments()`، و `respondToProposal()` | PR بـ `contract-change` |
+| أسبوع 4 | أنواع لوحة التحكم و stubs | PR بـ `contract-change` |
+| أسبوع 5-8 | المنطق والصلاحيات لكل صفحة باللوحة | PR لكل صفحة |
+| أسبوع 9-10 | الصور الحقيقية | من لوحة التحكم |
 
 **إذا A تأخر:** بيحكي بدري، وبيخلّي الـ stub يرجع `not_implemented` برسالة واضحة، عشان B يكمّل.
 
 ---
 
-## 5. إذا A هو اللي بيستنى
+## 6. إذا A هو اللي بيستنى
 | بيستنى | البديل |
 |---|---|
-| الخدمات والمدد من العيادة | خدمات تجريبية بـ `seed.sql` (تنظيف 30 د، حشوة 45 د، عصب 60 د…)، وبعدين العيادة بتعدّل من اللوحة |
-| دوام الدكتورة | دوام تجريبي (السبت-الخميس، 9-1 و 4-8)، وبعدين صفحة الدوام (5.7) |
-| تأكيد يدوي ولا فوري (D-10) | `booking_mode = request`، والإعداد بيتغيّر بكبسة |
-| صور العيادة | الواجهة بتعرض placeholder لحالها |
+| الخدمات والأسعار من العيادة | خدمات تجريبية بـ `seed.sql` بالفئات الثلاث (التجميل، الوقاية، العلاج)، وبعدين العيادة بتعدّل من اللوحة |
+| موافقة العيادة على تكلفة واتساب | Web Push + زر `wa.me` (القسم 4)، والـ outbox جاهز |
+| عناوين العيادتين والخريطة | `address` و `map_url` فاضيين، والواجهة بتخفيهم |
+| سياسة الإلغاء ومهلة الاقتراح | `cancel_before_hours = 24`، `proposal_hold_hours = 24` (🟡) |
+| الموظفين وصلاحياتهم | حساب `owner` للدكتورة بس، والباقي بيتضاف من 5.14 |
 | مراجعة B لـ PR | بيكمّل على فرع جديد. وإذا مر يومين والتغيير مش بالقاعدة أو العقد أو الأمان، بيدمج وبيكتب "راجعه بعدين" |
 | قرار من العيادة | أبسط خيار، و🟡 بـ `DECISIONS.md` |
 
-## 6. شو بيستنى A من B
+## 7. شو بيستنى A من B
 - مراجعة PRs تبع A خلال يوم (خصوصًا `contract-change`).
 - Issues بـ `needs-backend` لما ينقص B إشي، بدل ما يكتب استعلامات بنفسه.
-- **ولوحة التحكم:** إذا خلّص B بدري، بيساعد بالشكل (مكوّنات الجداول والنماذج)، و A بيضل ماسك المنطق والصلاحيات.
+- **مكوّنات لوحة التحكم** (`components/admin/`) على mocks بنفس الأنواع، من أسبوع 5.
 
-## 7. بيستنى من العيادة ⏳
-الخدمات والمدد، الدوام، طريقة الحجز، سياسة الإلغاء، الواتساب والأرقام، الصور، والدومين. القائمة الكاملة بـ [PLAN.md](PLAN.md#-بنستنى-من-العيادة).
+## 8. بيستنى من العيادة ⏳
+الخدمات والأسعار، عناوين العيادتين، موافقة واتساب ورقم بزنس، سياسة الإلغاء، الموظفين، الصور، والدومين. القائمة الكاملة بـ [PLAN.md](PLAN.md#-بنستنى-من-العيادة).

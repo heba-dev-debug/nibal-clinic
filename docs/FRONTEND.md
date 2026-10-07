@@ -27,7 +27,7 @@
 
 ## 1. دور B باختصار
 
-B مسؤول عن **كل إشي بيشوفه المريض**: الصفحات، والمكوّنات، والشكل، وتجربة الحجز على الموبايل. المرجع دايمًا صور فيديو التصميم بـ `design/reference/` (D-21) والتصاميم بـ `design/*.html`.
+B مسؤول عن **كل إشي بيشوفه المريض**: الصفحات، والمكوّنات، والشكل، وتجربة الحجز على الموبايل. وبعد موقع المريض: **شكل لوحة التحكم** (المرحلة 5، على mocks، و A ماسك المنطق). المرجع دايمًا تصميم الرئيسية ([الرابط](https://nabel-mohasneh-dental.lovable.app) وصوره بـ `design/reference/`، D-21) والتصاميم بـ `design/*.html`، والنطاق بـ [REQUIREMENTS.md](REQUIREMENTS.md).
 
 ### الملفات (B بيكتب فيها)
 ```
@@ -47,7 +47,7 @@ lib/mocks/          بيانات وهمية لحد ما يجهز A (بس هون 
 | `lib/queries/*` و `lib/actions/*` (جوّا الدوال) | "العقد": A بيكتبه | اقتراح بـ Issue، اتفاق، و A بينفّذ |
 | `lib/database.types.ts` | ملف مولّد تلقائيًا | **ما بينعدّل بالإيد أبدًا** |
 | `components/PhoneInput.tsx` | جزء من العقد (D-15) | Issue |
-| `app/admin/`، `app/dev/` | لوحة التحكم وصفحات الفحص (A) | — |
+| `app/admin/`، `app/dev/` | صفحات لوحة التحكم (الربط والصلاحيات) وصفحات الفحص (A). B بيكتب مكوّنات اللوحة بـ `components/admin/` | Issue |
 | `.env.local` وأي مفاتيح | سرية | A بيبعتها |
 
 ### ⛔ ممنوع بالكود
@@ -55,7 +55,7 @@ lib/mocks/          بيانات وهمية لحد ما يجهز A (بس هون 
 - **تقرير إذا الوقت فاضي** بالمتصفح. الواجهة **بتعرض** اللي بيرجع من `getAvailableSlots()` بس، والسيرفر بيقرر (D-30).
 - **منطق تسجيل الدخول أو الصلاحيات.** الدوال الجاهزة من `lib/actions` بس.
 - **أسماء خدمات أو أطباء أو أرقام تلفون ثابتة بالكود.** كلها من القاعدة (`getSettings()`، `getServices()`).
-- **ألوان hex جوّا المكوّنات.** من الـ theme بس (`bg-plum`، مش `bg-[#4a1d3f]`).
+- **ألوان hex جوّا المكوّنات.** من الـ theme بس (`bg-primary`، مش `bg-[#344b40]`).
 - **أسئلة طبية بالفورم.** ملاحظة قصيرة اختيارية بس (D-13).
 - **بيانات مرضى حقيقية** بالـ mocks أو الصور. أسماء وأرقام وهمية بس.
 
@@ -92,8 +92,8 @@ npm run dev
 2. `docs/CONTRIBUTING.md` كامل، وخصوصًا **دورة حياة المهمة**
 3. `docs/DECISIONS.md`، وخصوصًا قسم "الحجز" (D-10 لـ D-23) و D-30
 4. `docs/DATABASE.md` ← **العقد** و**أشكال البيانات**
-5. هاد الملف كامل
-6. صور التصميم بـ `design/reference/` واحدة واحدة، مع `design/README.md`
+5. هاد الملف كامل، و `docs/REQUIREMENTS.md`
+6. تصميم الرئيسية على [الرابط](https://nabel-mohasneh-dental.lovable.app) (كمبيوتر وموبايل)، وصوره بـ `design/reference/`، مع `design/README.md`
 
 ### إعداد الجهاز (مرة وحدة)
 - VS Code مع إضافات: ESLint، Tailwind CSS IntelliSense، Prettier.
@@ -105,7 +105,8 @@ npm run dev
 
 | الملف | متى | ليش |
 |---|---|---|
-| `design/reference/` + `design/*.html` + `design/base.css` | كل صفحة أو مكوّن | الشكل المرجعي: المسافات والألوان والنصوص |
+| [تصميم الرئيسية](https://nabel-mohasneh-dental.lovable.app) + `design/reference/` + `design/*.html` + `design/base.css` | كل صفحة أو مكوّن | الشكل المرجعي: المسافات والألوان والنصوص |
+| `docs/REQUIREMENTS.md` | قبل أي صفحة جديدة | شو طالبة العيادة بالزبط |
 | `docs/DATABASE.md` (العقد وأشكال البيانات) | كل ما تحتاج بيانات | الدوال المتاحة وشو بترجع |
 | `lib/queries/types.ts` | وقت كتابة props | أشكال البيانات: `ServiceCard`، `Slot`… |
 | `lib/actions/types.ts` | الحجز والتسجيل | شو بينبعت وشو بيرجع |
@@ -117,16 +118,14 @@ npm run dev
 
 ## 4. هيكل الصفحات والمكوّنات
 
-### الصفحات (حسب قائمة التصميم، D-23)
+### الصفحات (D-23)
 ```
-app/(site)/layout.tsx                  الهيدر + الفوتر + زر واتساب + زر "احجز موعدك"
-app/(site)/page.tsx                    /                       الرئيسية (فيها قسم "التقنية" #technology)
-app/(site)/services/page.tsx           /services               كل الخدمات
-app/(site)/services/[slug]/page.tsx    /services/braces        خدمة
-app/(site)/clinic/page.tsx             /clinic                 العيادة: الدكتورة، صور العيادة، قبل وبعد
-app/(site)/contact/page.tsx            /contact                تواصل معنا
-app/(site)/book/page.tsx               /book?service=braces    الحجز
+app/(site)/layout.tsx                  الهيدر + الفوتر + زر واتساب + زر "حجز موعد"
+app/(site)/page.tsx                    /                       الرئيسية: #services، #clinics، #about، #contact
+app/(site)/services/[slug]/page.tsx    /services/whitening     خدمة
+app/(site)/book/page.tsx               /book?clinic=…&service=…  الحجز
 app/(site)/book/done/page.tsx          /book/done?n=1042       وصلنا طلب الموعد
+app/(site)/book/proposal/[token]/page.tsx                      الرد على وقت مقترح من الدكتورة
 app/(site)/account/page.tsx            /account                مواعيدي
 app/(site)/account/login/page.tsx      /account/login          الدخول
 app/(site)/account/register/page.tsx   /account/register       حساب جديد
@@ -134,32 +133,35 @@ app/(site)/account/reset-password/page.tsx                     كلمة سر ج�
 app/(site)/privacy/page.tsx، terms/page.tsx                    الصفحات القانونية
 app/(site)/not-found.tsx               404
 ```
-> القائمة بالتصميم (D-21): الرئيسية، التقنية، الخدمات، العيادة، تواصل. ولأنه في طبيبة وحدة (D-20)، الدكتورة جوّا "العيادة". إذا انضم طبيب ثاني، بتنضاف `/doctors`.
+> القائمة (من التصميم + عياداتنا): الخدمات، عياداتنا، من نحن، التواصل، و"حجز موعد". كلها أقسام بالرئيسية. ما في `/clinic` ولا `/contact` ولا "التقنية" (D-23).
 >
 > لما تخلص الرئيسية، **بتنمسح** `app/page.tsx` المؤقتة، لأن `app/(site)/page.tsx` بتحل محلها.
 
 ### المكوّنات (`components/`)
 | المكوّن | شو بيعمل | Server ولا Client | بالمهمة |
 |---|---|---|---|
-| `Header` | اللوجو، القائمة، زر "احجز موعدك" | Server | 2.1 |
-| `MobileMenu` | فتح وسكّر القائمة على الموبايل | Client | 2.1 |
-| `Footer` | العنوان، الدوام، الأرقام، روابط | Server | 2.1 |
+| `Header` | اللوجو (`logo-mark`) والاسم و"طبّ وتجميل الأسنان"، القائمة، زر "حجز موعد". شفاف فوق صورة الواجهة | Server | 2.1 |
+| `MobileMenu` | فتح وسكّر القائمة على الموبايل (شريط أخضر غامق تحت الهيدر) | Client | 2.1 |
+| `Footer` | الاسم، الحقوق، "العودة للأعلى" | Server | 2.1 |
 | `WhatsAppButton` | زر عائم، برسالة جاهزة | Server | 2.1 |
-| `BookButton` | "احجز موعدك"، ثابت تحت على الموبايل | Server | 2.1 |
-| `Button`، `Section`، `SectionTitle` | الأساسيات بنفس شكل التصميم | Server | 2.2 |
-| `ServiceCard` | كرت الخدمة: الصورة/الأيقونة، الاسم، المدة، السعر | Server | 2.2 |
-| `DoctorCard`، `DoctorPhoto` | الدكتورة، والصورة مع placeholder | Server | 2.2 |
+| `BookButton` | "حجز موعد"، ثابت تحت على الموبايل | Server | 2.1 |
+| `Button`، `Section`، `SectionHeading`، `Eyebrow` | الأساسيات: زر بيضاوي بسهم ←، والعنوان مع النص الصغير الرملي فوقه | Server | 2.2 |
+| `ServiceCard` | كرت الخدمة زي التصميم: الرقم، الأيقونة، الفئة، الاسم، الوصف، "استفسر عن الخدمة" | Server | 2.2 |
+| `ClinicCard` | العيادة: المكان، الأيام، الساعات، "احجز بهذه العيادة" | Server | 2.2، 2.5 |
 | `Price` | "ابتداءً من 150 ₪" أو "السعر بعد الكشف" | Server | 2.2 |
-| `Hero`، `TechnologySection`، `CallToAction` | أقسام الرئيسية | Server | 2.3 |
-| `ClinicGallery3D` | معرض صور العيادة بأسهم (الفيديو 04-06) | Client | 2.3 |
-| `Testimonials`، `Faq` | آراء المرضى، أسئلة بتنفتح | Server / Client | 2.3 |
-| `BeforeAfterSlider` | سحب بين قبل وبعد | Client | 2.6 |
-| `MapEmbed`، `OpeningHours` | الخريطة والدوام | Server | 2.7 |
+| `Hero` | صورة العيادة بطبقة خضراء، "نبال محاسنة"، و"احجز موعدك الآن" | Server | 2.3 |
+| `AboutSection`، `JourneySteps`، `CareBand` | من نحن، رحلتك (3 خطوات)، الشريط الأخضر | Server | 2.3 |
+| `Faq` | أسئلة بتنفتح (وحدة بوحدة) | Client | 2.3 |
+| `ContactSection`، `QuickRequestForm` | "لنبدأ رحلة ابتسامتك"، ونموذج الاسم والهاتف ← `/book` | Server / Client | 2.7 |
+| `ClinicsSection`، `OpeningHours`، `MapEmbed` | العيادتين والدوام والخريطة | Server | 2.5 |
 | `BookingSteps` | الخطوات وشريط التقدّم | Client | 3.1 |
-| `ServicePicker`، `DayPicker`، `TimeSlots` | اختيار الخدمة، اليوم، الساعة | Client | 3.1، 3.2 |
+| `ClinicPicker`، `ServicePicker`، `DayPicker`، `TimeSlots` | اختيار العيادة، الخدمة، اليوم، الساعة | Client | 3.1، 3.2 |
 | `PhoneInput` | **من A** (D-15). B بيستخدمه بس | Client | 3.3 |
-| `AppointmentCard` | موعد بصفحة مواعيدي، وزر إلغاء | Client | 4.3 |
+| `ProposalResponse` | الوقت المقترح، "موافق" أو "بدي وقت ثاني" | Client | 3.8 |
+| `AppointmentCard` | موعد بصفحة مواعيدي: الحالة، العيادة، وزر إلغاء أو رد على اقتراح | Client | 4.3 |
 | `AuthForm` | الدخول وحساب جديد | Client | 4.2 |
+
+**الأيقونات:** `lucide-react` (خط رفيع، متل التصميم). ما في مكتبات أيقونات ثانية.
 
 **قاعدة:** المكوّن Server إلا إذا بده `useState` أو تفاعل. وإذا بده، `"use client"` بأول سطر، والبيانات بتنزله كـ props.
 
@@ -188,12 +190,13 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
 |---|---|---|
 | اسم العيادة، الأرقام، الواتساب، العنوان، الدوام، نصوص الواجهة | `getSettings()` | `ClinicSettings` |
 | مين الزائر (زائر، مريض، أو موظف) | `getViewer()` | `Viewer` |
-| الخدمات | `getServices()` | `ServiceCard[]` |
+| العيادتين، أيامهم وساعاتهم (D-25) | `getClinics()` | `Clinic[]` ⚠️ لسا مش بالعقد: mock + طلب لـ A |
+| الخدمات (كلها، أو لعيادة) | `getServices({ clinicId? })` | `ServiceCard[]` (⚠️ بدها `category` و `icon`: طلب لـ A) |
 | صفحة خدمة | `getService(slug)`، وإذا `null` فـ `notFound()` | `ServiceDetail \| null` |
 | الدكتورة | `getDoctors()` | `DoctorCard[]` |
-| قبل وبعد، آراء المرضى، الأسئلة الشائعة | `getGallery()`، `getTestimonials()`، `getFaqs()` | قوائم |
-| الأيام اللي فيها وقت فاضي | `getOpenDays({ serviceId, from, to })` | `string[]` (تواريخ) |
-| الساعات الفاضية بيوم | `getAvailableSlots({ serviceId, date })` | `Slot[]` |
+| الأسئلة الشائعة | `getFaqs()` | `Faq[]` |
+| الأيام اللي فيها وقت فاضي | `getOpenDays({ clinicId, serviceId, from, to })` | `string[]` (تواريخ) |
+| الساعات الفاضية بيوم | `getAvailableSlots({ clinicId, serviceId, date })` | `Slot[]` |
 | الحجز | `bookAppointment(input)` | `ActionResult<BookAppointmentResult>` |
 | مواعيدي | `getMyAppointments()` | `MyAppointment[]` |
 
@@ -266,10 +269,12 @@ export async function getServices(): Promise<ServiceCard[]> {
 | **النماذج** | `onSubmit` + `useState`، مش `<form action>` (React 19 بيمسح الخانات بعد الخطأ) |
 | **تأكيد الإلغاء** | على الصفحة (كبسة ثانية)، مش `confirm()` (بيتسكّر لحاله ببعض المتصفحات) |
 | **النصوص** (D-21) | فصحى زي التصميم |
+| **العيادة** (D-25) | بكل مكان فيه موعد: اسم العيادة ظاهر (دير أبو ضعيف / المغيّر). والأيام اللي العيادة مسكّرة فيها باهتة وما بتنكبس |
+| **حالة "وقت مقترح"** (D-10) | واضحة ومميّزة: الوقت الجديد كبير، وزرّين "موافق" و"بدي وقت ثاني" |
 | **RTL** | الصفحة RTL. الأرقام والإنجليزي جوّا `dir="ltr"` إذا خربت |
-| **الصور** | `next/image`، WebP، و `alt` بالعربي لكل صورة |
-| **الحركات و 3D** | جوّا `prefers-reduced-motion: no-preference`، وصورة ثابتة بدلها مع "توفير البيانات" أو النت الضعيف |
-| **حجم الموقع** | تحت 3 ميجا مضغوط (D-04). ما في مكتبات 3D ثقيلة بدون اتفاق مع A |
+| **الصور** | `next/image`، WebP، و `alt` بالعربي لكل صورة. قليلة ومش مزحومة (R-8) |
+| **الحركات** | ظهور ناعم بس (زي نص الواجهة)، جوّا `prefers-reduced-motion: no-preference` |
+| **حجم الموقع** | تحت 3 ميجا مضغوط (D-04). ما في مكتبات ثقيلة بدون اتفاق مع A |
 
 ---
 
@@ -290,34 +295,29 @@ export async function getServices(): Promise<ServiceCard[]> {
 
 ### الأسبوع 0: التصميم (قبل الكود)
 
-#### ─1.3 · الهوية 🟢
-- **الهدف:** الألوان والخطوط والمسافات من فيديو التصميم بملف واحد.
-- **اقرأ:** D-21، و `design/reference/` كلها.
-- **الملفات:** `design/base.css`
-- **الخطوات:**
-  1. من كل صورة، الألوان بأداة color picker: البنفسجي الغامق (plum)، الوردي الفاتح (mauve)، الخلفية، النص، الحدود.
-  2. متغيّرات: `--color-plum`، `--color-mauve`، `--color-bg`، `--color-text`، `--color-muted`…
-  3. الخطوط: خط عربي للعناوين وخط للنص (Google Fonts، بيدعم العربي)، أقرب إشي للفيديو.
-  4. المسافات والزوايا (radius) والظلال.
-  5. التباين (النص على الخلفية) بأداة contrast checker: 4.5:1 على الأقل.
-- **البديل:** اللوجو ⏳ من العيادة. لحد ما يوصل: اسم العيادة كنص بالخط.
+#### ─1.3 · الهوية 🟢 (جاهزة بـ `docs/new-design`)
+- **الهدف:** الألوان والخطوط والمسافات من تصميم الرئيسية بملف واحد.
+- **اقرأ:** D-21، D-24، و [الرابط](https://nabel-mohasneh-dental.lovable.app).
+- **الملفات:** `design/base.css`، `brand/README.md`، `brand/logo-mark.svg`
+- **اللي فيها:** الألوان (الأخضر، الخلفية، الرملي، وألوان حالات الموعد)، الخطوط (Amiri، Tajawal)، المسافات، الزوايا (16px والأزرار بيضاوية)، والظل.
+- **اللوجو ✅:** وصل من العيادة، وتحوّل لـ SVG بألوان الموقع (`brand/logo*.svg`).
 - **خلصت لما:** `base.css` فيه كل الألوان والخطوط، و A شافه.
-- **الفرع:** `docs/brand` · **commit:** `docs: brand colors and fonts from design video`
+- **الفرع:** `docs/new-design` · **commit:** `docs: adopt the new home design and the clinic requirements`
 
-#### ─1.4 · تصاميم HTML 🟢
-- **الهدف:** صفحة HTML لكل صفحة مش موجودة بالفيديو، عشان الشكل يكون واضح قبل React.
-- **اقرأ:** `design/README.md`.
-- **الملفات:** `design/home.html`، `service.html`، `clinic.html`، `book.html`، `book-done.html`، `account.html`، ومع A `admin.html`.
+#### ─1.4 · تصاميم HTML للصفحات الناقصة 🟢
+- **الهدف:** التصميم فيه الرئيسية بس. صفحة HTML لكل صفحة ثانية **بنفس النظام** (الألوان، الخطوط، الكروت، الأزرار)، عشان الشكل يكون واضح قبل React.
+- **اقرأ:** `design/README.md`، `docs/REQUIREMENTS.md` (R-1، R-2، R-6).
+- **الملفات:** `design/service.html`، `book.html`، `book-done.html`، `account.html`، ومع A `admin.html`.
 - **الخطوات:**
-  1. `home.html` من الفيديو بالزبط.
-  2. `book.html`: **الموبايل أول**. كل خطوة شاشة: الخدمة ← اليوم ← الساعة ← المعلومات ← تأكيد. وحالة "الوقت انحجز".
-  3. `book-done.html`، `account.html` (قادمة، سابقة، ملغاة، وزر الإلغاء بكبستين).
-  4. `service.html`، `clinic.html`.
-  5. `admin.html` مع A: مواعيد اليوم، الأسبوع، الخدمات، الدوام.
-  6. العرض: `python -m http.server 8000` ← `http://localhost:8000/design/home.html`.
+  1. `book.html`: **الموبايل أول**. كل خطوة شاشة: **العيادة** (كرتين بالأيام والساعات) ← الخدمة ← اليوم ← الساعة ← المعلومات ← تأكيد. وحالة "الوقت انحجز".
+  2. `book-done.html`: "وصلنا طلبك، بانتظار تأكيد الدكتورة"، والعيادة والوقت.
+  3. `account.html`: قادمة، سابقة، ملغاة، **وقت مقترح** (موافق / بدي وقت ثاني)، وزر الإلغاء بكبستين.
+  4. `service.html`: الوصف، المدة، السعر، العيادات اللي فيها، "احجز هذه الخدمة".
+  5. `admin.html` مع A: الرئيسية (الأرقام، طلبات جديدة، مواعيد اليوم)، التقويم بألوان الحالة، ملف المريض (المعاينة والمالية)، والتبديل بين العيادتين.
+  6. العرض: `python -m http.server 8000` ← `http://localhost:8000/design/book.html`.
 - **البديل:** إذا العيادة ما ردّت على إشي (مثلًا الأسعار)، بيتصمّم بالحالتين.
 - **خلصت لما:** كل الصفحات موجودة، متجرّبة على 375px، و A شافها (والعيادة إذا أمكن).
-- **الفرع:** `docs/design-pages` · **commit:** `docs: html designs for booking and account pages`
+- **الفرع:** `docs/design-pages` · **commit:** `docs: html designs for booking, account and dashboard`
 
 ---
 
@@ -326,46 +326,47 @@ export async function getServices(): Promise<ServiceCard[]> {
 **A هالأسبوع:** الـ repo، Supabase، Cloudflare، القاعدة، والعقد (0.1 لـ 1.12). **فـ B على mocks.**
 
 #### 0.5 · الـ theme 🟢
-- **الهدف:** `base.css` يصير Tailwind، فبتنكتب `bg-plum` بدل ألوان.
-- **اقرأ:** D-05.
+- **الهدف:** `base.css` يصير Tailwind، فبتنكتب `bg-primary` بدل ألوان.
+- **اقرأ:** D-05، D-24.
 - **الملفات:** `app/globals.css`، `app/layout.tsx` (الخطوط بـ `next/font`).
 - **الخطوات:**
-  1. `@theme { --color-plum: …; --color-mauve: …; … }` بـ `globals.css`، من `base.css` بالزبط.
-  2. الخطوط بـ `next/font/google` بـ `app/layout.tsx`، وربطها بـ `--font-…`.
+  1. `@theme { --color-primary: …; --color-accent: …; … }` بـ `globals.css`، من `base.css` بالزبط.
+  2. Amiri و Tajawal بـ `next/font/google` بـ `app/layout.tsx`، وربطهم بـ `--font-display` و `--font-sans`.
   3. التأكد من `<html lang="ar" dir="rtl">` (A بيحطه بـ 0.4).
   4. صفحة تجربة مؤقتة فيها كل لون وخط، وبعدين بتنمسح.
-- **خلصت لما:** `bg-plum`، `text-mauve`، والخطوط شغّالة. ما في hex برّا `globals.css`.
+- **خلصت لما:** `bg-primary`، `text-accent`، `font-display`، والخطوط شغّالة. ما في hex برّا `globals.css`.
 - **الفرع:** `feat/theme` · **commit:** `feat: tailwind theme from design base.css`
 
 #### 2.1 · الـ Layout 🟡
 - **الهدف:** الهيدر والفوتر وواتساب وزر الحجز على كل الصفحات.
-- **اقرأ:** `video-01.jpg` (الهيدر)، `video-07/08.jpg` (الفوتر)، D-21، D-22.
+- **اقرأ:** `home-01-hero.jpg` (الهيدر)، `home-07-contact-footer.jpg` (الفوتر)، D-21، D-23.
 - **الملفات:** `app/(site)/layout.tsx`، `components/Header.tsx`، `MobileMenu.tsx`، `Footer.tsx`، `WhatsAppButton.tsx`، `BookButton.tsx`.
 - **الخطوات:**
   1. `layout.tsx` بيجيب `getSettings()` وبيمرّرها للهيدر والفوتر.
-  2. الهيدر: اللوجو (أو الاسم)، القائمة (الرئيسية، التقنية `/#technology`، الخدمات، العيادة، تواصل)، وزر "احجز موعدك" ← `/book`.
-  3. الموبايل: زر ☰ بيفتح `MobileMenu`، وبيتسكّر بكبسة رابط أو Esc.
-  4. الفوتر: العنوان، `openingHoursText`، الأرقام كروابط `tel:`، وواتساب.
+  2. الهيدر زي التصميم، بس **اللوجو (`logo-mark-light.svg` فوق الصورة) بدل حرف "ن"**، والاسم وتحته "طبّ وتجميل الأسنان"، القائمة (الخدمات `/#services`، عياداتنا `/#clinics`، من نحن `/#about`، التواصل `/#contact`)، وزر "حجز موعد" ← `/book`. شفاف فوق الواجهة وأبيض النص.
+  3. الموبايل: زر ☰ بيفتح `MobileMenu` (شريط أخضر غامق بروابط وأسهم)، وبيتسكّر بكبسة رابط أو Esc.
+  4. الفوتر زي التصميم: الاسم، "© جميع الحقوق محفوظة"، "العودة للأعلى". (العناوين والدوام بقسم "عياداتنا".)
   5. `WhatsAppButton`: عائم، `https://wa.me/<whatsapp بدون +>?text=<رسالة>`.
   6. `BookButton` ثابت تحت على الموبايل بس (تحت `md`).
   7. الفحص: كل الروابط، 375px و 1280px، و Tab بالكيبورد.
 - **البديل:** `lib/mocks/settings.ts` بنوع `ClinicSettings` لحد ما تجهز `getSettings()`.
-- **خلصت لما:** الـ layout على كل الصفحات، مطابق للفيديو، وما في رقم أو اسم مكتوب بالكود.
+- **خلصت لما:** الـ layout على كل الصفحات، مطابق للتصميم، وما في رقم أو اسم مكتوب بالكود.
 - **الفرع:** `feat/site-layout` · **commit:** `feat: site layout with header, footer and whatsapp`
 
 #### 2.2 · المكوّنات الأساسية 🟢
 - **الهدف:** القطع اللي بتتكرر بكل الصفحات.
-- **اقرأ:** `video-03.jpg` (كروت الخدمات الست)، D-17، D-20.
-- **الملفات:** `components/Button.tsx`، `Section.tsx`، `SectionTitle.tsx`، `ServiceCard.tsx`، `DoctorCard.tsx`، `DoctorPhoto.tsx`، `Price.tsx`.
+- **اقرأ:** `home-02-services.jpg` (كروت الخدمات)، D-17، D-24، D-25.
+- **الملفات:** `components/Button.tsx`، `Section.tsx`، `SectionHeading.tsx`، `Eyebrow.tsx`، `ServiceCard.tsx`، `ClinicCard.tsx`، `Price.tsx`.
 - **الخطوات:**
-  1. `Button`: نوعين (أساسي ممتلئ، وثانوي بإطار)، وحالة `disabled` و"جاري…".
-  2. `Price`: بياخد `priceFrom` و `showPrice`، وبيرجع النص الصح.
-  3. `ServiceCard`: صورة أو أيقونة (`imageUrl === null`)، الاسم، المدة ("30 دقيقة")، `Price`، والكرت كله رابط لـ `/services/[slug]`.
-  4. `DoctorPhoto`: صورة أو placeholder لطيف (مش أيقونة شخص رمادية).
-  5. التجربة على mock فيه: اسم طويل، بدون صورة، سعر مخفي.
-- **البديل:** `lib/mocks/services.ts` و `doctors.ts` (المثال بالقسم 6).
-- **خلصت لما:** الكروت مطابقة للفيديو، وكل الحالات الصعبة مرتّبة.
-- **الفرع:** `feat/base-components` · **commit:** `feat: service and doctor cards`
+  1. `Button`: بيضاوي، نوعين (أخضر ممتلئ، وأبيض على الغامق)، سهم ← اختياري، وحالة `disabled` و"جاري…".
+  2. `SectionHeading` + `Eyebrow`: النص الصغير الرملي فوق، والعنوان بـ Amiri، ونص جانبي اختياري (زي "خدمات العيادة").
+  3. `Price`: بياخد `priceFrom` و `showPrice`، وبيرجع النص الصح.
+  4. `ServiceCard` زي التصميم: الرقم (01)، الأيقونة، الفئة (رملي)، الاسم، الوصف، و"استفسر عن الخدمة ←" لـ `/services/[slug]`.
+  5. `ClinicCard`: اسم العيادة والمكان، الأيام، الساعات، و"احجز بهذه العيادة".
+  6. التجربة على mock فيه: اسم طويل، وصف طويل، بدون أيقونة، سعر مخفي.
+- **البديل:** `lib/mocks/services.ts` و `clinics.ts` (المثال بالقسم 6).
+- **خلصت لما:** الكروت مطابقة للتصميم، وكل الحالات الصعبة مرتّبة.
+- **الفرع:** `feat/base-components` · **commit:** `feat: base components and service and clinic cards`
 
 #### — · المكوّنات كـ Issues 🟢
 - **الهدف:** كل مكوّن بالجدول (قسم 4) إله Issue من نموذج "مهمة"، للمتابعة.
@@ -384,47 +385,46 @@ export async function getServices(): Promise<ServiceCard[]> {
 - **إذا الشكل الحقيقي مختلف عن الـ mock:** العقد ما بيتعدّل من B. Issue لـ A.
 
 #### 2.3 · الرئيسية 🟢
-- **الهدف:** الصفحة الرئيسية بالزبط زي الفيديو.
-- **اقرأ:** `video-01` لـ `08`، و `design/home.html`.
-- **الملفات:** `app/(site)/page.tsx`، `components/Hero.tsx`، `TechnologySection.tsx`، `ClinicGallery3D.tsx`، `Testimonials.tsx`، `Faq.tsx`، `CallToAction.tsx`.
+- **الهدف:** الصفحة الرئيسية بالزبط زي التصميم، ومعها قسم "عياداتنا".
+- **اقرأ:** [الرابط](https://nabel-mohasneh-dental.lovable.app) (كمبيوتر وموبايل)، و `design/reference/home-*.jpg`.
+- **الملفات:** `app/(site)/page.tsx`، `components/Hero.tsx`، `AboutSection.tsx`، `JourneySteps.tsx`، `CareBand.tsx`، `Faq.tsx`، و `public/images/` (صورتين الواجهة ومن نحن).
 - **الخطوات (قسم قسم، وكل قسم commit):**
-  1. **الواجهة:** `heroTitle` و `heroSubtitle` من `getSettings()`، السن 3D (صورة أو فيديو خفيف)، وزر الحجز.
-  2. **التقنية** (`id="technology"`): "دقّة ترى ما لا يُرى" وثلاث كروت (تشخيص رقمي، خطة مصمّمة لك، تعقيم وأمان كامل).
-  3. **الخدمات:** "كل ما تحتاجه ابتسامتك في مكان واحد"، `getServices()` ← `ServiceCard`، وزر "كل الخدمات".
-  4. **معرض العيادة 3D:** `ClinicGallery3D` بأسهم وسحب على الموبايل.
-  5. **آراء المرضى والأسئلة:** إذا القائمة فاضية، **القسم ما بيطلع**.
-  6. **"ابتسامتك الجديدة تبدأ من هنا":** احجز، واتساب، اتصال.
-  7. مسح `app/page.tsx` المؤقتة.
-- **البديل:** صور العيادة ⏳: placeholder بنفس المقاس. السن 3D: صورة ثابتة لحد ما ينحسم.
-- **خلصت لما:** مطابقة للفيديو على الموبايل والكمبيوتر، وبتفتح بسرعة على 4G (Lighthouse أداء فوق 80).
+  1. **الواجهة** (`#home`): صورة العيادة بطبقة خضراء من جهة النص، "عناية أسنان هادئة ومطمئنة"، "نبال محاسنة"، `heroTitle` و `heroSubtitle` من `getSettings()`، "احجز موعدك الآن"، و"اكتشف العيادة ↓".
+  2. **الخدمات** (`#services`): "خدمات العيادة"، `getServices()` ← `ServiceCard` بشبكة 3 (عمود على الموبايل). **كل الخدمات**، مش 3 بس.
+  3. **عياداتنا** (`#clinics`): مهمة 2.5.
+  4. **من نحن** (`#about`): "روح العيادة"، النص، صورة الاستقبال، "اهتمام شخصي" و"خطوات واضحة".
+  5. **رحلتك** (`#journey`): 3 خطوات بأرقام (١ ٢ ٣).
+  6. **العناية اليومية:** الشريط الأخضر و"ابدأ بالعناية بابتسامتك" ← `/book`.
+  7. **الأسئلة الشائعة:** `getFaqs()`. إذا القائمة فاضية، **القسم ما بيطلع**. وتحت: "المعلومات عامة ولا تغني عن الفحص الطبي".
+  8. **التواصل** (`#contact`): مهمة 2.7.
+  9. مسح `app/page.tsx` المؤقتة.
+- **البديل:** صور العيادة الحقيقية ⏳: صور التصميم لحد ما توصل.
+- **خلصت لما:** مطابقة للتصميم على الموبايل والكمبيوتر، وبتفتح بسرعة على 4G (Lighthouse أداء فوق 80).
 - **الفرع:** `feat/home-page` · **commit:** `feat: home page sections`
 
-#### 2.4 · الخدمات وصفحة الخدمة 🟢
-- **الملفات:** `app/(site)/services/page.tsx`، `services/[slug]/page.tsx`.
+#### 2.4 · صفحة الخدمة 🟢
+- **الملفات:** `app/(site)/services/[slug]/page.tsx`.
 - **الخطوات:**
-  1. `/services`: كل الخدمات بشبكة (عمود على الموبايل، 3 على الكمبيوتر).
-  2. `/services/[slug]`: الاسم، الوصف، المدة، السعر، وزر "احجز هذه الخدمة" ← `/book?service=<slug>`.
-  3. `generateMetadata`: عنوان ووصف لكل خدمة.
-  4. خدمة مش موجودة أو مخفية ← `notFound()`.
+  1. `/services/[slug]`: الاسم، الفئة، الوصف، المدة، السعر، **العيادات اللي فيها الخدمة**، وزر "احجز هذه الخدمة" ← `/book?service=<slug>`.
+  2. `generateMetadata`: عنوان ووصف لكل خدمة.
+  3. خدمة مش موجودة أو مخفية ← `notFound()`.
 - **خلصت لما:** كل خدمة إلها صفحة، والزر بيفتح الحجز والخدمة مختارة.
-- **الفرع:** `feat/services-pages`
+- **الفرع:** `feat/service-page`
 
-#### 2.5 · صفحة العيادة 🟢
-- **الملفات:** `app/(site)/clinic/page.tsx`.
-- **الخطوات:** الدكتورة (`getDoctors()`، صورة ونبذة)، صور العيادة (`ClinicGallery3D`)، وقسم قبل وبعد (2.6).
-- **خلصت لما:** مطابقة لـ `design/clinic.html`.
-- **الفرع:** `feat/clinic-page`
+#### 2.5 · قسم "عياداتنا" 🟡
+- **الهدف:** المريض بيعرف وين العيادتين وأي يوم كل وحدة فاتحة (R-1، D-25).
+- **الملفات:** `components/ClinicsSection.tsx`، `OpeningHours.tsx`، `MapEmbed.tsx`.
+- **الخطوات:** `getClinics()` ← كرت لكل عيادة: الاسم والمكان، الأيام (السبت، الاثنين، الأربعاء…)، الساعات، الخريطة (إذا `mapUrl`)، و"احجز بهذه العيادة" ← `/book?clinic=<slug>`. ورابط "عياداتنا" بالقائمة.
+- **البديل:** `lib/mocks/clinics.ts` بالعيادتين ودوامهم الحقيقي + Issue "طلب" لـ A (`getClinics()` والنوع `Clinic`).
+- **الفرع:** `feat/clinics-section`
 
-#### 2.6 · قبل وبعد 🟢
-- **الملفات:** `components/BeforeAfterSlider.tsx`، وقسم بـ `/clinic`.
-- **الخطوات:** سلايدر بالسحب (ماوس ولمس)، وبالكيبورد (الأسهم). `getGallery()`. إذا فاضية، القسم ما بيطلع.
-- **تذكير:** الصور بموافقة المريض بس (D-19). الموافقة بلوحة التحكم (A)، و B بيعرض اللي بيرجع.
-- **الفرع:** `feat/before-after`
+#### 2.6 · ~~قبل وبعد~~
+انتقلت للمرحلة 8 (D-19). مش بالتصميم ولا بالمتطلبات.
 
-#### 2.7 · تواصل معنا 🟢
-- **الملفات:** `app/(site)/contact/page.tsx`، `MapEmbed.tsx`، `OpeningHours.tsx`.
-- **الخطوات:** الخريطة (`mapUrl`، وإذا null ما بتطلع)، الأرقام `tel:`، واتساب، الدوام، العنوان.
-- **الفرع:** `feat/contact-page`
+#### 2.7 · التواصل ونموذج "طلب موعد" 🟢
+- **الملفات:** `components/ContactSection.tsx`، `QuickRequestForm.tsx`.
+- **الخطوات:** زي التصميم: "لنبدأ رحلة ابتسامتك"، والنموذج (الاسم، الهاتف). "إرسال الطلب" بيحفظ الاسم والرقم بـ `sessionStorage` وبيفتح `/book`، وخطوة المعلومات بتطلع معبّاية (D-22). **بدون** ما ينبعت إشي للسيرفر من هون، و**ما بينحطّوا بالرابط** (بيانات شخصية). وزر واتساب والاتصال تحت.
+- **الفرع:** `feat/contact-section`
 
 #### 2.8 · 404 والحالات الفاضية 🟢
 - **الخطوات:** `app/(site)/not-found.tsx` (بالعربي، وزر للرئيسية والحجز). ومراجعة كل صفحة: شو بيطلع إذا القائمة فاضية؟
@@ -441,27 +441,28 @@ export async function getServices(): Promise<ServiceCard[]> {
 
 #### 3.1 · خطوات الحجز 🟢
 - **الهدف:** المريض بيحجز من الموبايل بأقل كبسات.
-- **اقرأ:** D-10، D-14، D-20، D-30، `design/book.html`، و `/dev/booking` (مثال A).
-- **الملفات:** `app/(site)/book/page.tsx` (Server: بيجيب الخدمات والأطباء)، `components/BookingSteps.tsx` (Client: الخطوات)، `ServicePicker.tsx`.
+- **اقرأ:** D-10، D-14، D-20، D-25، D-30، `design/book.html`، و `/dev/booking` (مثال A).
+- **الملفات:** `app/(site)/book/page.tsx` (Server: بيجيب العيادات والخدمات والأطباء)، `components/BookingSteps.tsx` (Client: الخطوات)، `ClinicPicker.tsx`، `ServicePicker.tsx`.
 - **الخطوات:**
-  1. الصفحة بتجيب `getServices()` و `getDoctors()` وبتمرّرهم لـ `BookingSteps`.
-  2. الحالة بـ `useState`: `{ serviceId, doctorId?, date?, startsAt?, name, phone, note }`.
-  3. إذا `?service=braces` بالرابط، الخدمة مختارة والبداية من اليوم.
+  1. الصفحة بتجيب `getClinics()` و `getServices()` و `getDoctors()` وبتمرّرهم لـ `BookingSteps`.
+  2. الحالة بـ `useState`: `{ clinicId, serviceId, doctorId?, date?, startsAt?, name, phone, note }`.
+  3. **أول خطوة العيادة:** كرتين بالأيام والساعات. إذا `?clinic=…` بالرابط، مختارة. وإذا `?service=…`، الخدمة مختارة. (الخدمات اللي مش بالعيادة المختارة ما بتطلع.)
   4. خطوة الطبيب **مخفية** إذا طبيب واحد (D-20).
-  5. شريط تقدّم فوق، وزر "رجوع" ما بيمسح إشي.
-  6. الملخص قبل التأكيد: الخدمة، اليوم والساعة بتوقيت فلسطين، الاسم والرقم.
+  5. الاسم والرقم من `sessionStorage` إذا جاي من نموذج التواصل (2.7).
+  6. شريط تقدّم فوق، وزر "رجوع" ما بيمسح إشي.
+  7. الملخص قبل التأكيد: **العيادة**، الخدمة، اليوم والساعة بتوقيت فلسطين، الاسم والرقم، و"الطلب بيتأكّد من الدكتورة".
 - **خلصت لما:** التنقّل بين الخطوات رايح جاي بدون ما يضيع إشي.
 - **الفرع:** `feat/booking-steps`
 
 #### 3.2 · اليوم والساعة 🟡
 - **الملفات:** `components/DayPicker.tsx`، `TimeSlots.tsx`.
 - **الخطوات:**
-  1. `DayPicker`: أسبوعين قدام، الأيام من `getOpenDays()`. الأيام المسكّرة باهتة وما بتنكبس.
-  2. اختيار يوم ← `getAvailableSlots({ serviceId, date })` (عبر الطريقة اللي جهّزها A بـ `/dev/booking`).
+  1. `DayPicker`: أسبوعين قدام، الأيام من `getOpenDays({ clinicId, … })`. الأيام اللي العيادة مسكّرة فيها باهتة وما بتنكبس (مثلًا المغيّر: السبت والاثنين والأربعاء).
+  2. اختيار يوم ← `getAvailableSlots({ clinicId, serviceId, date })` (عبر الطريقة اللي جهّزها A بـ `/dev/booking`).
   3. `TimeSlots`: أزرار كبيرة (44px)، مقسومة "صباحًا" و"مساءً"، بتوقيت فلسطين.
   4. **ولا وقت بينحسب بالمتصفح.** بيتعرض اللي رجع بس (D-30).
   5. وقت التحميل: skeleton. وإذا ما في أوقات: "لا توجد مواعيد متاحة في هذا اليوم، جرّب يومًا آخر".
-- **البديل:** `lib/mocks/slots.ts` (كل نص ساعة من 9 لـ 5، ويوم الجمعة فاضي) لحد ما تجهز.
+- **البديل:** `lib/mocks/slots.ts` (كل نص ساعة من 9 لـ 4، وبس بأيام العيادة المختارة) لحد ما تجهز.
 - **خلصت لما:** الأوقات من السيرفر، والأيام المسكّرة ما بتنكبس.
 - **الفرع:** `feat/booking-slots`
 
@@ -487,17 +488,24 @@ export async function getServices(): Promise<ServiceCard[]> {
 
 #### 3.5 · "وصلنا طلب الموعد" 🟢
 - **الملفات:** `app/(site)/book/done/page.tsx`.
-- **الخطوات:** رقم الموعد، اليوم والساعة، الحالة ("بانتظار تأكيد العيادة" أو "مؤكَّد" حسب D-10)، العنوان والخريطة، زر "أضف إلى التقويم" (ملف `.ics`)، وواتساب.
+- **الخطوات:** رقم الطلب، **العيادة**، اليوم والساعة، "بانتظار تأكيد الدكتورة، وبيوصلك الرد على واتساب" (D-10)، العنوان والخريطة، وواتساب. (زر "أضف إلى التقويم" بعد ما يتأكّد بس، بـ "مواعيدي".)
 - **خلصت لما:** الصفحة مفهومة لحالها، والمريض بيعرف شو الجاي.
 - **الفرع:** `feat/booking-done`
 
-**التسليم آخر الأسبوع:** زائر بيحجز موعد حقيقي من الموبايل.
+#### 3.8 · الرد على وقت مقترح 🟡
+- **الهدف:** لما الدكتورة تقترح وقت ثاني، المريض بيرد بكبسة من رابط الواتساب (R-2).
+- **الملفات:** `app/(site)/book/proposal/[token]/page.tsx`، `components/ProposalResponse.tsx`.
+- **الخطوات:** الوقت الأصلي مشطوب والجديد كبير، العيادة، و"موافق" أو "بدي وقت ثاني" (بيفتح `/book` بنفس العيادة والخدمة). رابط منتهي أو مستعمل ← رسالة لطيفة وواتساب.
+- **البديل:** `respondToProposal()` بترجع `not_implemented` لحد ما يجهز A (1.7). وطلب Issue لـ A إذا مش بالعقد.
+- **الفرع:** `feat/proposal-response`
+
+**التسليم آخر الأسبوع:** زائر بيطلب موعد حقيقي من الموبايل بأي عيادة.
 
 ---
 
 ### الأسبوع 4: الحسابات والتلميع
 
-**A هالأسبوع:** بيبلّش لوحة التحكم. إذا خلّص B بدري، بيساعد بالشكل (و A ماسك المنطق والصلاحيات).
+**A هالأسبوع:** بيبلّش لوحة التحكم (المرحلة 5). وبعد هالأسبوع B بيبني شكلها (الأسبوع 5-8 تحت).
 
 #### 4.2 · الدخول وحساب جديد ونسيت كلمة السر 🟡
 - **اقرأ:** `/dev/auth` (مثال A).
@@ -512,7 +520,7 @@ export async function getServices(): Promise<ServiceCard[]> {
 
 #### 4.3 · مواعيدي 🟡
 - **الملفات:** `app/(site)/account/page.tsx`، `components/AppointmentCard.tsx`.
-- **الخطوات:** القادمة فوق والسابقة تحت، الحالة بـ `APPOINTMENT_STATUS_LABEL`. زر "إلغاء" إذا `canCancel` بس، بكبستين على الصفحة. وإذا ما في مواعيد: زر "احجز موعدك".
+- **الخطوات:** القادمة فوق والسابقة تحت، الحالة بـ `APPOINTMENT_STATUS_LABEL` والعيادة. **الوقت المقترح** فوق الكل بزرّين (نفس `ProposalResponse`). زر "إلغاء" إذا `canCancel` بس، بكبستين على الصفحة. وإذا ما في مواعيد: زر "احجز موعدك".
 - **البديل:** `lib/mocks/appointments.ts` بنوع `MyAppointment[]` (فيه موعد من كل حالة).
 - **الفرع:** `feat/my-appointments`
 
@@ -521,18 +529,37 @@ export async function getServices(): Promise<ServiceCard[]> {
 - **الفرع:** `feat/save-my-info`
 
 #### 2.9 · SEO محلي 🟢
-- **الخطوات:** `generateMetadata` لكل صفحة، `app/sitemap.ts`، `app/robots.ts`، و JSON-LD نوع `Dentist` بالـ layout (الاسم، العنوان، التلفون، الدوام، من `getSettings()`). الفحص بـ Google Rich Results Test.
+- **الخطوات:** `generateMetadata` لكل صفحة، `app/sitemap.ts`، `app/robots.ts`، و JSON-LD نوع `Dentist` **لكل عيادة** (الاسم، العنوان، التلفون، الدوام، من `getSettings()` و `getClinics()`). الفحص بـ Google Rich Results Test.
 - **الفرع:** `feat/local-seo`
 
 ---
 
-### الأسبوع 5-6: الإطلاق
+### الأسبوع 5-8: شكل لوحة التحكم (مع A)
+
+**التقسيم:** B بيبني **المكوّنات** بـ `components/admin/` على mocks بنفس الأنواع (من DATABASE.md، قسم لوحة التحكم)، ومعها صفحة معاينة `app/dev/admin-preview` بالـ mocks. و A بيبني صفحات `app/admin/` اللي بتستخدمها، والمنطق والصلاحيات والقاعدة.
+
+| المكوّن / الصفحة | شو فيها | بالمهمة |
+|---|---|---|
+| `AdminShell` | القائمة الجانبية، **التبديل بين العيادتين أو "الكل"**، واسم المستخدم | 5.1 |
+| `StatCard`، `DashboardHome` | مواعيد اليوم، طلبات جديدة، عدد المرضى، القادمة، المستحق | 5.2 |
+| `AppointmentsCalendar`، `RequestCard` | يوم/أسبوع/شهر بألوان الحالة، وقبول / رفض / اقتراح وقت | 5.3 |
+| `PatientsTable`، `PatientFile` | القائمة والبحث، والملف: البيانات، الزيارات، المعاينة، الإجراءات، المالية | 5.8، 5.11 |
+| `PaymentForm`، `BalanceSummary` | تسجيل دفعة، المدفوع والمتبقي | 5.12 |
+| `ExpensesTable`، `FinanceSummary` | المصاريف والملخص لكل عيادة وشهر | 5.13 |
+| `DataTable`، `FormDrawer` | جداول ونماذج الإضافة والتعديل (خدمات، عيادات، دوام، موظفين) | 5.5، 5.7، 5.14 |
+
+- **القواعد:** نفس ألوان وخطوط الموقع، بس أكثف ومرتّب. الأرقام والمبالغ `dir="ltr"`. شغّالة على الموبايل (الدكتورة بتفتحها من التلفون).
+- **ممنوع:** إخفاء زر بدل فحص الصلاحية. الفحص عند A (D-27)، والواجهة بتعرض اللي بيرجع بس.
+
+---
+
+### الأسبوع 9-10: الإطلاق
 
 #### 7.5 · الخصوصية والشروط وسياسة الإلغاء 🟡
 - **البديل:** النص من العيادة ⏳. لحد ما يوصل: نص مؤقت عليه "مسودة".
 
 #### 7.6 · اختبار كامل مع A 🟢
-قائمة الفحص بـ [LAUNCH.md](LAUNCH.md): حجز زائر، حجز بحساب، حجزين بنفس الوقت من جهازين، إلغاء، تأكيد من اللوحة. على أندرويد وآيفون، و 4G ضعيف.
+قائمة الفحص بـ [LAUNCH.md](LAUNCH.md): حجز زائر بالعيادتين، حجز بحساب، حجزين بنفس الوقت من جهازين، قبول ورفض واقتراح وقت من اللوحة والرد عليه، إلغاء. على أندرويد وآيفون، و 4G ضعيف.
 
 #### 7.7 · Google Business Profile و Search Console 🟢
 
@@ -546,10 +573,12 @@ export async function getServices(): Promise<ServiceCard[]> {
 | متى | A بيسلّم | B بيعمل |
 |---|---|---|
 | **أول يوم** | الـ repo والمفاتيح | بيشغّل المشروع |
-| **آخر أسبوع 1** | العقد كامل + القراءة حقيقية + `PhoneInput` | بيبدّل الـ mocks بالحقيقي |
-| **آخر أسبوع 2** | `getAvailableSlots()` و `bookAppointment()` حقيقيين + `/dev/booking` | بيربط خطوات الحجز |
-| **آخر أسبوع 3** | الحسابات و `getMyAppointments()` | بيربط صفحات الحساب |
-| **أسبوع 5-6** | الصور الحقيقية | بيتأكد من العرض |
+| **آخر أسبوع 1** | العقد كامل (مع `getClinics()`) + القراءة حقيقية + `PhoneInput` | بيبدّل الـ mocks بالحقيقي |
+| **آخر أسبوع 2** | `getAvailableSlots()` و `bookAppointment()` حقيقيين (لكل عيادة) + `/dev/booking` | بيربط خطوات الحجز |
+| **آخر أسبوع 3** | الحسابات، `getMyAppointments()`، و `respondToProposal()` | بيربط صفحات الحساب والرد على الاقتراح |
+| **أسبوع 4** | أنواع لوحة التحكم (المواعيد، ملف المريض، المالية) كعقد | بيبني شكل اللوحة على mocks |
+| **أسبوع 5-8** | المنطق والصلاحيات لكل صفحة باللوحة | بيربط الشكل بالحقيقي |
+| **أسبوع 9-10** | الصور الحقيقية | بيتأكد من العرض |
 
 **إذا تأخر A:** B بيكمّل على البديل (mock) بنفس النوع، وبيفتح Issue "طلب" إذا ما كان مفتوح، وبيبدّل لما يجهز. **ما بيوقف.**
 
