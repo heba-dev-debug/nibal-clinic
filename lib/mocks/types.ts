@@ -64,3 +64,40 @@ export type BookAppointmentInput = {
 };
 
 export type BookAppointmentResult = { number: number; startsAt: string; clinicName: string; status: "requested" };
+
+export type AppointmentStatus =
+  | "requested" | "proposed" | "confirmed" | "rejected" | "cancelled" | "arrived" | "completed" | "no_show";
+
+export const APPOINTMENT_STATUS_LABEL: Record<AppointmentStatus, string> = {
+  requested: "بانتظار تأكيد الدكتورة",
+  proposed: "وقت مقترح بانتظار ردّك",
+  confirmed: "مؤكَّد",
+  rejected: "مرفوض",
+  cancelled: "ملغى",
+  arrived: "وصل",
+  completed: "مكتمل",
+  no_show: "لم يحضر",
+};
+
+export type MyAppointment = {
+  id: string;
+  number: number;
+  startsAt: string;
+  clinicName: string;
+  serviceName: string;
+  doctorName: string;
+  status: AppointmentStatus;
+  previousStartsAt: string | null;
+  proposalToken: string | null;
+  canCancel: boolean;
+};
+
+export type Proposal = {
+  appointmentNumber: number;
+  clinicName: string;
+  serviceName: string;
+  requestedStartsAt: string;
+  proposedStartsAt: string;
+  expiresAt: string;
+  state: "open" | "accepted" | "declined" | "expired";
+};

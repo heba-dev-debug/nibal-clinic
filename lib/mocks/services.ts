@@ -1,5 +1,6 @@
 // MOCK until #25 and #80 — replace with getServices() from @/lib/queries
-// The first three come from the home design; the rest are sample data until the clinic sends its list (−1.2).
+// The first three come from the home design; the rest are samples. The doctor enters the real list and prices
+// from the dashboard (D-17), so prices stay hidden here ("السعر بعد الكشف").
 import type { ServiceCard, ServiceDetail } from "./types";
 
 export const mockServices: ServiceCard[] = [
@@ -25,8 +26,8 @@ export const mockServices: ServiceCard[] = [
     shortDescription:
       "الفحص الدوري والتنظيف يساعدان على الحفاظ على صحة الأسنان واللثة واكتشاف المشكلات مبكرًا.",
     durationMin: 30,
-    priceFrom: 100,
-    showPrice: true,
+    priceFrom: null,
+    showPrice: false,
     clinicIds: ["c1", "c2"],
   },
   {
@@ -74,8 +75,8 @@ export const mockServices: ServiceCard[] = [
     icon: "stethoscope",
     shortDescription: "فحص شامل للأسنان واللثة، ومناقشة الخيارات المناسبة لك قبل أي علاج.",
     durationMin: 20,
-    priceFrom: 50,
-    showPrice: true,
+    priceFrom: null,
+    showPrice: false,
     clinicIds: ["c1", "c2"],
   },
 ];
