@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Megaphone } from "lucide-react";
 import Logo from "./Logo";
 import MobileMenu from "./MobileMenu";
 import { BOOK_HREF, NAV_LINKS } from "./site-links";
 
 // Transparent with white text over the home hero (design), solid once the patient scrolls or on other pages.
-export default function Header({ name }: { name: string }) {
+// announcement: the notice the doctor writes in the dashboard (D-29), shown as a thin bar on top.
+export default function Header({ name, announcement }: { name: string; announcement?: string | null }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
 
@@ -32,6 +33,12 @@ export default function Header({ name }: { name: string }) {
           : "border-b border-border bg-background/95 text-foreground backdrop-blur"
       }`}
     >
+      {announcement && (
+        <p role="status" className="flex items-center justify-center gap-2 bg-accent px-4 py-2 text-center text-xs text-primary-foreground sm:text-sm">
+          <Megaphone className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
+          {announcement}
+        </p>
+      )}
       <div className={`page-container flex items-center justify-between gap-6 transition-[height] duration-300 ${overlay ? "h-24" : "h-18"}`}>
         <Logo name={name} tone={overlay ? "light" : "dark"} />
 

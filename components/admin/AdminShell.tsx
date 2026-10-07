@@ -1,13 +1,15 @@
 "use client";
 
-import type { ReactNode } from "react";
+import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { CalendarDays, Inbox, LayoutDashboard, Settings, Users, Wallet, type LucideIcon } from "lucide-react";
+import { BellRing, CalendarDays, CalendarOff, Ellipsis, Inbox, LayoutDashboard, Settings, Users, Wallet, type LucideIcon } from "lucide-react";
 import ClinicSwitcher from "./ClinicSwitcher";
 import EnablePushButton from "./EnablePushButton";
-import type { Clinic } from "@/lib/mocks/types"; // MOCK until #80
+import AdminSearch from "./AdminSearch";
+import QuickAppointment from "./QuickAppointment";
+import type { Clinic, ServiceCard } from "@/lib/mocks/types"; // MOCK until #80
 
 type NavItem = { href: string; label: string; icon: LucideIcon; badge?: number };
 
@@ -17,11 +19,14 @@ type AdminShellProps = {
   clinics: Clinic[];
   userName: string;
   newRequests: number;
+  /** For the "+ موعد" dialog (D-29). */
+  patients: { id: string; name: string; phone: string }[];
+  services: ServiceCard[];
   children: ReactNode;
 };
 
 // The dashboard frame: a side menu on wide screens, a bottom tab bar on the phone (the doctor uses both).
-export default function AdminShell({ base, clinics, userName, newRequests, children }: AdminShellProps) {
+export default function AdminShell({ base, clinics, userName, newRequests, patients, services, children }: AdminShellProps) {
   const pathname = usePathname();
   const params = useSearchParams();
   const qs = params.get("clinic") ? `?clinic=${params.get("clinic")}` : "";
@@ -32,8 +37,14 @@ export default function AdminShell({ base, clinics, userName, newRequests, child
     { href: `${base}/calendar`, label: "التقويم", icon: CalendarDays },
     { href: `${base}/patients`, label: "المرضى", icon: Users },
     { href: `${base}/finance`, label: "المالية", icon: Wallet },
+    { href: `${base}/reminders`, label: "تذكير بكرة", icon: BellRing },
+    { href: `${base}/close`, label: "إغلاق يوم أو وقت", icon: CalendarOff },
     { href: `${base}/settings`, label: "الإعدادات", icon: Settings },
   ];
+  // Phone: four tabs + "المزيد" for the rest.
+  const tabs = nav.slice(0, 4);
+  const more = nav.slice(4);
+  const [moreOpen, setMoreOpen] = useState(false);
   const isActive = (href: string) => (href === base ? pathname === base : pathname.startsWith(href));
 
   return (
@@ -77,7 +88,13 @@ export default function AdminShell({ base, clinics, userName, newRequests, child
             <span className="font-display text-lg text-primary">لوحة التحكم</span>
           </Link>
           <ClinicSwitcher clinics={clinics} />
-          <EnablePushButton />
+          <div className="order-last w-full sm:order-none sm:w-auto">
+            <AdminSearch patientHref={`${base}/patients/{id}${qs}`} />
+          </div>
+          <div className="flex items-center gap-4">
+            <EnablePushButton />
+            <QuickAppointment patients={patients} clinics={clinics} services={services} />
+          </div>
         </header>
 
         <main className="flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-10">{children}</main>
@@ -85,8 +102,20 @@ export default function AdminShell({ base, clinics, userName, newRequests, child
 
       {/* Bottom tabs (phone) */}
       <nav aria-label="لوحة التحكم" className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card/95 backdrop-blur md:hidden">
+        {moreOpen && (
+          <ul className="border-b border-border px-2 py-2">
+            {more.map((item) => (
+              <li key={item.href}>
+                <Link href={`${item.href}${qs}`} onClick={() => setMoreOpen(false)} className="flex items-center gap-3 rounded-field px-3 py-3 text-sm aria-[current=page]:text-primary" aria-current={isActive(item.href) ? "page" : undefined}>
+                  <item.icon className="size-5" strokeWidth={1.5} aria-hidden />
+                  {item.label}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        )}
         <ul className="grid grid-cols-5">
-          {nav.slice(0, 5).map((item) => (
+          {tabs.map((item) => (
             <li key={item.href}>
               <Link
                 href={`${item.href}${qs}`}
@@ -101,6 +130,17 @@ export default function AdminShell({ base, clinics, userName, newRequests, child
               </Link>
             </li>
           ))}
+          <li>
+            <button
+              type="button"
+              onClick={() => setMoreOpen((v) => !v)}
+              aria-expanded={moreOpen}
+              className={`flex w-full flex-col items-center gap-1 py-2.5 text-[11px] ${more.some((m) => isActive(m.href)) ? "text-primary" : "text-muted-foreground"}`}
+            >
+              <Ellipsis className="size-5" strokeWidth={1.5} aria-hidden />
+              المزيد
+            </button>
+          </li>
         </ul>
       </nav>
     </div>
