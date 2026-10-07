@@ -10,7 +10,7 @@ const db = new PGlite({ extensions: { btree_gist } });
 
 // What Supabase provides that plain Postgres doesn't: the API roles and auth.users.
 await db.exec(`
-  create role anon; create role authenticated;
+  create role anon; create role authenticated; create role service_role;
   create schema auth; create table auth.users (id uuid primary key);
   set timezone = 'UTC';
 `);
@@ -77,6 +77,43 @@ expect("another doctor at the same time is fine", (await count("public.appointme
 
 await rejects("'proposed' without a token", `update public.appointments set status = 'proposed' where number = 1001`);
 await rejects("patient note over 200 characters", `update public.appointments set patient_note = repeat('ا', 201) where number = 1001`);
+
+// ---------- 1.8: staff (D-27) and before/after cases (D-19) ----------
+await db.exec(`insert into auth.users (id) values
+  ('00000000-0000-0000-0000-000000000001'), ('00000000-0000-0000-0000-000000000002'), ('00000000-0000-0000-0000-000000000003')`);
+await db.exec(`insert into public.staff (user_id, name, role, doctor_id)
+  select '00000000-0000-0000-0000-000000000001', 'الدكتورة نبال محاسنة', 'owner', id from public.doctors where slug = 'nibal-mahasneh'`);
+await db.exec(`insert into public.staff (user_id, name, role, permissions)
+  values ('00000000-0000-0000-0000-000000000002', 'موظفة استقبال', 'reception', '{appointments,patients}')`);
+expect("owner and reception saved", (await count("public.staff")) === 2);
+await rejects("a second owner", `insert into public.staff (user_id, name, role)
+  values ('00000000-0000-0000-0000-000000000003', 'مالك ثاني', 'owner')`);
+await rejects("an unknown permission", `insert into public.staff (user_id, name, role, permissions)
+  values ('00000000-0000-0000-0000-000000000003', 'تجربة', 'reception', '{everything}')`);
+await rejects("a doctor without a doctors row", `insert into public.staff (user_id, name, role)
+  values ('00000000-0000-0000-0000-000000000003', 'طبيب', 'doctor')`);
+await rejects("the same login twice", `insert into public.staff (user_id, name, role)
+  values ('00000000-0000-0000-0000-000000000002', 'تكرار', 'reception')`);
+
+const gallery = (consent) => `insert into public.gallery_items (category, title, before_path, after_path, consent_confirmed)
+  values ('تبييض', 'تبييض بجلستين', 'cases/1-before.webp', 'cases/1-after.webp', ${consent})`;
+await db.exec(gallery("true"));
+expect("a case with consent saved", (await count("public.gallery_items")) === 1);
+await rejects("a case without consent (false)", gallery("false"));
+await rejects("a case without consent (empty)", gallery("null"));
+expect("cases have no patient link (D-19)", (await one(`select count(*)::int n from information_schema.columns
+  where table_schema = 'public' and table_name = 'gallery_items' and column_name like '%patient%'`)).n === 0);
+
+// ---------- API grants: the site can read its content, never patient data ----------
+const can = async (role, table, priv = "select") =>
+  (await one(`select has_table_privilege('${role}', 'public.${table}', '${priv}') as ok`)).ok;
+expect("visitors can read clinics, services and cases",
+  (await can("anon", "clinics")) && (await can("anon", "services")) && (await can("anon", "gallery_items")));
+expect("visitors can't read patients, appointments or staff",
+  !(await can("anon", "patients")) && !(await can("anon", "appointments")) && !(await can("anon", "staff")));
+expect("visitors can't change site content", !(await can("anon", "clinics", "insert")) && !(await can("anon", "services", "update")));
+expect("the server key works on every table", (await one(`select bool_and(has_table_privilege('service_role', c.oid, 'select,insert,update,delete')) ok
+  from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'`)).ok);
 
 const rls = (await db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`)).rows;
 expect("RLS on every table" + (rls.length ? ` (missing: ${rls.map((r) => r.relname)})` : ""), rls.length === 0);
