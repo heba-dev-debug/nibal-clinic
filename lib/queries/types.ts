@@ -203,3 +203,27 @@ export type FinanceSummary = {
 };
 
 export type StaffMember = { id: string; name: string; role: StaffRole; permissions: Permission[]; clinicIds: string[] };
+
+/** The signed-in dashboard user (D-27). The owner has every permission whatever `permissions` says. */
+export type Staff = {
+  id: string;
+  userId: string;
+  name: string;
+  role: StaffRole;
+  permissions: Permission[];
+  doctorId: string | null;
+  clinicIds: string[]; // empty = both clinics
+};
+
+/** Today's money at the desk (5.21). */
+export type Cashbox = {
+  total: number;
+  byMethod: { method: Payment["method"]; amount: number }[];
+  byClinic: { clinicName: string; amount: number }[];
+  expenses: number;
+};
+
+/** One line of the dashboard search (5.22). */
+export type SearchHit =
+  | { kind: "patient"; id: string; title: string; subtitle: string }
+  | { kind: "appointment"; id: string; patientId: string; title: string; subtitle: string };

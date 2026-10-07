@@ -11,7 +11,9 @@
 > ✅ **العقد موجود بالكود (1.12، موقع المريض):** `lib/queries/types.ts`، `lib/queries/index.ts`، `lib/actions/types.ts`، `lib/actions/booking.ts`، `lib/actions/account.ts`. كل دالة **لسا بترجع بيانات تجريبية** من `lib/queries/mock-source.ts`، ومكتوب جنبها `TODO(رقم المهمة)`.
 > **لما تجهز الجداول:** بيتبدّل **جوّا** الدالة بس (استعلام Supabase)، وبينشال سطرها من `mock-source.ts`. ولا صفحة بتتغيّر. ولما يفضى `mock-source.ts`، بينمسح هو و `lib/mocks`.
 > **من المتصفح:** الأيام والأوقات الفاضية عبر Server Actions: `fetchOpenDays` و `fetchAvailableSlots` (`lib/actions/booking.ts`)، وهن بيستدعوا نفس الدوال بالسيرفر (D-30).
-> **لوحة التحكم** لسا على `lib/mocks/admin*` (عقدها بأسبوع 4).
+> ✅ **عقد لوحة التحكم موجود وحقيقي (1.12):** القراءة بـ `lib/queries/admin.ts`، والإجراءات بـ `lib/actions/admin/` (`appointments.ts`، `finance.ts`، `tools.ts`)، والصلاحية بـ `lib/auth/staff.ts` (`getStaff`، `requirePermission`)، ونصوص واتساب بـ `lib/messages.ts`. كل دالة بتفحص الصلاحية أول إشي، والقاعدة بتفحصها كمان (RLS).
+> - **الرابط الخاص (D-33):** القاعدة بتخزّن الـ hash بس، فكل إجراء بيبعت رسالة بيعطي الموعد رابط جديد. الرابط اللي بآخر رسالة هو الشغّال.
+> - **لسا ناقص:** نصوص الموقع والإعلان (5.20، ما في جدول)، وإعدادات الخدمات والأطباء والطاقم (5.12–5.15)، وحالاتنا (5.23). صفحات `app/admin` (5.1) لسا مش موصولة؛ `/dev/admin-preview` لسا على `lib/mocks`.
 
 ### موقع المريض
 | الدالة | بترجع | للصفحة |
