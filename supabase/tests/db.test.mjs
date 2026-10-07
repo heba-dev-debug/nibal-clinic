@@ -8,10 +8,13 @@ import { join } from "node:path";
 const root = process.cwd();
 const db = new PGlite({ extensions: { btree_gist } });
 
-// What Supabase provides that plain Postgres doesn't: the API roles and auth.users.
+// What Supabase provides that plain Postgres doesn't: the API roles, auth.users and auth.uid() (the signed-in user).
 await db.exec(`
   create role anon; create role authenticated; create role service_role;
   create schema auth; create table auth.users (id uuid primary key);
+  create function auth.uid() returns uuid language sql stable
+    as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
+  grant usage on schema public, auth to anon, authenticated, service_role;
   set timezone = 'UTC';
 `);
 
@@ -114,6 +117,64 @@ expect("visitors can't read patients, appointments or staff",
 expect("visitors can't change site content", !(await can("anon", "clinics", "insert")) && !(await can("anon", "services", "update")));
 expect("the server key works on every table", (await one(`select bool_and(has_table_privilege('service_role', c.oid, 'select,insert,update,delete')) ok
   from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'`)).ok);
+
+// ---------- 1.9: RLS, acting as each kind of user ----------
+const OWNER = "00000000-0000-0000-0000-000000000001";
+const RECEPTION = "00000000-0000-0000-0000-000000000002";
+const PATIENT = "00000000-0000-0000-0000-000000000003"; // a signed-in patient, not staff
+await db.exec(`update public.patients set user_id = '${PATIENT}' where phone = '+970591234567'`);
+await db.exec(`update public.services set is_visible = false where slug = 'skin-boosters'`);
+
+// Runs sql as a visitor (no user) or as a signed-in user, the way the Supabase API would.
+const as = async (user, sql) => {
+  await db.exec(`set role ${user ? "authenticated" : "anon"}; select set_config('request.jwt.claim.sub', '${user ?? ""}', false)`);
+  try { return await db.query(sql); }
+  finally { await db.exec(`reset role; select set_config('request.jwt.claim.sub', '', false)`); }
+};
+const seen = async (user, table) => (await as(user, `select count(*)::int n from ${table}`)).rows[0].n;
+const changed = async (user, sql) => (await as(user, sql)).affectedRows;
+const refused = async (name, user, sql) => {
+  try { await as(user, sql); expect(name + " (should be refused)", false); }
+  catch { expect(name, true); }
+};
+
+// visitors
+await refused("visitor reads patients", null, `select * from public.patients`);
+await refused("visitor reads appointments", null, `select * from public.appointments`);
+expect("visitor sees visible services only (7 of 8)", (await seen(null, "public.services")) === 7);
+
+// a signed-in patient
+expect("patient sees only their own row", (await seen(PATIENT, "public.patients")) === 1);
+expect("patient sees only their own appointments (1 of 3)", (await seen(PATIENT, "public.appointments")) === 1);
+expect("patient sees no staff", (await seen(PATIENT, "public.staff")) === 0);
+await refused("patient books directly in appointments", PATIENT, `insert into public.appointments
+  (patient_id, clinic_id, service_id, doctor_id, starts_at, ends_at)
+  select p.id, c.id, s.id, d.id, '2030-02-01 08:00+00', '2030-02-01 08:30+00'
+  from public.patients p, public.clinics c, public.services s, public.doctors d
+  where p.user_id = '${PATIENT}' and c.slug = 'deir-abu-daif' and s.slug = 'cleaning' and d.slug = 'nibal-mahasneh'`);
+expect("patient can't change a clinic", (await changed(PATIENT, `update public.clinics set name = 'x'`)) === 0);
+
+// reception: {appointments, patients}
+expect("reception sees all patients", (await seen(RECEPTION, "public.patients")) === 2);
+expect("reception sees all appointments", (await seen(RECEPTION, "public.appointments")) === 3);
+expect("reception sees only their own staff row", (await seen(RECEPTION, "public.staff")) === 1);
+expect("reception sees visible services only", (await seen(RECEPTION, "public.services")) === 7);
+expect("reception can't change a clinic", (await changed(RECEPTION, `update public.clinics set name = 'x'`)) === 0);
+expect("reception can't give themselves more permissions",
+  (await changed(RECEPTION, `update public.staff set permissions = '{appointments,patients,medical,finance,settings}'`)) === 0);
+expect("reception can't delete an appointment", (await changed(RECEPTION, `delete from public.appointments`)) === 0);
+expect("reception confirms an appointment", (await changed(RECEPTION, `update public.appointments set status = 'confirmed' where number = 1001`)) === 1);
+await refused("reception changes the history", RECEPTION, `update public.appointment_events set note = 'x'`);
+
+// the owner
+expect("owner sees hidden services too (8)", (await seen(OWNER, "public.services")) === 8);
+expect("owner changes a clinic", (await changed(OWNER, `update public.clinics set area = area where slug = 'al-mughayyir'`)) === 1);
+expect("owner sees all staff", (await seen(OWNER, "public.staff")) === 2);
+
+// a staff member who was switched off loses everything at once
+await db.exec(`update public.staff set is_active = false where user_id = '${RECEPTION}'`);
+expect("switched-off reception sees no patients", (await seen(RECEPTION, "public.patients")) === 0);
+await db.exec(`update public.staff set is_active = true where user_id = '${RECEPTION}'`);
 
 const rls = (await db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`)).rows;
 expect("RLS on every table" + (rls.length ? ` (missing: ${rls.map((r) => r.relname)})` : ""), rls.length === 0);
