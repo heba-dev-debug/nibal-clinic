@@ -3,7 +3,8 @@ import Link from "next/link";
 import { ArrowLeft, Heart, ShieldCheck } from "lucide-react";
 import { Eyebrow } from "../SectionHeading";
 
-export default function AboutSection({ name }: { name: string }) {
+// title/text come from "محتوى الموقع" in the dashboard (D-29).
+export default function AboutSection({ name, title, text }: { name: string; title: string; text: string }) {
   return (
     <section id="about" className="scroll-mt-20 bg-secondary py-16 lg:py-22">
       <div className="page-container grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
@@ -22,12 +23,10 @@ export default function AboutSection({ name }: { name: string }) {
         <div>
           <Eyebrow>روح العيادة</Eyebrow>
           <h2 className="text-3xl sm:text-4xl">
-            أكثر من عناية بالأسنان،
-            <br />
-            اهتمام بك أنت.
+            {title}
           </h2>
           <p className="mt-5 text-[15px] leading-[2.1] text-muted-foreground">
-            نعرف أن زيارة طبيب الأسنان قد تحمل بعض القلق. لذلك نؤمن بأن العناية الجيدة تبدأ بالاستماع، وبأن كل ابتسامة تستحق وقتها واهتمامها.
+            {text}
           </p>
           <p className="mt-4 text-[15px] leading-[2.1] text-muted-foreground">
             في عيادة {name}، نضع راحتك في قلب التجربة، من الحديث الأول إلى فهم خيارات العلاج وخطواته.

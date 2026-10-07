@@ -1,7 +1,7 @@
 import Link from "next/link";
-import { CalendarCheck, CalendarDays, Inbox, Users, Wallet } from "lucide-react";
+import { BellRing, CalendarCheck, CalendarDays, Inbox, Users, Wallet } from "lucide-react";
 import StatCard from "@/components/admin/StatCard";
-import AppointmentRow from "@/components/admin/AppointmentRow";
+import TodayBoard from "@/components/admin/TodayBoard";
 import RequestCard from "@/components/admin/RequestCard";
 import { clinicIdFromParam } from "@/components/admin/clinic-param";
 import { formatDay, formatMoney } from "@/components/admin/admin-format";
@@ -9,6 +9,7 @@ import { PREVIEW_BASE } from "./base";
 // MOCK until A's lib/queries/admin
 import { getClinics } from "@/lib/mocks/clinics";
 import { getDashboard, getRequests } from "@/lib/mocks/admin";
+import { getTomorrowReminders } from "@/lib/mocks/admin-tools";
 
 // Task 5.2: what the doctor needs first thing: today, new requests, and the numbers (R-6).
 export default async function AdminHomePreview({ searchParams }: PageProps<"/dev/admin-preview">) {
@@ -16,7 +17,7 @@ export default async function AdminHomePreview({ searchParams }: PageProps<"/dev
   const clinics = await getClinics();
   const clinicId = clinicIdFromParam(clinics, clinic);
   const qs = typeof clinic === "string" ? `?clinic=${clinic}` : "";
-  const [stats, requests] = await Promise.all([getDashboard({ clinicId }), getRequests({ clinicId })]);
+  const [stats, requests, tomorrow] = await Promise.all([getDashboard({ clinicId }), getRequests({ clinicId }), getTomorrowReminders({ clinicId })]);
   const open = requests.filter((r) => r.status === "requested");
   const patientHref = (id: string) => `${PREVIEW_BASE}/patients/${id}${qs}`;
 
@@ -35,15 +36,16 @@ export default async function AdminHomePreview({ searchParams }: PageProps<"/dev
 
       <div className="mt-8 grid gap-8 lg:grid-cols-[1.2fr_1fr]">
         <section>
-          <h2 className="mb-3 font-sans text-sm font-medium text-muted-foreground">مواعيد اليوم</h2>
-          {stats.today.length === 0 ? (
-            <p className="rounded-card border border-border/70 bg-card p-6 text-sm text-muted-foreground">لا توجد مواعيد اليوم.</p>
-          ) : (
-            <ul className="divide-y divide-border rounded-card border border-border/70 bg-card">
-              {stats.today.map((a) => (
-                <AppointmentRow key={a.id} appointment={a} patientHref={patientHref(a.patient.id)} showClinic={!clinicId} />
-              ))}
-            </ul>
+          <h2 className="mb-3 font-sans text-sm font-medium text-muted-foreground">يومي</h2>
+          <TodayBoard appointments={stats.today} patientHref={`${PREVIEW_BASE}/patients/{id}${qs}`} showClinic={!clinicId} />
+          {tomorrow.length > 0 && (
+            <Link href={`${PREVIEW_BASE}/reminders${qs}`} className="mt-4 flex items-center justify-between gap-3 rounded-card border border-border/70 bg-card px-5 py-4 text-sm hover:border-primary/40">
+              <span className="flex items-center gap-2">
+                <BellRing className="size-4 text-primary" strokeWidth={1.5} aria-hidden />
+                ذكّري مرضى بكرة ({tomorrow.length})
+              </span>
+              <span className="text-primary">←</span>
+            </Link>
           )}
         </section>
 

@@ -1,4 +1,4 @@
-import { Activity, Crown, Heart, ShieldCheck, Smile, Sparkles, Stethoscope, type LucideIcon } from "lucide-react";
+import { Activity, Crown, Heart, ShieldCheck, Smile, SmilePlus, Sparkles, Stethoscope, Syringe, type LucideIcon } from "lucide-react";
 
 // Icons a service can use (`ServiceCard.icon`). Add here when the clinic adds a service that needs a new one.
 const ICONS: Record<string, LucideIcon> = {
@@ -9,6 +9,8 @@ const ICONS: Record<string, LucideIcon> = {
   crown: Crown,
   stethoscope: Stethoscope,
   smile: Smile,
+  "smile-plus": SmilePlus,
+  syringe: Syringe,
 };
 
 export default function ServiceIcon({ name, className }: { name: string | null; className?: string }) {

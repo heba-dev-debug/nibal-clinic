@@ -12,17 +12,18 @@ import { getSettings } from "@/lib/mocks/settings";
 import { getServices } from "@/lib/mocks/services";
 import { getClinics } from "@/lib/mocks/clinics";
 import { getFaqs } from "@/lib/mocks/faqs";
+import { getSiteContent } from "@/lib/mocks/admin-tools";
 
 export default async function HomePage() {
-  const [settings, services, clinics, faqs] = await Promise.all([getSettings(), getServices(), getClinics(), getFaqs()]);
+  const [settings, services, clinics, faqs, content] = await Promise.all([getSettings(), getServices(), getClinics(), getFaqs(), getSiteContent()]);
 
   return (
     <>
       <ClinicsJsonLd settings={settings} clinics={clinics} />
-      <Hero name={settings.name} title={settings.heroTitle} subtitle={settings.heroSubtitle} />
+      <Hero name={settings.name} title={content.heroTitle} subtitle={content.heroSubtitle} text={content.heroText} />
       <ServicesSection services={services} />
       <ClinicsSection clinics={clinics} />
-      <AboutSection name={settings.name} />
+      <AboutSection name={settings.name} title={content.aboutTitle} text={content.aboutText} />
       <JourneySteps />
       <CareBand />
       <FaqSection faqs={faqs} />

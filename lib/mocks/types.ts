@@ -103,3 +103,7 @@ export type Proposal = {
   expiresAt: string;
   state: "open" | "accepted" | "declined" | "expired";
 };
+
+export type SiteContent = { heroTitle: string; heroSubtitle: string; heroText: string; aboutTitle: string; aboutText: string };
+export type Announcement = { id: string; text: string; endsAt: string | null };
+export type VisitingDay = { date: string; clinicId: string; clinicName: string; doctorName: string; starts: string; ends: string };

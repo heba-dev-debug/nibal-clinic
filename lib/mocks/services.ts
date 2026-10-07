@@ -79,6 +79,30 @@ export const mockServices: ServiceCard[] = [
     showPrice: false,
     clinicIds: ["c1", "c2"],
   },
+  {
+    id: "s7",
+    slug: "orthodontics",
+    name: { ar: "تقويم الأسنان" },
+    category: "التقويم",
+    icon: "smile-plus",
+    shortDescription: "تقويم لتنظيم الأسنان وتحسين الإطباق، مع أخصائية التقويم في أيام زيارتها للعيادة.",
+    durationMin: 30,
+    priceFrom: null,
+    showPrice: false,
+    clinicIds: ["c1", "c2"],
+  },
+  {
+    id: "s8",
+    slug: "skin-boosters",
+    name: { ar: "إبر النضارة" },
+    category: "تجميل الوجه",
+    icon: "syringe",
+    shortDescription: "جلسات لنضارة البشرة وترطيبها، بعد تقييم بسيط لاحتياجاتك.",
+    durationMin: 30,
+    priceFrom: null,
+    showPrice: false,
+    clinicIds: ["c1"],
+  },
 ];
 
 export async function getServices(opts: { clinicId?: string } = {}): Promise<ServiceCard[]> {
@@ -97,6 +121,10 @@ const descriptions: Record<string, string> = {
     "عندما يصل التسوّس إلى العصب، يساعد علاج العصب على إزالة الألم والحفاظ على السنّ الطبيعي. نشرح كل خطوة قبل البدء، وقد يحتاج العلاج إلى أكثر من جلسة حسب الحالة.",
   "crowns-bridges":
     "التلبيس يحمي السنّ الضعيف ويعيد شكله، والجسور تعوّض الأسنان المفقودة. نختار الشكل واللون ليتناسقا مع ابتسامتك، ونتابع معك حتى تشعر بالراحة.",
+  orthodontics:
+    "تقويم الأسنان يتابعه أخصائية تقويم تزور العيادة في أيام محددة. في الزيارة الأولى تقييم ووضع خطة، ثم مواعيد متابعة منتظمة في أيام زيارتها.",
+  "skin-boosters":
+    "جلسات حقن خفيفة لترطيب البشرة ونضارتها، تبدأ بتقييم بسيط ونقاش النتيجة المتوقعة، مع إرشادات بعد الجلسة.",
   checkup:
     "زيارة أولى نتعرّف فيها على احتياجاتك، نفحص الأسنان واللثة، ونناقش الخيارات المناسبة وخطوات العلاج وتكلفتها التقريبية قبل أي إجراء.",
 };

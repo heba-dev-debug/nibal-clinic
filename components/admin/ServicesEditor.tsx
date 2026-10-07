@@ -7,15 +7,17 @@ import Price from "../Price";
 import ServiceIcon from "../ServiceIcon";
 import type { Clinic, ServiceCard } from "@/lib/mocks/types"; // MOCK until #25 / #80
 
-type Row = ServiceCard & { visible: boolean };
-const CATEGORIES = ["التجميل", "الوقاية", "العلاج"];
+type Row = ServiceCard & { visible: boolean; doctorId: string };
+type DoctorOption = { id: string; name: string };
 const ICONS = ["sparkles", "shield-check", "heart", "activity", "crown", "stethoscope", "smile"];
 const field = "h-11 w-full rounded-field border border-border bg-background px-3 text-sm focus:border-primary focus:outline-none";
 
 // Task 5.5 (D-17): the doctor enters and edits services and prices herself. Kept simple on purpose:
 // one card per service, tap "تعديل", change, save. Saving is A's lib/actions/admin/settings.ts (MOCK: local state).
-export default function ServicesEditor({ services, clinics }: { services: ServiceCard[]; clinics: Clinic[] }) {
-  const [rows, setRows] = useState<Row[]>(services.map((s) => ({ ...s, visible: true })));
+// doctors: who can perform a service (D-20); serviceDoctor: current link, everything else is the first doctor.
+export default function ServicesEditor({ services, clinics, doctors, serviceDoctor }: { services: ServiceCard[]; clinics: Clinic[]; doctors: DoctorOption[]; serviceDoctor: Record<string, string> }) {
+  const [rows, setRows] = useState<Row[]>(services.map((s) => ({ ...s, visible: true, doctorId: serviceDoctor[s.id] ?? doctors[0]?.id ?? "" })));
+  const categories = [...new Set(rows.map((r) => r.category).filter(Boolean))];
   const [editing, setEditing] = useState<string | null>(null);
   const [saved, setSaved] = useState("");
 
@@ -27,7 +29,7 @@ export default function ServicesEditor({ services, clinics }: { services: Servic
 
   function add() {
     const id = `new-${Date.now()}`;
-    setRows([...rows, { id, slug: id, name: { ar: "" }, category: CATEGORIES[0], icon: "smile", shortDescription: "", durationMin: 30, priceFrom: null, showPrice: false, clinicIds: clinics.map((c) => c.id), visible: true }]);
+    setRows([...rows, { id, slug: id, name: { ar: "" }, category: categories[0] ?? "", doctorId: doctors[0]?.id ?? "", icon: "smile", shortDescription: "", durationMin: 30, priceFrom: null, showPrice: false, clinicIds: clinics.map((c) => c.id), visible: true }]);
     setEditing(id);
   }
 
@@ -47,14 +49,14 @@ export default function ServicesEditor({ services, clinics }: { services: Servic
       <ul className="flex flex-col gap-3">
         {rows.map((row, i) =>
           editing === row.id ? (
-            <ServiceForm key={row.id} row={row} clinics={clinics} onSave={save} onCancel={() => (row.name.ar ? setEditing(null) : (setRows(rows.filter((r) => r.id !== row.id)), setEditing(null)))} />
+            <ServiceForm key={row.id} row={row} clinics={clinics} categories={categories} doctors={doctors} onSave={save} onCancel={() => (row.name.ar ? setEditing(null) : (setRows(rows.filter((r) => r.id !== row.id)), setEditing(null)))} />
           ) : (
             <li key={row.id} className={`flex flex-wrap items-center gap-4 rounded-card border border-border/70 bg-card p-4 ${row.visible ? "" : "opacity-60"}`}>
               <ServiceIcon name={row.icon} className="size-5 text-primary" />
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px]">{row.name.ar}</span>
                 <span className="text-xs text-muted-foreground">
-                  {row.category} · {row.durationMin} دقيقة · <Price priceFrom={row.priceFrom} showPrice={row.showPrice} /> ·{" "}
+                  {row.category}{row.doctorId !== doctors[0]?.id ? ` · ${doctors.find((d) => d.id === row.doctorId)?.name}` : ""} · {row.durationMin} دقيقة · <Price priceFrom={row.priceFrom} showPrice={row.showPrice} /> ·{" "}
                   {row.clinicIds.length === clinics.length ? "العيادتين" : clinics.filter((c) => row.clinicIds.includes(c.id)).map((c) => c.name.replace("عيادة ", "")).join("، ")}
                   {!row.visible && " · مخفية"}
                 </span>
@@ -92,10 +94,10 @@ function IconButton({ label, onClick, disabled, children }: { label: string; onC
   );
 }
 
-function ServiceForm({ row, clinics, onSave, onCancel }: { row: Row; clinics: Clinic[]; onSave: (r: Row) => void; onCancel: () => void }) {
+function ServiceForm({ row, clinics, categories, doctors, onSave, onCancel }: { row: Row; clinics: Clinic[]; categories: string[]; doctors: DoctorOption[]; onSave: (r: Row) => void; onCancel: () => void }) {
   const [r, setR] = useState(row);
   const [price, setPrice] = useState(row.priceFrom?.toString() ?? "");
-  const valid = r.name.ar.trim().length >= 2 && r.clinicIds.length > 0 && r.durationMin >= 5;
+  const valid = r.name.ar.trim().length >= 2 && r.category.trim().length >= 2 && r.clinicIds.length > 0 && r.durationMin >= 5;
 
   return (
     <li className="rounded-card border border-primary/30 bg-card p-5">
@@ -115,10 +117,18 @@ function ServiceForm({ row, clinics, onSave, onCancel }: { row: Row; clinics: Cl
           <textarea rows={2} value={r.shortDescription} onChange={(e) => setR({ ...r, shortDescription: e.target.value })} className={`${field} mt-1.5 h-auto py-2`} />
         </label>
         <label className="text-sm">
-          الفئة
-          <select value={r.category} onChange={(e) => setR({ ...r, category: e.target.value })} className={`${field} mt-1.5`}>
-            {CATEGORIES.map((c) => <option key={c}>{c}</option>)}
+          الفئة <span className="text-xs text-muted-foreground">(اختاري أو اكتبي فئة جديدة، مثلًا «تجميل الوجه»)</span>
+          <input list={`cats-${r.id}`} value={r.category} onChange={(e) => setR({ ...r, category: e.target.value })} required className={`${field} mt-1.5`} />
+          <datalist id={`cats-${r.id}`}>
+            {categories.map((c) => <option key={c} value={c} />)}
+          </datalist>
+        </label>
+        <label className="text-sm">
+          مين بيعملها
+          <select value={r.doctorId} onChange={(e) => setR({ ...r, doctorId: e.target.value })} className={`${field} mt-1.5`}>
+            {doctors.map((d) => <option key={d.id} value={d.id}>{d.name}</option>)}
           </select>
+          {r.doctorId !== doctors[0]?.id && <span className="mt-1 block text-xs text-muted-foreground">بتنحجز بس بأيام زيارة الطبيب (من «الأطباء الزائرين»).</span>}
         </label>
         <fieldset className="text-sm">
           <legend>الأيقونة</legend>
