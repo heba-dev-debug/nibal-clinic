@@ -8,12 +8,13 @@ import ServiceCard from "@/components/ServiceCard";
 import ServiceIcon from "@/components/ServiceIcon";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { Eyebrow } from "@/components/SectionHeading";
-import { formatDays } from "@/components/format";
+import { formatDate, formatDays } from "@/components/format";
 import { BOOK_HREF, whatsappUrl } from "@/components/site-links";
 // MOCK until #25 and #80: then all from "@/lib/queries"
 import { getService, getServices } from "@/lib/mocks/services";
 import { getClinics } from "@/lib/mocks/clinics";
 import { getSettings } from "@/lib/mocks/settings";
+import { getVisitingDays } from "@/lib/mocks/doctors";
 
 export async function generateMetadata({ params }: PageProps<"/services/[slug]">): Promise<Metadata> {
   const { slug } = await params;
@@ -22,6 +23,7 @@ export async function generateMetadata({ params }: PageProps<"/services/[slug]">
   return {
     title: `${service.name.ar} | نبال محاسنة`,
     description: service.shortDescription,
+    alternates: { canonical: `/services/${service.slug}` },
   };
 }
 
@@ -30,7 +32,7 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
   const service = await getService(slug);
   if (!service) notFound();
 
-  const [clinics, services, settings] = await Promise.all([getClinics(), getServices(), getSettings()]);
+  const [clinics, services, settings, visiting] = await Promise.all([getClinics(), getServices(), getSettings(), getVisitingDays({ serviceId: service.id })]);
   const availableAt = clinics.filter((c) => service.clinicIds.includes(c.id));
   const others = services.filter((s) => s.id !== service.id).slice(0, 3);
 
@@ -64,7 +66,19 @@ export default async function ServicePage({ params }: PageProps<"/services/[slug
                 <dt><Wallet className="size-4 text-primary" strokeWidth={1.5} aria-label="السعر" /></dt>
                 <dd><Price priceFrom={service.priceFrom} showPrice={service.showPrice} /></dd>
               </div>
-              {availableAt.map((clinic) => (
+              {visiting.length > 0 ? (
+                <div className="border-t border-border pt-4">
+                  <dt className="mb-2 flex items-center gap-2 text-foreground">
+                    <CalendarDays className="size-4 text-primary" strokeWidth={1.5} aria-hidden />
+                    أيام زيارة {visiting[0].doctorName} القادمة
+                  </dt>
+                  {visiting.map((v) => (
+                    <dd key={`${v.date}-${v.clinicId}`} className="text-muted-foreground">
+                      {formatDate(`${v.date}T12:00:00Z`)} · {v.clinicName.replace("عيادة ", "")} · <span dir="ltr">{v.starts}–{v.ends}</span>
+                    </dd>
+                  ))}
+                </div>
+              ) : availableAt.map((clinic) => (
                 <div key={clinic.id} className="flex items-start gap-3 border-t border-border pt-4">
                   <dt><MapPin className="mt-1 size-4 text-primary" strokeWidth={1.5} aria-label="العيادة" /></dt>
                   <dd>

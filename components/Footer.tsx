@@ -12,6 +12,9 @@ export default function Footer({ name }: { name: string }) {
       <div className="page-container flex flex-col items-center gap-3 py-7 text-sm text-muted-foreground sm:flex-row sm:justify-between md:pe-20">
         <span className="font-display text-xl text-primary">{name}</span>
         <span>© {year} جميع الحقوق محفوظة</span>
+        <Link href="/account" className="hover:text-foreground">
+          مواعيدي
+        </Link>
         <Link href="/#home" className="inline-flex items-center gap-2 hover:text-foreground">
           العودة للأعلى
           <ArrowUp className="size-4" aria-hidden />

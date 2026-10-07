@@ -1,0 +1,22 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 800 600">
+<rect width="800" height="600" fill="#2a1f22"/>
+<path d="M60 170 Q400 60 740 170 L740 300 Q400 230 60 300 Z" fill="#c97b84"/>
+<path d="M60 430 Q400 540 740 430 L740 300 Q400 370 60 300 Z" fill="#b86d77"/>
+<rect x="99" y="178" width="70" height="120" rx="16" fill="#f3eee0" transform="rotate(0 137 238)" stroke="#00000022" stroke-width="2"/>
+<rect x="175" y="178" width="70" height="120" rx="16" fill="#f3eee0" transform="rotate(0 213 238)" stroke="#00000022" stroke-width="2"/>
+<rect x="251" y="178" width="70" height="120" rx="16" fill="#f3eee0" transform="rotate(0 289 238)" stroke="#00000022" stroke-width="2"/>
+<rect x="327" y="178" width="70" height="120" rx="16" fill="#f3eee0" transform="rotate(0 365 238)" stroke="#00000022" stroke-width="2"/>
+<rect x="403" y="178" width="70" height="120" rx="16" fill="#f3eee0" transform="rotate(0 441 238)" stroke="#00000022" stroke-width="2"/>
+<rect x="479" y="178" width="70" height="120" rx="16" fill="#f3eee0" transform="rotate(0 517 238)" stroke="#00000022" stroke-width="2"/>
+<rect x="555" y="178" width="70" height="120" rx="16" fill="#f3eee0" transform="rotate(0 593 238)" stroke="#00000022" stroke-width="2"/>
+<rect x="631" y="178" width="70" height="120" rx="16" fill="#f3eee0" transform="rotate(0 669 238)" stroke="#00000022" stroke-width="2"/>
+<rect x="99" y="302" width="70" height="105" rx="16" fill="#f3eee0" transform="rotate(0 137 354)" stroke="#00000022" stroke-width="2"/>
+<rect x="175" y="302" width="70" height="105" rx="16" fill="#f3eee0" transform="rotate(0 213 354)" stroke="#00000022" stroke-width="2"/>
+<rect x="251" y="302" width="70" height="105" rx="16" fill="#f3eee0" transform="rotate(0 289 354)" stroke="#00000022" stroke-width="2"/>
+<rect x="327" y="302" width="70" height="105" rx="16" fill="#f3eee0" transform="rotate(0 365 354)" stroke="#00000022" stroke-width="2"/>
+<rect x="403" y="302" width="70" height="105" rx="16" fill="#f3eee0" transform="rotate(0 441 354)" stroke="#00000022" stroke-width="2"/>
+<rect x="479" y="302" width="70" height="105" rx="16" fill="#f3eee0" transform="rotate(0 517 354)" stroke="#00000022" stroke-width="2"/>
+<rect x="555" y="302" width="70" height="105" rx="16" fill="#f3eee0" transform="rotate(0 593 354)" stroke="#00000022" stroke-width="2"/>
+<rect x="631" y="302" width="70" height="105" rx="16" fill="#f3eee0" transform="rotate(0 669 354)" stroke="#00000022" stroke-width="2"/>
+<text x="772" y="575" text-anchor="end" font-family="sans-serif" font-size="22" fill="#ffffff99">صورة توضيحية</text>
+</svg>

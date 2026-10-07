@@ -36,6 +36,18 @@
   /* Motion */
   --ease-gentle: cubic-bezier(0.2, 0.8, 0.2, 1);
   --animate-appear: appear 0.9s var(--ease-gentle) both;
+  --animate-shine: shine 3.5s ease-in-out infinite;
+
+  /* light sweep on the "حالاتنا" button; off with prefers-reduced-motion (base layer) */
+  @keyframes shine {
+    0%,
+    60% {
+      left: -50%;
+    }
+    100% {
+      left: 130%;
+    }
+  }
 
   @keyframes appear {
     from {

@@ -3,13 +3,14 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, Megaphone } from "lucide-react";
 import Logo from "./Logo";
 import MobileMenu from "./MobileMenu";
 import { BOOK_HREF, NAV_LINKS } from "./site-links";
 
 // Transparent with white text over the home hero (design), solid once the patient scrolls or on other pages.
-export default function Header({ name }: { name: string }) {
+// announcement: the notice the doctor writes in the dashboard (D-29), shown as a thin bar on top.
+export default function Header({ name, announcement }: { name: string; announcement?: string | null }) {
   const pathname = usePathname();
   const [scrolled, setScrolled] = useState(false);
 
@@ -21,6 +22,8 @@ export default function Header({ name }: { name: string }) {
   }, []);
 
   const overlay = pathname === "/" && !scrolled;
+  // Inside the booking flow the button would only send the patient back to step 1.
+  const showBook = !pathname.startsWith(BOOK_HREF);
 
   return (
     <header
@@ -30,6 +33,12 @@ export default function Header({ name }: { name: string }) {
           : "border-b border-border bg-background/95 text-foreground backdrop-blur"
       }`}
     >
+      {announcement && (
+        <p role="status" className="flex items-center justify-center gap-2 bg-accent px-4 py-2 text-center text-xs text-primary-foreground sm:text-sm">
+          <Megaphone className="size-4 shrink-0" strokeWidth={1.5} aria-hidden />
+          {announcement}
+        </p>
+      )}
       <div className={`page-container flex items-center justify-between gap-6 transition-[height] duration-300 ${overlay ? "h-24" : "h-18"}`}>
         <Logo name={name} tone={overlay ? "light" : "dark"} />
 
@@ -49,17 +58,19 @@ export default function Header({ name }: { name: string }) {
         </nav>
 
         <div className="flex items-center gap-2">
-          <Link
-            href={BOOK_HREF}
-            className={`hidden h-10 items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors sm:inline-flex ${
-              overlay
-                ? "bg-primary-foreground/80 text-primary hover:bg-primary-foreground"
-                : "bg-primary text-primary-foreground hover:bg-primary-deep"
-            }`}
-          >
-            حجز موعد
-            <ArrowLeft className="size-4" aria-hidden />
-          </Link>
+          {showBook && (
+            <Link
+              href={BOOK_HREF}
+              className={`hidden h-10 items-center gap-2 rounded-full px-5 text-sm font-medium transition-colors sm:inline-flex ${
+                overlay
+                  ? "bg-primary-foreground/80 text-primary hover:bg-primary-foreground"
+                  : "bg-primary text-primary-foreground hover:bg-primary-deep"
+              }`}
+            >
+              حجز موعد
+              <ArrowLeft className="size-4" aria-hidden />
+            </Link>
+          )}
           <MobileMenu overlay={overlay} />
         </div>
       </div>

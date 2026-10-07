@@ -4,10 +4,10 @@ import { ArrowDown } from "lucide-react";
 import { ButtonLink } from "../Button";
 import { BOOK_HREF } from "../site-links";
 
-type HeroProps = { name: string; title: string; subtitle: string };
+type HeroProps = { name: string; title: string; subtitle: string; text: string };
 
 // The design's hero: the clinic photo with a green wash, the name, and one clear button.
-export default function Hero({ name, title, subtitle }: HeroProps) {
+export default function Hero({ name, title, subtitle, text }: HeroProps) {
   return (
     <section id="home" className="relative isolate flex h-[92svh] min-h-[660px] max-h-[1000px] items-end overflow-hidden">
       <Image
@@ -33,9 +33,7 @@ export default function Hero({ name, title, subtitle }: HeroProps) {
             {subtitle}
           </p>
           <p className="mt-5 text-base font-light leading-[1.9] opacity-90 sm:mt-6 sm:text-lg">
-            عناية بأسنانك، واهتمام بكل تفصيل.
-            <br />
-            لأن راحتك هي البداية لابتسامة تثق بها.
+            {text}
           </p>
           <div className="mt-7 sm:mt-8">
             <ButtonLink href={BOOK_HREF} variant="light" arrow className="bg-primary-foreground/90">
