@@ -1,0 +1,72 @@
+import Link from "next/link";
+import { CalendarCheck, CalendarDays, Inbox, Users, Wallet } from "lucide-react";
+import StatCard from "@/components/admin/StatCard";
+import AppointmentRow from "@/components/admin/AppointmentRow";
+import RequestCard from "@/components/admin/RequestCard";
+import { clinicIdFromParam } from "@/components/admin/clinic-param";
+import { formatDay, formatMoney } from "@/components/admin/admin-format";
+import { PREVIEW_BASE } from "./base";
+// MOCK until A's lib/queries/admin
+import { getClinics } from "@/lib/mocks/clinics";
+import { getDashboard, getRequests } from "@/lib/mocks/admin";
+
+// Task 5.2: what the doctor needs first thing: today, new requests, and the numbers (R-6).
+export default async function AdminHomePreview({ searchParams }: PageProps<"/dev/admin-preview">) {
+  const { clinic } = await searchParams;
+  const clinics = await getClinics();
+  const clinicId = clinicIdFromParam(clinics, clinic);
+  const qs = typeof clinic === "string" ? `?clinic=${clinic}` : "";
+  const [stats, requests] = await Promise.all([getDashboard({ clinicId }), getRequests({ clinicId })]);
+  const open = requests.filter((r) => r.status === "requested");
+  const patientHref = (id: string) => `${PREVIEW_BASE}/patients/${id}${qs}`;
+
+  return (
+    <div className="mx-auto max-w-5xl">
+      <p className="text-sm text-muted-foreground">{formatDay(new Date().toISOString())}</p>
+      <h1 className="mb-6 text-3xl">أهلًا، دكتورة نبال</h1>
+
+      <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
+        <StatCard label="مواعيد اليوم" value={stats.today.length} icon={CalendarDays} href={`${PREVIEW_BASE}/calendar${qs}`} />
+        <StatCard label="طلبات جديدة" value={stats.newRequests} icon={Inbox} href={`${PREVIEW_BASE}/requests${qs}`} highlight={stats.newRequests > 0} />
+        <StatCard label="مواعيد قادمة" value={stats.upcomingCount} icon={CalendarCheck} />
+        <StatCard label="المرضى" value={stats.patientsCount} icon={Users} href={`${PREVIEW_BASE}/patients${qs}`} />
+        {stats.dueTotal !== null && <StatCard label="مستحق على المرضى" value={formatMoney(stats.dueTotal)} icon={Wallet} href={`${PREVIEW_BASE}/finance${qs}`} />}
+      </div>
+
+      <div className="mt-8 grid gap-8 lg:grid-cols-[1.2fr_1fr]">
+        <section>
+          <h2 className="mb-3 font-sans text-sm font-medium text-muted-foreground">مواعيد اليوم</h2>
+          {stats.today.length === 0 ? (
+            <p className="rounded-card border border-border/70 bg-card p-6 text-sm text-muted-foreground">لا توجد مواعيد اليوم.</p>
+          ) : (
+            <ul className="divide-y divide-border rounded-card border border-border/70 bg-card">
+              {stats.today.map((a) => (
+                <AppointmentRow key={a.id} appointment={a} patientHref={patientHref(a.patient.id)} showClinic={!clinicId} />
+              ))}
+            </ul>
+          )}
+        </section>
+
+        <section>
+          <div className="mb-3 flex items-center justify-between">
+            <h2 className="font-sans text-sm font-medium text-muted-foreground">طلبات بانتظار ردّك</h2>
+            {open.length > 2 && (
+              <Link href={`${PREVIEW_BASE}/requests${qs}`} className="text-xs text-primary hover:underline">
+                كل الطلبات ({open.length})
+              </Link>
+            )}
+          </div>
+          {open.length === 0 ? (
+            <p className="rounded-card border border-border/70 bg-card p-6 text-sm text-muted-foreground">لا توجد طلبات جديدة.</p>
+          ) : (
+            <div className="flex flex-col gap-3">
+              {open.slice(0, 2).map((r) => (
+                <RequestCard key={r.id} request={r} patientHref={patientHref(r.patient.id)} />
+              ))}
+            </div>
+          )}
+        </section>
+      </div>
+    </div>
+  );
+}

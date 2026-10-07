@@ -1,0 +1,108 @@
+"use client";
+
+import type { ReactNode } from "react";
+import Image from "next/image";
+import Link from "next/link";
+import { usePathname, useSearchParams } from "next/navigation";
+import { CalendarDays, Inbox, LayoutDashboard, Settings, Users, Wallet, type LucideIcon } from "lucide-react";
+import ClinicSwitcher from "./ClinicSwitcher";
+import EnablePushButton from "./EnablePushButton";
+import type { Clinic } from "@/lib/mocks/types"; // MOCK until #80
+
+type NavItem = { href: string; label: string; icon: LucideIcon; badge?: number };
+
+type AdminShellProps = {
+  /** "/admin" in the real dashboard, "/dev/admin-preview" for the preview. */
+  base: string;
+  clinics: Clinic[];
+  userName: string;
+  newRequests: number;
+  children: ReactNode;
+};
+
+// The dashboard frame: a side menu on wide screens, a bottom tab bar on the phone (the doctor uses both).
+export default function AdminShell({ base, clinics, userName, newRequests, children }: AdminShellProps) {
+  const pathname = usePathname();
+  const params = useSearchParams();
+  const qs = params.get("clinic") ? `?clinic=${params.get("clinic")}` : "";
+
+  const nav: NavItem[] = [
+    { href: base, label: "الرئيسية", icon: LayoutDashboard },
+    { href: `${base}/requests`, label: "الطلبات", icon: Inbox, badge: newRequests },
+    { href: `${base}/calendar`, label: "التقويم", icon: CalendarDays },
+    { href: `${base}/patients`, label: "المرضى", icon: Users },
+    { href: `${base}/finance`, label: "المالية", icon: Wallet },
+    { href: `${base}/settings`, label: "الإعدادات", icon: Settings },
+  ];
+  const isActive = (href: string) => (href === base ? pathname === base : pathname.startsWith(href));
+
+  return (
+    <div className="flex min-h-full flex-1">
+      {/* Side menu (md and up) */}
+      <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col border-e border-border bg-card md:flex">
+        <Link href={`${base}${qs}`} className="flex items-center gap-3 px-5 py-6">
+          <Image src="/brand/logo-mark.svg" alt="" width={40} height={40} />
+          <span className="leading-tight">
+            <span className="block font-display text-lg text-primary">نبال محاسنة</span>
+            <span className="text-[11px] text-muted-foreground">لوحة التحكم</span>
+          </span>
+        </Link>
+        <nav aria-label="لوحة التحكم" className="flex-1 px-3">
+          <ul className="flex flex-col gap-1">
+            {nav.map((item) => (
+              <li key={item.href}>
+                <Link
+                  href={`${item.href}${qs}`}
+                  aria-current={isActive(item.href) ? "page" : undefined}
+                  className="flex items-center gap-3 rounded-field px-3 py-2.5 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground aria-[current=page]:bg-secondary aria-[current=page]:font-medium aria-[current=page]:text-primary"
+                >
+                  <item.icon className="size-[18px]" strokeWidth={1.5} aria-hidden />
+                  {item.label}
+                  {!!item.badge && (
+                    <span className="ms-auto rounded-full bg-accent px-2 text-[11px] leading-5 text-primary-foreground">{item.badge}</span>
+                  )}
+                </Link>
+              </li>
+            ))}
+          </ul>
+        </nav>
+        <div className="border-t border-border px-5 py-4 text-xs text-muted-foreground">{userName}</div>
+      </aside>
+
+      <div className="flex min-w-0 flex-1 flex-col">
+        {/* Top bar */}
+        <header className="sticky top-0 z-20 flex flex-wrap items-center justify-between gap-3 border-b border-border bg-background/95 px-4 py-3 backdrop-blur sm:px-6">
+          <Link href={`${base}${qs}`} className="flex items-center gap-2 md:hidden">
+            <Image src="/brand/logo-mark.svg" alt="" width={32} height={32} />
+            <span className="font-display text-lg text-primary">لوحة التحكم</span>
+          </Link>
+          <ClinicSwitcher clinics={clinics} />
+          <EnablePushButton />
+        </header>
+
+        <main className="flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-10">{children}</main>
+      </div>
+
+      {/* Bottom tabs (phone) */}
+      <nav aria-label="لوحة التحكم" className="fixed inset-x-0 bottom-0 z-20 border-t border-border bg-card/95 backdrop-blur md:hidden">
+        <ul className="grid grid-cols-5">
+          {nav.slice(0, 5).map((item) => (
+            <li key={item.href}>
+              <Link
+                href={`${item.href}${qs}`}
+                aria-current={isActive(item.href) ? "page" : undefined}
+                className="relative flex flex-col items-center gap-1 py-2.5 text-[11px] text-muted-foreground aria-[current=page]:text-primary"
+              >
+                <item.icon className="size-5" strokeWidth={1.5} aria-hidden />
+                {item.label}
+                {!!item.badge && (
+                  <span className="absolute top-1.5 left-1/2 ms-3 rounded-full bg-accent px-1.5 text-[10px] leading-4 text-primary-foreground">{item.badge}</span>
+                )}
+              </Link>
+            </li>
+          ))}
+        </ul>
+      </nav>
+    </div>
+  );
+}
