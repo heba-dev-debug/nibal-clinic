@@ -1,26 +1,35 @@
-import BeforeAfterSlider from "../BeforeAfterSlider";
-import { ButtonLink } from "../Button";
-import { Eyebrow } from "../SectionHeading";
-import type { GalleryItem } from "@/lib/mocks/types"; // MOCK until #32
+import Link from "next/link";
+import { ArrowLeft, Images } from "lucide-react";
 
-// R-11: a small invitation on the home page, not a full section. One case and a button to /cases.
-export default function CasesTeaser({ item, count }: { item: GalleryItem | undefined; count: number }) {
-  if (!item) return null;
+// R-11: no photos on the home page, just an eye-catching invitation to /cases. Hidden when nothing is published.
+export default function CasesTeaser({ show }: { show: boolean }) {
+  if (!show) return null;
   return (
     <section className="page-container pb-16 lg:pb-24">
-      <div className="grid items-center gap-6 rounded-card border border-border/70 bg-card p-4 sm:p-6 md:grid-cols-[1fr_1.1fr] md:gap-10">
-        <div className="px-2 md:order-2">
-          <Eyebrow>قبل وبعد</Eyebrow>
-          <h2 className="text-3xl">حالاتنا بالصور</h2>
-          <p className="mt-3 text-sm leading-relaxed text-muted-foreground">
-            {count > 1 ? "عيّنة من حالات نشرتها الدكتورة بموافقة أصحابها." : "أول حالة نشرتها الدكتورة، والمزيد قريبًا."} اسحب على الصورة لترى الفرق.
-          </p>
-          <ButtonLink href="/cases" variant="outline" arrow className="mt-5">
-            شوف كل حالاتنا
-          </ButtonLink>
-        </div>
-        <BeforeAfterSlider before={item.beforeUrl} after={item.afterUrl} alt={item.title} className="md:order-1" />
-      </div>
+      <Link
+        href="/cases"
+        className="group relative flex flex-col items-center gap-5 overflow-hidden rounded-card bg-primary-deep px-6 py-8 text-center text-primary-foreground transition-transform hover:-translate-y-0.5 sm:flex-row sm:px-10 sm:text-start"
+      >
+        {/* soft sand glow behind the icon */}
+        <span className="pointer-events-none absolute -top-16 start-[-3rem] size-56 rounded-full bg-accent/25 blur-3xl" aria-hidden />
+
+        <span className="relative grid size-16 shrink-0 place-items-center rounded-full border border-accent-light/50 bg-primary-foreground/5">
+          <Images className="size-7 text-accent-light" strokeWidth={1.5} aria-hidden />
+        </span>
+
+        <span className="relative flex-1">
+          <span className="block text-[13px] font-medium text-accent-light">قبل وبعد</span>
+          <span className="mt-1 block font-display text-2xl sm:text-3xl">شوف نتائج حقيقية من عيادتنا</span>
+          <span className="mt-1 block text-sm opacity-75">حالات منشورة بموافقة أصحابها.</span>
+        </span>
+
+        <span className="relative inline-flex h-12 items-center gap-2 overflow-hidden rounded-full bg-primary-foreground px-7 text-[15px] font-medium text-primary shadow-lg transition-colors group-hover:bg-secondary">
+          شوف حالاتنا
+          <ArrowLeft className="size-4 transition-transform group-hover:-translate-x-1" aria-hidden />
+          {/* a light sweep across the button every few seconds */}
+          <span className="animate-shine pointer-events-none absolute inset-y-0 -left-1/2 w-1/3 skew-x-[-20deg] bg-gradient-to-r from-transparent via-white/70 to-transparent" aria-hidden />
+        </span>
+      </Link>
     </section>
   );
 }

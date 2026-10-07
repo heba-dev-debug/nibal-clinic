@@ -27,7 +27,7 @@ export default async function HomePage() {
       <ClinicsSection clinics={clinics} />
       <AboutSection name={settings.name} title={content.aboutTitle} text={content.aboutText} />
       <JourneySteps />
-      <CasesTeaser item={cases[0]} count={cases.length} />
+      <CasesTeaser show={cases.length > 0} />
       <CareBand />
       <FaqSection faqs={faqs} />
       <ContactSection name={settings.name} whatsapp={settings.whatsapp} phone={settings.phones[0]} />
