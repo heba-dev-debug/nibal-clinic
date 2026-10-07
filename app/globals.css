@@ -1,18 +1,109 @@
 @import "tailwindcss";
 
-/* Placeholder colors. B replaces these with the brand theme from design/base.css (task 0.5). */
-:root {
-  --background: #ffffff;
-  --foreground: #171717;
+/*
+ * Brand theme from design/base.css (D-24). Keep the two files in sync.
+ * Use the names in components (bg-primary, text-accent, font-display); never hex values.
+ */
+@theme {
+  /* Colors */
+  --color-background: #f4f8f6;
+  --color-foreground: #263028;
+  --color-card: #fbfefc;
+  --color-secondary: #e8f1f0;
+  --color-muted: #e7eeeb;
+  --color-muted-foreground: #5d6c63;
+  --color-border: #d4ddd9;
+  --color-primary: #344b40;
+  --color-primary-deep: #23332a;
+  --color-primary-foreground: #ffffff;
+  --color-accent: #a98c5e;
+  --color-accent-light: #c9b48c; /* sand on dark bands (logo ring, eyebrows) */
+  --color-destructive: #d03833;
+
+  /* Appointment status (D-10) */
+  --color-status-pending: #a98c5e;
+  --color-status-confirmed: #344b40;
+  --color-status-completed: #5d6c63;
+  --color-status-cancelled: #d03833;
+
+  /* Radii: soft cards, pill buttons */
+  --radius-card: 16px;
+  --radius-field: 12px;
+
+  /* Layout */
+  --container-page: 1152px;
+
+  /* Motion */
+  --ease-gentle: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --animate-appear: appear 0.9s var(--ease-gentle) both;
+
+  @keyframes appear {
+    from {
+      opacity: 0;
+      transform: translateY(12px);
+    }
+    to {
+      opacity: 1;
+      transform: none;
+    }
+  }
 }
 
+/* Fonts come from next/font in app/layout.tsx */
 @theme inline {
-  --color-background: var(--background);
-  --color-foreground: var(--foreground);
+  --font-display: var(--font-amiri), serif;
+  --font-sans: var(--font-tajawal), system-ui, sans-serif;
 }
 
-body {
-  background: var(--background);
-  color: var(--foreground);
-  font-family: system-ui, "Segoe UI", Tahoma, Arial, sans-serif;
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    background: var(--color-background);
+    color: var(--color-foreground);
+    font-family: var(--font-sans);
+    line-height: 2;
+    -webkit-font-smoothing: antialiased;
+  }
+
+  h1,
+  h2,
+  h3 {
+    font-family: var(--font-display);
+    font-weight: 400;
+    line-height: 1.4;
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 2px;
+  }
+
+  @media (prefers-reduced-motion: reduce) {
+    html {
+      scroll-behavior: auto;
+    }
+
+    *,
+    ::before,
+    ::after {
+      animation-duration: 0.01ms !important;
+      transition-duration: 0.01ms !important;
+    }
+  }
+}
+
+@utility page-container {
+  width: min(var(--container-page), 100% - 40px);
+  margin-inline: auto;
+
+  @media (width >= 40rem) {
+    width: min(var(--container-page), 100% - 56px);
+  }
+
+  @media (width >= 64rem) {
+    width: min(var(--container-page), 100% - 96px);
+  }
 }
