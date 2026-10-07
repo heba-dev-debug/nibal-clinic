@@ -2,7 +2,7 @@ import { CalendarDays, Clock, MapPin, Phone } from "lucide-react";
 import { ButtonLink } from "./Button";
 import { formatDays } from "./format";
 import { BOOK_HREF } from "./site-links";
-import type { Clinic } from "@/lib/mocks/types"; // MOCK until #80: then "@/lib/queries/types"
+import type { Clinic } from "@/lib/queries/types";
 
 // One clinic location: where, which days, which hours, and a direct way to book there (R-1).
 export default function ClinicCard({ clinic }: { clinic: Clinic }) {

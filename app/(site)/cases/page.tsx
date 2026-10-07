@@ -3,7 +3,7 @@ import CasesGallery from "@/components/CasesGallery";
 import { ButtonLink } from "@/components/Button";
 import { Eyebrow } from "@/components/SectionHeading";
 import { BOOK_HREF } from "@/components/site-links";
-import { getGallery } from "@/lib/mocks/gallery"; // MOCK until #32: then "@/lib/queries"
+import { getGallery } from "@/lib/queries";
 
 export const metadata: Metadata = {
   title: "حالاتنا | نبال محاسنة",

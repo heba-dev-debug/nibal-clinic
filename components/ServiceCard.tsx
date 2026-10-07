@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { ArrowLeft } from "lucide-react";
 import ServiceIcon from "./ServiceIcon";
-import type { ServiceCard as ServiceCardData } from "@/lib/mocks/types"; // MOCK until #25: then "@/lib/queries/types"
+import type { ServiceCard as ServiceCardData } from "@/lib/queries/types";
 
 // The design's service card: number, icon, category, name, description and "استفسر عن الخدمة".
 export default function ServiceCard({ service, index }: { service: ServiceCardData; index: number }) {

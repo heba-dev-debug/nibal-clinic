@@ -5,9 +5,7 @@ import { ButtonLink } from "@/components/Button";
 import { Eyebrow } from "@/components/SectionHeading";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { BOOK_HREF, whatsappUrl } from "@/components/site-links";
-// MOCK until #80: then getProposal() and getSettings() from "@/lib/queries"
-import { getProposal } from "@/lib/mocks/account";
-import { getSettings } from "@/lib/mocks/settings";
+import { getProposal, getSettings } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "وقت مقترح لموعدك | نبال محاسنة", robots: { index: false } };
 

@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import AuthPage from "@/components/account/AuthPage";
-import { getSettings } from "@/lib/mocks/settings"; // MOCK until #25: then "@/lib/queries"
+import { getSettings } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "نسيت كلمة السر؟ | نبال محاسنة", robots: { index: false } };
 

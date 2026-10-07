@@ -1,6 +1,6 @@
 import ClinicCard from "../ClinicCard";
 import SectionHeading from "../SectionHeading";
-import type { Clinic } from "@/lib/mocks/types"; // MOCK until #80
+import type { Clinic } from "@/lib/queries/types";
 
 // Not in the home design: added for the two locations (R-1, D-25), in the same style as the services.
 export default function ClinicsSection({ clinics }: { clinics: Clinic[] }) {

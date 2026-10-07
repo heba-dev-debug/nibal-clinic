@@ -3,9 +3,7 @@ import AppointmentLinkView from "@/components/account/AppointmentLinkView";
 import { ButtonLink } from "@/components/Button";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { WHATSAPP_GREETING, whatsappUrl } from "@/components/site-links";
-// MOCK until 3.9 / #25: then getAppointmentByToken() and getSettings() from "@/lib/queries"
-import { getAppointmentByToken } from "@/lib/mocks/account";
-import { getSettings } from "@/lib/mocks/settings";
+import { getAppointmentByToken, getSettings } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "موعدك | نبال محاسنة", robots: { index: false } };
 

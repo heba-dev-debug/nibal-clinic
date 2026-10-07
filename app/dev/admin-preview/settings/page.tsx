@@ -11,14 +11,13 @@ import { getServices } from "@/lib/mocks/services";
 import { getStaffMembers } from "@/lib/mocks/admin";
 import { getAnnouncement, getDoctorSessions, getSiteContent, visitingDoctors } from "@/lib/mocks/admin-tools";
 import { SERVICE_DOCTOR, mockDoctors } from "@/lib/mocks/doctors";
-import { getFaqs } from "@/lib/mocks/faqs";
 import { hebronToday } from "@/lib/mocks/dates";
 import { saveAnnouncementAction, saveSiteContentAction } from "../actions";
 
 // Tasks 5.5, 5.7, 5.10, 5.14, 5.15, 5.20.
 export default async function SettingsPreview() {
-  const [clinics, services, staff, sessions, content, announcement, faqs] = await Promise.all([
-    getClinics(), getServices(), getStaffMembers(), getDoctorSessions(), getSiteContent(), getAnnouncement(), getFaqs(),
+  const [clinics, services, staff, sessions, content, announcement] = await Promise.all([
+    getClinics(), getServices(), getStaffMembers(), getDoctorSessions(), getSiteContent(), getAnnouncement(),
   ]);
   return (
     <div className="mx-auto max-w-5xl">
@@ -27,7 +26,7 @@ export default async function SettingsPreview() {
         tabs={[
           { key: "services", label: "الخدمات والأسعار", content: <ServicesEditor services={services} clinics={clinics} doctors={mockDoctors} serviceDoctor={SERVICE_DOCTOR} /> },
           { key: "doctors", label: "الأطباء الزائرين", content: <DoctorsEditor doctors={visitingDoctors()} sessions={sessions} clinics={clinics} today={hebronToday()} /> },
-          { key: "site", label: "محتوى الموقع", content: <SiteContentEditor content={content} announcement={announcement} faqs={faqs} actions={{ saveSiteContent: saveSiteContentAction, saveAnnouncement: saveAnnouncementAction }} /> },
+          { key: "site", label: "محتوى الموقع", content: <SiteContentEditor content={content} announcement={announcement} actions={{ saveSiteContent: saveSiteContentAction, saveAnnouncement: saveAnnouncementAction }} /> },
           { key: "clinics", label: "العيادات والدوام", content: <ClinicsEditor clinics={clinics} /> },
           { key: "booking", label: "قواعد الحجز", content: <BookingSettings initial={{ minNoticeHours: 2, maxDaysAhead: 30, proposalHoldHours: 24, cancelBeforeHours: 24 }} /> },
           { key: "staff", label: "الموظفين والصلاحيات", content: <StaffEditor staff={staff} /> },

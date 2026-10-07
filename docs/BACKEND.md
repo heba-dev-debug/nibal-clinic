@@ -63,6 +63,8 @@ app/dev/                  صفحات فحص للتطوير
 | `getMyAppointments`، `cancelMyAppointment` | `lib/queries/`، `lib/actions/` | 3 | ⬜ |
 | **أنواع لوحة التحكم + stubs** (`getDashboard`، `getAppointments`، `getPatientFile`، `getFinance`…) | `lib/queries/admin/`، `lib/actions/admin/` | 4 | ⬜ |
 
+> ✅ **العقد (موقع المريض) جاهز بالكود** (PR لـ 1.12): الأنواع والتوقيعات بـ `lib/queries` و `lib/actions`، وبترجع بيانات تجريبية من `lib/queries/mock-source.ts` لحد ما تجهز كل جدول. **شغلك بكل مهمة:** بدّلي جوّا الدالة بالاستعلام الحقيقي، وشيلي سطرها من `mock-source.ts`.
+
 صفحة **`/dev/booking`** فيها مثال كامل بيجرّب فيه B الحجز قبل ما تجهز صفحته: بيختار عيادة وخدمة ويوم، بيشوف الأوقات الفاضية، وبيحجز.
 
 ---

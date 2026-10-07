@@ -1,16 +1,17 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CalendarDays, Check, Clock, MapPin } from "lucide-react";
 import { Button } from "../Button";
 import ServiceIcon from "../ServiceIcon";
-import PhoneField, { splitPhone, toE164 } from "./PhoneField";
+import PhoneField, { toE164 } from "./PhoneField";
 import { formatDate, formatDays, formatTime, hebronHour } from "../format";
-import { BOOKING_CONTACT_KEY, LAST_REQUEST_KEY } from "../site-links";
-// MOCK until #25 / #80: then getOpenDays / getAvailableSlots through A's server route, and bookAppointment from "@/lib/actions"
-import { bookAppointment, getAvailableSlots, getOpenDays } from "@/lib/mocks/booking";
-import type { Clinic, DoctorCard, ServiceCard, VisitingDay } from "@/lib/mocks/types";
+import { LAST_REQUEST_KEY } from "../site-links";
+// Server Actions: the server decides which days and times are free (D-30); the browser only shows them.
+import { bookAppointment, fetchAvailableSlots, fetchOpenDays } from "@/lib/actions/booking";
+import type { Slot } from "@/lib/queries/types";
+import type { Clinic, DoctorCard, ServiceCard, VisitingDay } from "@/lib/queries/types";
 
 // The doctor step is left out while there is one doctor (D-20). Add "doctor" after "service" when a second one joins.
 const STEPS = ["clinic", "service", "day", "time", "info", "confirm"] as const;
@@ -54,27 +55,41 @@ export default function BookingSteps({ clinics, services, doctors, visiting, ini
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
 
-  // Name and phone handed over by the home page form (D-22). Read once, after mount.
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(BOOKING_CONTACT_KEY) ?? "null");
-      if (saved?.name) setName(saved.name); // eslint-disable-line react-hooks/set-state-in-effect
-      if (saved?.phone) setPhone(splitPhone(String(saved.phone).trim()));
-    } catch {
-      // nothing saved
-    }
-  }, []);
-
   const clinic = clinics.find((c) => c.id === clinicId);
   const service = services.find((s) => s.id === serviceId);
   const clinicServices = services.filter((s) => !clinicId || s.clinicIds.includes(clinicId));
   const clinicsForService = presetService && !clinicId ? clinics.filter((c) => presetService.clinicIds.includes(c.id)) : clinics;
 
-  const days = useMemo(() => (clinicId && serviceId ? getOpenDays({ clinicId, serviceId }) : []), [clinicId, serviceId]);
-  const slots = useMemo(
-    () => (clinicId && serviceId && date ? getAvailableSlots({ clinicId, serviceId, date }) : []),
-    [clinicId, serviceId, date],
-  );
+  // Days and times come from the server. Each result is stored with the key it answers, so a stale answer
+  // never shows for a new choice, and "loading" is simply "no answer for this key yet".
+  const daysKey = clinicId && serviceId ? `${clinicId}|${serviceId}` : "";
+  const [slotsVersion, setSlotsVersion] = useState(0); // bumped after "slot_taken" to ask again
+  const slotsKey = daysKey && date ? `${daysKey}|${date}|${slotsVersion}` : "";
+  const [daysResult, setDaysResult] = useState<{ key: string; days: { date: string; open: boolean }[] }>({ key: "", days: [] });
+  const [slotsResult, setSlotsResult] = useState<{ key: string; slots: Slot[] }>({ key: "", slots: [] });
+
+  useEffect(() => {
+    if (!daysKey) return;
+    let alive = true;
+    fetchOpenDays({ clinicId, serviceId }).then((days) => alive && setDaysResult({ key: daysKey, days }));
+    return () => {
+      alive = false;
+    };
+  }, [daysKey, clinicId, serviceId]);
+
+  useEffect(() => {
+    if (!slotsKey) return;
+    let alive = true;
+    fetchAvailableSlots({ clinicId, serviceId, date }).then((slots) => alive && setSlotsResult({ key: slotsKey, slots }));
+    return () => {
+      alive = false;
+    };
+  }, [slotsKey, clinicId, serviceId, date]);
+
+  const daysLoading = daysResult.key !== daysKey;
+  const days = daysLoading ? [] : daysResult.days;
+  const slotsLoading = slotsResult.key !== slotsKey;
+  const slots = slotsLoading ? [] : slotsResult.slots;
 
   const index = STEPS.indexOf(step);
   const go = (next: Step) => {
@@ -118,7 +133,6 @@ export default function BookingSteps({ clinics, services, doctors, visiting, ini
           LAST_REQUEST_KEY,
           JSON.stringify({ ...result.data, serviceName: service.name.ar, clinicArea: clinic.area }),
         );
-        sessionStorage.removeItem(BOOKING_CONTACT_KEY);
       } catch {
         // the done page falls back to the number only
       }
@@ -126,6 +140,7 @@ export default function BookingSteps({ clinics, services, doctors, visiting, ini
     } else if (result.error.code === "slot_taken") {
       // Gentle message, back to the times, name and phone stay (FRONTEND.md, section 7).
       setStartsAt("");
+      setSlotsVersion((v) => v + 1); // fresh times from the server
       setStep("time");
       setNotice("للأسف، سبقك أحدهم إلى هذا الوقت قبل لحظات. اختر وقتًا آخر، ومعلوماتك محفوظة.");
     } else {
@@ -217,7 +232,8 @@ export default function BookingSteps({ clinics, services, doctors, visiting, ini
               ? `${service.name.ar} متاح في أيام زيارة ${visiting[service.id][0].doctorName} فقط.`
               : `${clinic.name} تستقبل المرضى أيام ${formatDays(clinic.days)}.`}
           </p>
-          <div className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-5">
+          <div className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-5" aria-busy={daysLoading}>
+            {daysLoading && Array.from({ length: 10 }, (_, i) => <span key={i} className="min-h-18 animate-pulse rounded-field bg-muted" aria-hidden />)}
             {days.map((d) => {
               const iso = `${d.date}T12:00:00Z`;
               const [weekdayName, dayMonth] = formatDate(iso).split("، ");
@@ -247,7 +263,11 @@ export default function BookingSteps({ clinics, services, doctors, visiting, ini
       {step === "time" && (
         <>
           <p className="text-sm text-muted-foreground">{formatDate(`${date}T12:00:00Z`)}، بتوقيت فلسطين.</p>
-          {slots.length === 0 ? (
+          {slotsLoading ? (
+            <div className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-4" aria-busy>
+              {Array.from({ length: 8 }, (_, i) => <span key={i} className="h-12 animate-pulse rounded-field bg-muted" aria-hidden />)}
+            </div>
+          ) : slots.length === 0 ? (
             <p className="mt-6 rounded-field bg-muted px-4 py-5 text-sm">لا توجد مواعيد متاحة في هذا اليوم، جرّب يومًا آخر.</p>
           ) : (
             [
