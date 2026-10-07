@@ -129,6 +129,14 @@ app/dev/                  صفحات فحص للتطوير
 | 5.9 | المحتوى: نصوص الواجهة والأسئلة الشائعة | `settings` | ⬜ |
 | 5.10 | الإعدادات: رقم إشعارات الدكتورة، أقل مدة، أبعد يوم، مهلة الاقتراح | `settings` | ⬜ |
 | 5.14 | الموظفين والصلاحيات | `owner` | ⬜ |
+| 5.15 | أطباء زائرين و `doctor_sessions` (D-28)، والأوقات الفاضية لخدماتهم من الجلسات | `settings` | ⬜ |
+| 5.16 | `createManualAppointment` مع إنشاء المريض، وحالة "حاضر الآن" | `appointments` | ⬜ |
+| 5.17 | `closeTime` + `getAffectedAppointments` + `announcements` (D-29) | `settings` | ⬜ |
+| 5.18 | `getToday` و `completeWithPayment` | `appointments` (+`finance`) | ⬜ |
+| 5.19 | `getTomorrowReminders` و `markReminded` (`reminded_at`) | `appointments` | ⬜ |
+| 5.20 | `site_content` و `getSiteContent` و `saveSiteContent` (والموقع بيقرأ منهم) | `settings` | ⬜ |
+| 5.21 | `getDebtors` و `getCashbox` | `finance` | ⬜ |
+| 5.22 | `searchAdmin(q)` | `patients` | ⬜ |
 | 6.1-6.2 | رفع الصور: ضغط WebP بالمتصفح، bucket للصور (قراءة للكل، كتابة للموظفين) | `settings` | ⬜ |
 
 ### الأسبوع 9-10: الإطلاق
