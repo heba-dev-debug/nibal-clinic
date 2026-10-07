@@ -5,25 +5,9 @@ import { CalendarPlus, MapPin } from "lucide-react";
 import StatusBadge from "./StatusBadge";
 import ProposalResponse from "./ProposalResponse";
 import { formatDate, formatTime } from "../format";
+import { downloadIcs } from "./ics";
 import { cancelMyAppointment } from "@/lib/mocks/account"; // MOCK until #25: then "@/lib/actions"
 import type { MyAppointment } from "@/lib/mocks/types";
-
-/** A tiny .ics file so the patient can add a confirmed appointment to the phone calendar. */
-function downloadIcs(a: MyAppointment) {
-  const stamp = (iso: string) => iso.replace(/[-:]/g, "").replace(/\.\d{3}/, "");
-  const ends = new Date(new Date(a.startsAt).getTime() + 30 * 60000).toISOString();
-  const ics = [
-    "BEGIN:VCALENDAR", "VERSION:2.0", "PRODID:-//nibal-clinic//ar", "BEGIN:VEVENT",
-    `UID:appointment-${a.number}@nibal-clinic`, `DTSTAMP:${stamp(new Date().toISOString())}`,
-    `DTSTART:${stamp(a.startsAt)}`, `DTEND:${stamp(ends)}`,
-    `SUMMARY:موعد أسنان – ${a.clinicName}`, `DESCRIPTION:${a.serviceName}`, `LOCATION:${a.clinicName}`,
-    "END:VEVENT", "END:VCALENDAR",
-  ].join("\r\n");
-  const url = URL.createObjectURL(new Blob([ics], { type: "text/calendar;charset=utf-8" }));
-  const link = Object.assign(document.createElement("a"), { href: url, download: `موعد-${a.number}.ics` });
-  link.click();
-  URL.revokeObjectURL(url);
-}
 
 // Task 4.3: one appointment in "مواعيدي". Cancelling takes two taps on the page (no confirm() popup).
 export default function AppointmentCard({ appointment }: { appointment: MyAppointment }) {

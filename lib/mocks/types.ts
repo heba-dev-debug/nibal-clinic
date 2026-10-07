@@ -107,3 +107,18 @@ export type Proposal = {
 export type SiteContent = { heroTitle: string; heroSubtitle: string; heroText: string; aboutTitle: string; aboutText: string };
 export type Announcement = { id: string; text: string; endsAt: string | null };
 export type VisitingDay = { date: string; clinicId: string; clinicName: string; doctorName: string; starts: string; ends: string };
+
+// D-33: what the private appointment link shows. First name only, no phone, nothing medical.
+export type PublicAppointment = {
+  number: number;
+  firstName: string;
+  startsAt: string;
+  clinicName: string;
+  clinicAddress: string | null;
+  mapUrl: string | null;
+  serviceName: string;
+  status: AppointmentStatus;
+  cancelReason: string | null;
+  canCancel: boolean;
+  proposal: { token: string; requestedStartsAt: string } | null;
+};
