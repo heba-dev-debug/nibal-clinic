@@ -12,3 +12,18 @@ export async function saveSiteContentAction(next: SiteContent) {
 export async function saveAnnouncementAction(next: { text: string; endsAt: string | null } | null) {
   return saveAnnouncement(next);
 }
+
+// Cases (D-19), preview only.
+import { deleteGalleryItem, reorderGallery, saveGalleryItem, type GalleryAdminItem } from "@/lib/mocks/gallery";
+
+export async function saveGalleryItemAction(item: Omit<GalleryAdminItem, "id"> & { id?: string }) {
+  return saveGalleryItem(item);
+}
+
+export async function deleteGalleryItemAction(id: string) {
+  return deleteGalleryItem(id);
+}
+
+export async function reorderGalleryAction(ids: string[]) {
+  return reorderGallery(ids);
+}

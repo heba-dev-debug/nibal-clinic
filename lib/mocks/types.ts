@@ -122,3 +122,13 @@ export type PublicAppointment = {
   canCancel: boolean;
   proposal: { token: string; requestedStartsAt: string } | null;
 };
+
+// D-19: a published before/after case. No patient name or link to the patient file.
+export type GalleryItem = {
+  id: string;
+  category: string;
+  title: string;
+  description: string | null;
+  beforeUrl: string;
+  afterUrl: string;
+};

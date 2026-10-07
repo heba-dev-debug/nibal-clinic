@@ -2,6 +2,7 @@
 export const NAV_LINKS = [
   { href: "/#services", label: "الخدمات" },
   { href: "/#clinics", label: "عياداتنا" },
+  { href: "/cases", label: "حالاتنا" },
   { href: "/#about", label: "من نحن" },
   { href: "/#contact", label: "التواصل" },
 ] as const;
