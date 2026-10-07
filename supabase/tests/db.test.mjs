@@ -224,6 +224,49 @@ await refused("the owner erases the log", OWNER, `delete from public.medical_acc
 await refused("staff write to the log directly", DOCTOR, `insert into public.medical_access_log (staff_id, patient_id, action)
   select id, ${patientA}, 'view' from public.staff limit 1`);
 
+// ---------- 1.15: money (D-12), only for `finance` ----------
+const deir = `(select id from public.clinics where slug = 'deir-abu-daif')`;
+// the filling (150) is done; a crown (80) is only planned, so it isn't owed yet
+await as(OWNER, `update public.procedures set status = 'done', done_on = current_date where description = 'حشوة'`);
+await as(OWNER, `insert into public.procedures (patient_id, description, cost) values (${patientA}, 'تلبيسة', 80)`);
+const pay = (patient, amount, extra = "") => `insert into public.payments (patient_id, clinic_id, amount${extra ? ", procedure_id" : ""})
+  values (${patient}, ${deir}, ${amount}${extra ? `, ${extra}` : ""})`;
+// finance can't read procedures (medical only); it picks the procedure from procedure_costs, like the dashboard will
+const fillingId = (await as(FINANCE, `select id from public.procedure_costs where description = 'حشوة'`)).rows[0]?.id;
+expect("finance finds the procedure through procedure_costs", Boolean(fillingId));
+const filling = `'${fillingId}'`;
+
+expect("finance records a payment for a procedure", (await changed(FINANCE, pay(patientA, 100, filling))) === 1);
+expect("finance records an expense", (await changed(FINANCE, `insert into public.expenses (clinic_id, category, amount) values (${deir}, 'مواد', 40)`)) === 1);
+await refused("a payment for another patient's procedure", FINANCE, pay(patientB, 50, filling));
+await refused("a payment of zero", FINANCE, pay(patientA, 0));
+await refused("an expense in an unknown category", FINANCE, `insert into public.expenses (clinic_id, category, amount) values (${deir}, 'سفر', 10)`);
+
+const balanceA = async (user) => (await as(user, `select balance::float b from public.patient_balances where phone = '+970591234567'`)).rows[0]?.b;
+expect("balance = done procedures - payments (150 - 100 = 50; the planned 80 isn't owed)", (await balanceA(FINANCE)) === 50);
+const today = (await as(FINANCE, `select revenue::float r, expenses::float e, net::float n from public.finance_by_day
+  where clinic_id = ${deir} and day = (now() at time zone 'Asia/Hebron')::date`)).rows[0];
+expect("today at Deir Abu Daif: revenue 100, expenses 40, net 60", today?.r === 100 && today?.e === 40 && today?.n === 60);
+expect("finance sees what each procedure costs", (await seen(FINANCE, "public.procedure_costs")) === 2);
+expect("the cost view has no medical columns", (await one(`select count(*)::int n from information_schema.columns where table_schema = 'public'
+  and table_name = 'procedure_costs' and column_name in ('diagnosis', 'medical_notes', 'treatment_plan', 'visit_id', 'tooth')`)).n === 0);
+
+// nobody else sees money
+for (const [who, user] of [["reception", RECEPTION], ["a doctor without finance", DOCTOR], ["a patient", PATIENT]]) {
+  expect(`${who} sees no payments, expenses, balances or daily totals`,
+    (await seen(user, "public.payments")) + (await seen(user, "public.expenses")) +
+    (await seen(user, "public.patient_balances")) + (await seen(user, "public.finance_by_day")) === 0);
+}
+expect("a doctor with medical still sees procedure costs (their own work)", (await seen(DOCTOR, "public.procedure_costs")) === 2);
+expect("reception sees no procedure costs", (await seen(RECEPTION, "public.procedure_costs")) === 0);
+await refused("a visitor reads balances", null, `select * from public.patient_balances`);
+await refused("a visitor reads payments", null, `select * from public.payments`);
+
+// money records: finance corrects, only the owner deletes
+expect("finance can't delete a payment", (await changed(FINANCE, `delete from public.payments`)) === 0);
+expect("finance corrects a payment", (await changed(FINANCE, `update public.payments set method = 'card'`)) === 1);
+expect("the owner deletes an expense", (await changed(OWNER, `delete from public.expenses`)) === 1);
+
 const rls = (await db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`)).rows;
 expect("RLS on every table" + (rls.length ? ` (missing: ${rls.map((r) => r.relname)})` : ""), rls.length === 0);
 
