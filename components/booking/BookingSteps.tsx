@@ -10,7 +10,7 @@ import { formatDate, formatDays, formatTime, hebronHour } from "../format";
 import { BOOKING_CONTACT_KEY, LAST_REQUEST_KEY } from "../site-links";
 // MOCK until #25 / #80: then getOpenDays / getAvailableSlots through A's server route, and bookAppointment from "@/lib/actions"
 import { bookAppointment, getAvailableSlots, getOpenDays } from "@/lib/mocks/booking";
-import type { Clinic, DoctorCard, ServiceCard } from "@/lib/mocks/types";
+import type { Clinic, DoctorCard, ServiceCard, VisitingDay } from "@/lib/mocks/types";
 
 // The doctor step is left out while there is one doctor (D-20). Add "doctor" after "service" when a second one joins.
 const STEPS = ["clinic", "service", "day", "time", "info", "confirm"] as const;
@@ -29,11 +29,13 @@ type BookingStepsProps = {
   clinics: Clinic[];
   services: ServiceCard[];
   doctors: DoctorCard[];
+  /** serviceId → visit days, for services done by a visiting doctor (D-28) */
+  visiting: Record<string, VisitingDay[]>;
   initialClinic?: string; // slug from ?clinic=
   initialService?: string; // slug from ?service=
 };
 
-export default function BookingSteps({ clinics, services, doctors, initialClinic, initialService }: BookingStepsProps) {
+export default function BookingSteps({ clinics, services, doctors, visiting, initialClinic, initialService }: BookingStepsProps) {
   const router = useRouter();
   const presetClinic = clinics.find((c) => c.slug === initialClinic);
   const presetService = services.find((s) => s.slug === initialService);
@@ -211,7 +213,9 @@ export default function BookingSteps({ clinics, services, doctors, initialClinic
       {step === "day" && clinic && (
         <>
           <p className="text-sm text-muted-foreground">
-            {clinic.name} تستقبل المرضى أيام {formatDays(clinic.days)}.
+            {service && visiting[service.id]
+              ? `${service.name.ar} متاح في أيام زيارة ${visiting[service.id][0].doctorName} فقط.`
+              : `${clinic.name} تستقبل المرضى أيام ${formatDays(clinic.days)}.`}
           </p>
           <div className="mt-6 grid grid-cols-3 gap-2 sm:grid-cols-5">
             {days.map((d) => {
