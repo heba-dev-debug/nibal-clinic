@@ -9,8 +9,9 @@ import { when } from "@/lib/messages";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, hebronDay, hebronToIso, hebronToday } from "./time";
 import type {
-  AdminAppointment, AppointmentStatus, Cashbox, DashboardStats, Expense, FinanceSummary, PatientFile,
-  PatientSummary, Payment, SearchHit, Staff, StaffMember, Visit,
+  AdminAppointment, AppointmentStatus, BookingRules, Cashbox, DashboardStats, DoctorOption, DoctorSession, Expense,
+  FinanceSummary, PatientFile, PatientSummary, Payment, SearchHit, ServiceAdmin, Staff, StaffMember, TimeOffItem,
+  Visit, VisitingDoctor,
 } from "./types";
 
 export { getStaff } from "@/lib/auth/staff";
@@ -435,4 +436,96 @@ export async function searchAdmin(q: string): Promise<SearchHit[]> {
     })),
     ...people.map((p): SearchHit => ({ kind: "patient", id: p.id, title: p.full_name, subtitle: p.phone.replace(/^\+97[02]/, "0") })),
   ];
+}
+
+// ---------- settings (5.5, 5.7, 5.10, 5.15): `settings` permission ----------
+
+/** Every service, hidden ones too, in the site's order. */
+export async function getServicesAdmin(): Promise<ServiceAdmin[]> {
+  await requirePermission("settings");
+  const supabase = await createClient();
+  const rows = must(
+    await supabase
+      .from("services")
+      .select("id, slug, name, category, icon, short_description, description, duration_min, price_from, show_price, is_visible, clinic_services (clinic_id), doctor_services (doctor_id)")
+      .order("sort"),
+    "services",
+  );
+  return rows.map((s) => ({
+    id: s.id,
+    slug: s.slug,
+    name: s.name as ServiceAdmin["name"],
+    category: s.category,
+    icon: s.icon,
+    shortDescription: s.short_description,
+    description: s.description,
+    durationMin: s.duration_min,
+    priceFrom: s.price_from == null ? null : money(s.price_from),
+    showPrice: s.show_price,
+    visible: s.is_visible,
+    clinicIds: s.clinic_services.map((c) => c.clinic_id),
+    doctorIds: s.doctor_services.map((d) => d.doctor_id),
+  }));
+}
+
+export async function getDoctorOptions(): Promise<DoctorOption[]> {
+  await requirePermission("settings");
+  const supabase = await createClient();
+  const rows = must(await supabase.from("doctors").select("id, name, is_visiting").order("sort"), "doctors");
+  return rows.map((d) => ({ id: d.id, name: d.name, isVisiting: d.is_visiting }));
+}
+
+/** Visiting doctors (D-28) and the names of the services they do. */
+export async function getVisitingDoctors(): Promise<VisitingDoctor[]> {
+  await requirePermission("settings");
+  const supabase = await createClient();
+  const rows = must(
+    await supabase.from("doctors").select("id, name, title, doctor_services (services (name))").eq("is_visiting", true).order("sort"),
+    "visiting doctors",
+  ) as unknown as { id: string; name: string; title: string; doctor_services: { services: { name: { ar: string } } | null }[] }[];
+  return rows.map((d) => ({
+    id: d.id, name: d.name, title: d.title,
+    serviceNames: d.doctor_services.map((x) => x.services?.name.ar ?? "").filter(Boolean),
+  }));
+}
+
+/** Upcoming visit days of every visiting doctor. */
+export async function getDoctorSessions(): Promise<DoctorSession[]> {
+  await requirePermission("settings");
+  const supabase = await createClient();
+  const rows = must(
+    await supabase.from("doctor_sessions").select("id, doctor_id, clinic_id, date, starts, ends, clinics (name), doctors (name)")
+      .gte("date", hebronToday()).order("date").order("starts"),
+    "visit days",
+  );
+  return rows.map((s) => ({
+    id: s.id, doctorId: s.doctor_id, clinicId: s.clinic_id, clinicName: s.clinics?.name ?? "", doctorName: s.doctors?.name ?? "",
+    date: s.date, starts: s.starts.slice(0, 5), ends: s.ends.slice(0, 5),
+  }));
+}
+
+/** Closed times that haven't ended yet. */
+export async function getTimeOff(): Promise<TimeOffItem[]> {
+  await requirePermission("settings");
+  const supabase = await createClient();
+  const rows = must(
+    await supabase.from("time_off").select("id, clinic_id, starts_at, ends_at, reason, clinics (name)")
+      .gt("ends_at", new Date().toISOString()).order("starts_at"),
+    "time off",
+  );
+  return rows.map((t) => ({
+    id: t.id, clinicId: t.clinic_id, clinicName: t.clinics?.name ?? null, startsAt: t.starts_at, endsAt: t.ends_at, reason: t.reason,
+  }));
+}
+
+export async function getBookingRules(): Promise<BookingRules> {
+  await requirePermission("settings");
+  const supabase = await createClient();
+  const s = must(
+    await supabase.from("clinic_settings").select("min_notice_hours, max_days_ahead, proposal_hold_hours, cancel_before_hours").single(),
+    "booking rules",
+  );
+  return {
+    minNoticeHours: s.min_notice_hours, maxDaysAhead: s.max_days_ahead, proposalHoldHours: s.proposal_hold_hours, cancelBeforeHours: s.cancel_before_hours,
+  };
 }
