@@ -2,7 +2,7 @@
 
 هاي **مسودة** لـ A يبلّش منها بالمرحلة 1، مكتوبة على المتطلبات الكاملة ([REQUIREMENTS.md](REQUIREMENTS.md)). كل تعديل بملف migration (شوف [CONTRIBUTING.md](CONTRIBUTING.md#قاعدة-البيانات)).
 
-**الجديد عن المسودة الأولى:** عيادتين وكل إشي إله عيادة (D-25)، الحجز طلب والدكتورة بتقبل أو بترفض أو بتقترح وقت (D-10)، ملف المريض والمعاينات (D-13)، المدفوعات والمصاريف (D-12)، الصلاحيات (D-27)، وإشعارات واتساب (D-26). **انشال:** `gallery_items` و `testimonials` (المرحلة 8، D-19) و `booking_mode`.
+**الجديد عن المسودة الأولى:** عيادتين وكل إشي إله عيادة (D-25)، الحجز طلب والدكتورة بتقبل أو بترفض أو بتقترح وقت (D-10)، ملف المريض والمعاينات (D-13)، المدفوعات والمصاريف (D-12)، الصلاحيات (D-27)، والإشعارات (D-26). **انشال:** `gallery_items` و `testimonials` (المرحلة 8، D-19) و `booking_mode`.
 
 ---
 
@@ -137,6 +137,7 @@ export type StaffRole = "owner" | "doctor" | "reception";
 export type Permission = "appointments" | "patients" | "medical" | "finance" | "settings";   // D-27
 
 export type AdminAppointment = {
+  patientNotified: boolean;     // D-26: انبعتت رسالة للمريض بعد آخر تغيير؟
   id: string;
   number: number;
   startsAt: string;
@@ -221,6 +222,13 @@ export type StaffMember = { id: string; name: string; role: StaffRole; permissio
 
 **المبالغ:** بالشيكل (₪)، `numeric(10,2)` بالقاعدة.
 
+```ts
+// lib/actions/types.ts: اللي بيرجع من إجراءات اللوحة على الموعد (قبول، رفض، اقتراح، تغيير، إلغاء)
+export type PatientMessage = { phone: string; text: string };   // لزر "أرسل للمريض عبر واتساب" (D-26)
+export type AppointmentActionResult = { appointment: AdminAppointment; patientMessage: PatientMessage };
+```
+بعد ما الدكتورة تبعت، اللوحة بتستدعي `markPatientNotified(appointmentId)`.
+
 ---
 
 ## Server Actions: `lib/actions` (كتابة)
@@ -254,7 +262,7 @@ export type BookAppointmentResult = { number: number; startsAt: string; clinicNa
 
 | الدالة | شو بتعمل |
 |---|---|
-| `bookAppointment(input)` | طلب الموعد. بتستدعي `book_appointment()`، وبتحط إشعار للدكتورة بالـ outbox (D-26) |
+| `bookAppointment(input)` | طلب الموعد. بتستدعي `book_appointment()`، وبتبعت Web Push للدكتورة (D-26) |
 | `respondToProposal({ token, accept })` | المريض بيقبل الوقت المقترح (← مؤكَّد) أو بيرفضه (← ملغى) |
 | `cancelMyAppointment(id)` | المريض بيلغي موعد قادم (حسب سياسة الإلغاء) |
 | `signUp` / `signIn` / `signOut` / `requestPasswordReset` / `updatePassword` | الحسابات |
@@ -263,7 +271,7 @@ export type BookAppointmentResult = { number: number; startsAt: string; clinicNa
 | `lib/actions/admin/finance.ts` | `addPayment`، `addExpense`، `updateExpense`، `deleteExpense` (`finance`) |
 | `lib/actions/admin/settings.ts` | الخدمات والأسعار، العيادات، الدوام والإجازات، الإعدادات (`settings`)، والموظفين (`owner`) |
 
-**كل** دالة بـ `lib/actions/admin/*` أول سطر فيها: `const staff = await requirePermission("…")`. وكل تغيير بحالة موعد بيحط إشعار للمريض بالـ outbox (D-26).
+**كل** دالة بـ `lib/actions/admin/*` أول سطر فيها: `const staff = await requirePermission("…")`. وكل إجراء بيغيّر موعد بيرجع كمان `patientMessage` عشان اللوحة تفتح زر واتساب جاهز (D-26).
 
 ---
 
@@ -272,7 +280,7 @@ export type BookAppointmentResult = { number: number; startsAt: string; clinicNa
 ### العيادة والمحتوى
 | الجدول | أهم الحقول |
 |---|---|
-| `clinic_settings` (سطر واحد) | `name`، `phones`، `whatsapp`، `hero_title`، `hero_subtitle`، **`doctor_notify_phone`** (D-26)، `min_notice_hours`، `max_days_ahead`، `cancel_before_hours`، `slot_step_minutes`، **`proposal_hold_hours`** (كم بيضل الوقت المقترح محجوز) |
+| `clinic_settings` (سطر واحد) | `name`، `phones`، `whatsapp`، `hero_title`، `hero_subtitle`، `min_notice_hours`، `max_days_ahead`، `cancel_before_hours`، `slot_step_minutes`، **`proposal_hold_hours`** (كم بيضل الوقت المقترح محجوز) |
 | **`clinics`** | `slug`، `name`، `area`، `address`، `map_url`، `phone`، `sort`، `is_active` |
 | `services` | `slug`، `name` (jsonb)، **`category`**، **`icon`**، `short_description`، `description`، `duration_min`، `price_from`، `show_price`، `sort`، `is_visible` |
 | **`clinic_services`** | `clinic_id`، `service_id` (أي خدمة بأي عيادة) |
@@ -292,7 +300,7 @@ export type BookAppointmentResult = { number: number; startsAt: string; clinicNa
 | الجدول | أهم الحقول |
 |---|---|
 | `patients` | `full_name`، `phone` (unique، مع المقدّمة)، `email`، `birth_date`، `general_notes` (مش طبية)، `user_id` (إذا عنده حساب) |
-| `appointments` | `number`، `patient_id`، **`clinic_id`**، `service_id`، `doctor_id`، `starts_at`، `ends_at`، `status`، `source` (`web`/`phone`/`walk_in`)، `patient_note`، `admin_note`، `reject_reason`، **`previous_starts_at`**، **`proposal_token_hash`**، **`proposal_expires_at`** |
+| `appointments` | `number`، `patient_id`، **`clinic_id`**، `service_id`، `doctor_id`، `starts_at`، `ends_at`، `status`، `source` (`web`/`phone`/`walk_in`)، `patient_note`، `admin_note`، `reject_reason`، **`previous_starts_at`**، **`proposal_token_hash`**، **`proposal_expires_at`**، **`patient_notified_at`** (آخر مرة انبعتت رسالة واتساب للمريض بعد تغيير، D-26) |
 | `appointment_events` | السجل: مين غيّر شو ومتى (الحالة، الوقت) |
 
 **حالات الموعد (D-10):**
@@ -328,8 +336,7 @@ requested ──► confirmed ──► arrived ──► completed
 | الجدول | أهم الحقول |
 |---|---|
 | `staff` | `user_id`، `name`، `role` (`owner`/`doctor`/`reception`)، **`permissions`** (`text[]`)، `doctor_id` (إذا طبيب)، `clinic_ids` (فاضي = الكل) |
-| **`notifications`** (outbox) | `channel` (`whatsapp`/`push`)، `to`، `template`، `payload` (jsonb)، `status` (`pending`/`sent`/`failed`)، `attempts`، `last_error`، `appointment_id`، `created_at` |
-| `push_subscriptions` | Web Push للدكتورة (البديل، D-26) |
+| `push_subscriptions` | أجهزة الدكتورة والموظفين للـ Web Push: `staff_id`، `endpoint`، `keys`، `created_at` (D-26) |
 
 **`owner`** عنده كل الصلاحيات دايمًا. الاستقبال افتراضيًا `appointments` و `patients`.
 
@@ -366,7 +373,8 @@ alter table appointments add constraint no_overlap
 | `visits`، `procedures` | ⛔ | ⛔ (النسخة الأولى) | ⛔ | قراءة وكتابة | تكلفة الإجراء بس (view) | كل إشي |
 | `payments`، `expenses` | ⛔ | ⛔ | ⛔ | — | قراءة وكتابة | كل إشي |
 | `staff`، `clinic_settings` (الخاص) | ⛔ | ⛔ | ⛔ | — | — | كل إشي |
-| `notifications`، `medical_access_log` | ⛔ | ⛔ | ⛔ | — | — | قراءة |
+| `push_subscriptions` | ⛔ | ⛔ | أجهزته بس | أجهزته بس | أجهزته بس | أجهزته بس |
+| `medical_access_log` | ⛔ | ⛔ | ⛔ | — | — | قراءة |
 
 ---
 
