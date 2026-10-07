@@ -38,7 +38,7 @@
 |---|---|---|---|
 | ─1.1 | جلسة مع العيادة بأسئلة [CLIENT-QUESTIONS.md](CLIENT-QUESTIONS.md)، وتعبئة الأجوبة بـ `private/` | A+B | 🔄 (المتطلبات والعيادتين وصلوا) |
 | ─1.2 | قائمة الخدمات (الاسم، الفئة، المدة، السعر، وبأي عيادة) والأطباء | A+B ⏳ | ⬜ |
-| ─1.3 | الهوية: الألوان والخطوط من تصميم الرئيسية (D-21، D-24) → `brand/` و `design/base.css`، واللوجو بألوان الموقع | B | 🔄 |
+| ─1.3 | الهوية: الألوان والخطوط من تصميم الرئيسية (D-21، D-24) → `brand/` و `design/base.css`، واللوجو بألوان الموقع | B | 🔄 #7 |
 | ─1.4 | تصاميم HTML بـ `design/` **بنفس نظام الرئيسية**: صفحة خدمة، الحجز (كل الخطوات)، تم الحجز، مواعيدي (مع الوقت المقترح)، ولوحة التحكم (الرئيسية، التقويم، ملف المريض، المالية) | B (+A للوحة) | ⬜ |
 | ─1.5 | تثبيت القرارات المبدئية بـ [DECISIONS.md](DECISIONS.md) بعد رد العيادة (خصوصًا D-26 واتساب) | A+B | ⬜ |
 
@@ -54,7 +54,7 @@
 | 0.2 | إضافة B على الـ repo، وتعبئة الأسماء بـ `.github/CODEOWNERS` | A | ✅ |
 | 0.3 | مشروع Supabase بمنطقة **Frankfurt** (D-02) | A | ✅ |
 | 0.4 | مشروع Next.js 16 (TypeScript، App Router، Tailwind v4، ESLint)، عربي RTL، وصفحة مؤقتة | A | ✅ |
-| 0.5 | الـ theme: ألوان وخطوط (Amiri، Tajawal) ومسافات من `design/base.css` لـ `app/globals.css` | B | ⬜ |
+| 0.5 | الـ theme: ألوان وخطوط (Amiri، Tajawal) ومسافات من `design/base.css` لـ `app/globals.css` | B | 🔄 #10 |
 | 0.6 | ربط Supabase: `lib/supabase/` (client، server، admin)، `middleware.ts`، و `.env.example` | A | ✅ |
 | 0.7 | Supabase CLI: `supabase init` و `supabase link` | A | ✅ |
 | 0.8 | Cloudflare Workers + OpenNext: الإعداد و `deploy.yml` (تشغيل يدوي). **النشر نفسه مؤجّل للإطلاق** (D-09، مهمة 7.0) | A | ✅ |
