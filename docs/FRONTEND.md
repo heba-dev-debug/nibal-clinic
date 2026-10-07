@@ -493,6 +493,13 @@ export async function getServices(): Promise<ServiceCard[]> {
 - **خلصت لما:** الصفحة مفهومة لحالها، والمريض بيعرف شو الجاي.
 - **الفرع:** `feat/booking-done`
 
+#### 3.9 · صفحة الموعد الخاصة 🟡
+- **الهدف:** المريض بيفتح موعده من رابط الواتساب بدون حساب (D-33).
+- **الملفات:** `app/(site)/a/[token]/page.tsx`، `components/account/AppointmentLinkView.tsx`.
+- **الخطوات:** الموعد والعيادة والخريطة والحالة، "أضف إلى التقويم"، "إلغاء الموعد" بكبستين (إذا `canCancel`)، والرد على الوقت المقترح (نفس `ProposalResponse`). رابط غلط أو منتهي ← رسالة لطيفة وواتساب.
+- **البديل:** `getAppointmentByToken` و `cancelByToken` بـ mock لحد ما يجهز A.
+- **الفرع:** `feat/appointment-link`
+
 #### 3.8 · الرد على وقت مقترح 🟡
 - **الهدف:** لما الدكتورة تقترح وقت ثاني، المريض بيرد بكبسة من رابط الواتساب (R-2).
 - **الملفات:** `app/(site)/book/proposal/[token]/page.tsx`، `components/ProposalResponse.tsx`.

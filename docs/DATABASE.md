@@ -23,6 +23,7 @@
 | `getOpenDays({ clinicId, serviceId, from, to, doctorId? })` | `string[]`: التواريخ اللي فيها وقت فاضي | تقويم `/book` |
 | `getAvailableSlots({ clinicId, serviceId, date, doctorId? })` | `Slot[]` | `/book` |
 | `getProposal(token)` | `Proposal \| null` | `/book/proposal/[token]` |
+| `getAppointmentByToken(token)` | `PublicAppointment \| null` (D-33) | `/a/[token]` |
 | `getViewer()` | `Viewer` | الكل |
 | `getMyAppointments()` | `MyAppointment[]` | `/account` |
 
@@ -136,6 +137,21 @@ export type MyAppointment = {
   previousStartsAt: string | null; // لما status = "proposed": الوقت اللي طلبه المريض
   proposalToken: string | null;    // للرد من "مواعيدي"
   canCancel: boolean;              // السيرفر بيحسبها من سياسة الإلغاء
+};
+
+// D-33: what the private appointment link shows. First name only, no phone, nothing medical.
+export type PublicAppointment = {
+  number: number;
+  firstName: string;
+  startsAt: string;
+  clinicName: string;
+  clinicAddress: string | null;
+  mapUrl: string | null;
+  serviceName: string;
+  status: AppointmentStatus;
+  cancelReason: string | null;
+  canCancel: boolean;
+  proposal: { token: string; requestedStartsAt: string } | null;   // إذا status = "proposed"
 };
 
 export type Proposal = {
@@ -280,9 +296,10 @@ export type BookAppointmentResult = { number: number; startsAt: string; clinicNa
 |---|---|
 | `bookAppointment(input)` | طلب الموعد. بتستدعي `book_appointment()`، وبتبعت Web Push للدكتورة (D-26) |
 | `respondToProposal({ token, accept })` | المريض بيقبل الوقت المقترح (← مؤكَّد) أو بيرفضه (← ملغى) |
+| `cancelByToken(token)` | المريض بيلغي من رابط الموعد الخاص (حسب `cancel_before_hours`، D-33) |
 | `cancelMyAppointment(id)` | المريض بيلغي موعد قادم (حسب سياسة الإلغاء) |
 | `signUp` / `signIn` / `signOut` / `requestPasswordReset` / `updatePassword` | الحسابات |
-| `lib/actions/admin/appointments.ts` | `acceptRequest`، `rejectRequest(reason?)`، `proposeNewTime(startsAt)`، `setStatus`، `createManualAppointment`، `reschedule`، `deleteAppointment` |
+| `lib/actions/admin/appointments.ts` | `acceptRequest`، `rejectRequest(reason?)`، `proposeNewTime(startsAt)`، `setStatus`، `createManualAppointment`، `reschedule`، **`cancelAppointment(id, reason?)`** (مع رسالة)، **`deleteAppointment(id)`** (للغلط، بدون رسالة، D-34) |
 | `lib/actions/admin/patients.ts` | `updatePatient`، `saveVisit` (المعاينة)، `saveProcedure` (`medical`) |
 | `lib/actions/admin/finance.ts` | `addPayment`، `addExpense`، `updateExpense`، `deleteExpense` (`finance`) |
 | `lib/actions/admin/settings.ts` | الخدمات والأسعار، العيادات، الدوام والإجازات، **أطباء زائرين وجلساتهم**، الإعدادات (`settings`)، والموظفين (`owner`) |
@@ -320,7 +337,7 @@ export type BookAppointmentResult = { number: number; startsAt: string; clinicNa
 | الجدول | أهم الحقول |
 |---|---|
 | `patients` | `full_name`، `phone` (unique، مع المقدّمة)، `email`، `birth_date`، `general_notes` (مش طبية)، `user_id` (إذا عنده حساب) |
-| `appointments` | `number`، `patient_id`، **`clinic_id`**، `service_id`، `doctor_id`، `starts_at`، `ends_at`، `status`، `source` (`web`/`phone`/`walk_in`)، `patient_note`، `admin_note`، `reject_reason`، **`previous_starts_at`**، **`proposal_token_hash`**، **`proposal_expires_at`**، **`patient_notified_at`** (آخر مرة انبعتت رسالة واتساب للمريض بعد تغيير، D-26)، **`reminded_at`** (تذكير بكرة، 5.19) |
+| `appointments` | `number`، `patient_id`، **`clinic_id`**، `service_id`، `doctor_id`، `starts_at`، `ends_at`، `status`، `source` (`web`/`phone`/`walk_in`)، `patient_note`، `admin_note`، `reject_reason`، **`previous_starts_at`**، **`proposal_token_hash`**، **`proposal_expires_at`**، **`access_token_hash`** (رابط الموعد الخاص، D-33)، **`cancel_reason`**، **`cancelled_by`** (`patient`/`clinic`)، **`patient_notified_at`** (آخر مرة انبعتت رسالة واتساب للمريض بعد تغيير، D-26)، **`reminded_at`** (تذكير بكرة، 5.19) |
 | `appointment_events` | السجل: مين غيّر شو ومتى (الحالة، الوقت) |
 
 **حالات الموعد (D-10):**

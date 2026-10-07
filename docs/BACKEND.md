@@ -100,6 +100,7 @@ app/dev/                  صفحات فحص للتطوير
 | 3.6 | **Web Push للدكتورة** بكل طلب جديد (القسم 4): `lib/notify/push.ts`، service worker، `push_subscriptions`، وزر التفعيل باللوحة | | ⬜ |
 | 3.7 | **رسائل المريض الجاهزة** (`lib/notify/messages.ts`) و `patientMessage` بكل إجراء، و `markPatientNotified()` | الرسالة لكل حدث | ⬜ |
 | 3.8 | `getProposal(token)` و `respondToProposal()` حقيقيين، و`pg_cron` لانتهاء المهلة | B بيربط صفحة الرد | ⬜ |
+| 3.9 | رابط الموعد الخاص (D-33): `access_token_hash`، `getAppointmentByToken`، `cancelByToken`، والرابط بكل `patientMessage` | B بيربط `/a/[token]` | ⬜ |
 | 4.1 | الحسابات: `signUp`، `signIn`، `signOut`، نسيت كلمة السر + `/dev/auth` | B بيربط أسبوع 4 | ⬜ |
 | — | `getMyAppointments()` (فيها `proposed`)، `cancelMyAppointment()` | صفحة مواعيدي | ⬜ |
 | 5.1 | حماية `/admin`: `middleware.ts` (الزائر ← الدخول)، `requirePermission()`، و RLS | | ⬜ |
@@ -173,6 +174,8 @@ app/dev/                  صفحات فحص للتطوير
 | تغيير | مرحبًا _، تمّ تغيير موعدك إلى _ في عيادة _. |
 | إلغاء من العيادة | مرحبًا _، نعتذر، تمّ إلغاء موعدك يوم _. للتواصل: _ |
 
+- **كل رسالة للمريض بتنتهي بسطر "تفاصيل موعدك: https://…/a/<token>"** (D-33).
+- **إلغاء من العيادة** فيه السبب إذا انكتب (D-34). و**الحذف** (للغلط) ما إله رسالة.
 - النصوص بـ `lib/notify/messages.ts` (دالة لكل حدث)، فبتتعدّل بمكان واحد.
 - **ما في** أي معلومة طبية بالإشعار ولا بالرسالة.
 - **بعدين (8.1):** إذا العيادة بدها إرسال تلقائي، نفس `messages.ts` بيروح لـ WhatsApp Cloud API.
