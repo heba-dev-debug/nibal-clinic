@@ -516,6 +516,22 @@ await refused("the owner can't upload to another bucket through this rule", OWNE
 expect("reception can't remove a case photo", (await changed(RECEPTION, `delete from storage.objects where bucket_id = 'gallery'`)) === 0);
 expect("the owner removes a case photo", (await changed(OWNER, `delete from storage.objects where bucket_id = 'gallery'`)) === 1);
 
+// ---------- 3.6: the doctor's devices for notifications ----------
+const device = (user, endpoint) => `insert into public.push_subscriptions (staff_id, endpoint, p256dh, auth)
+  select id, '${endpoint}', 'BKey', 'auth' from public.staff where user_id = '${user}'`;
+expect("the owner adds her phone", (await changed(OWNER, device(OWNER, "https://push.example/owner"))) === 1);
+expect("reception adds their own device", (await changed(RECEPTION, device(RECEPTION, "https://push.example/reception"))) === 1);
+expect("each sees only their own devices", (await seen(OWNER, "public.push_subscriptions")) === 1 && (await seen(RECEPTION, "public.push_subscriptions")) === 1);
+const ownerStaff = (await one(`select id from public.staff where user_id = '${OWNER}'`)).id;
+await refused("nobody adds a device for someone else", RECEPTION, `insert into public.push_subscriptions (staff_id, endpoint, p256dh, auth)
+  values ('${ownerStaff}', 'https://push.example/sneaky', 'k', 'a')`);
+await refused("a visitor adds a device", null, `insert into public.push_subscriptions (staff_id, endpoint, p256dh, auth)
+  select id, 'https://push.example/x', 'k', 'a' from public.staff limit 1`);
+expect("a patient sees no devices", (await seen(PATIENT, "public.push_subscriptions")) === 0);
+await rejects("a device address must be https", `insert into public.push_subscriptions (staff_id, endpoint, p256dh, auth)
+  select id, 'http://push.example/plain', 'k', 'a' from public.staff limit 1`);
+expect("reception can't remove the owner's phone", (await changed(RECEPTION, `delete from public.push_subscriptions where endpoint = 'https://push.example/owner'`)) === 0);
+
 const rls = (await db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`)).rows;
 expect("RLS on every table" + (rls.length ? ` (missing: ${rls.map((r) => r.relname)})` : ""), rls.length === 0);
 
