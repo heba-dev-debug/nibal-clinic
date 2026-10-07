@@ -3,9 +3,8 @@ import AppointmentCard from "@/components/account/AppointmentCard";
 import { ButtonLink } from "@/components/Button";
 import { Eyebrow } from "@/components/SectionHeading";
 import { BOOK_HREF } from "@/components/site-links";
-// MOCK until #25 / #43: then getViewer() and getMyAppointments() from "@/lib/queries".
-// With the real ones, a guest is sent to /account/login?next=/account first.
-import { getMyAppointments } from "@/lib/mocks/account";
+// With the real getMyAppointments, a guest is sent to /account/login?next=/account first (4.1).
+import { getMyAppointments } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "مواعيدي | نبال محاسنة", robots: { index: false } };
 

@@ -10,11 +10,7 @@ import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { Eyebrow } from "@/components/SectionHeading";
 import { formatDate, formatDays } from "@/components/format";
 import { BOOK_HREF, whatsappUrl } from "@/components/site-links";
-// MOCK until #25 and #80: then all from "@/lib/queries"
-import { getService, getServices } from "@/lib/mocks/services";
-import { getClinics } from "@/lib/mocks/clinics";
-import { getSettings } from "@/lib/mocks/settings";
-import { getVisitingDays } from "@/lib/mocks/doctors";
+import { getClinics, getService, getServices, getSettings, getVisitingDays } from "@/lib/queries";
 
 export async function generateMetadata({ params }: PageProps<"/services/[slug]">): Promise<Metadata> {
   const { slug } = await params;

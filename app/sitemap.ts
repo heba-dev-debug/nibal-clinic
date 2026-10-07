@@ -1,6 +1,6 @@
 import type { MetadataRoute } from "next";
 import { SITE_URL } from "@/components/site-links";
-import { getServices } from "@/lib/mocks/services"; // MOCK until #25: then "@/lib/queries"
+import { getServices } from "@/lib/queries";
 
 // Task 2.9: the public pages Google should know about.
 export default async function sitemap(): Promise<MetadataRoute.Sitemap> {

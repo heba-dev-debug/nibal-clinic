@@ -6,8 +6,8 @@ import StatusBadge from "./StatusBadge";
 import ProposalResponse from "./ProposalResponse";
 import { formatDate, formatTime } from "../format";
 import { downloadIcs } from "./ics";
-import { cancelMyAppointment } from "@/lib/mocks/account"; // MOCK until #25: then "@/lib/actions"
-import type { MyAppointment } from "@/lib/mocks/types";
+import { cancelMyAppointment } from "@/lib/actions/account";
+import type { MyAppointment } from "@/lib/queries/types";
 
 // Task 4.3: one appointment in "مواعيدي". Cancelling takes two taps on the page (no confirm() popup).
 export default function AppointmentCard({ appointment }: { appointment: MyAppointment }) {

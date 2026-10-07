@@ -5,12 +5,7 @@ import AboutSection from "@/components/home/AboutSection";
 import JourneySteps from "@/components/home/JourneySteps";
 import ClinicsJsonLd from "@/components/home/ClinicsJsonLd";
 import CasesTeaser from "@/components/home/CasesTeaser";
-// MOCK until #25 and #80: then all from "@/lib/queries"
-import { getSettings } from "@/lib/mocks/settings";
-import { getServices } from "@/lib/mocks/services";
-import { getClinics } from "@/lib/mocks/clinics";
-import { getSiteContent } from "@/lib/mocks/admin-tools";
-import { getGallery } from "@/lib/mocks/gallery";
+import { getClinics, getGallery, getServices, getSettings, getSiteContent } from "@/lib/queries";
 
 export default async function HomePage() {
   const [settings, services, clinics, content, cases] = await Promise.all([getSettings(), getServices(), getClinics(), getSiteContent(), getGallery()]);

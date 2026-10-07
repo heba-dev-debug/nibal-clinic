@@ -1,9 +1,6 @@
 import type { Metadata } from "next";
 import BookingSteps from "@/components/booking/BookingSteps";
-// MOCK until #25 and #80: then all from "@/lib/queries"
-import { getClinics } from "@/lib/mocks/clinics";
-import { getServices } from "@/lib/mocks/services";
-import { getDoctors, getVisitingDays } from "@/lib/mocks/doctors";
+import { getClinics, getDoctors, getServices, getVisitingDays } from "@/lib/queries";
 
 export const metadata: Metadata = {
   title: "طلب موعد | نبال محاسنة",

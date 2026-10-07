@@ -1,6 +1,6 @@
 import type { Metadata } from "next";
 import RequestDone from "@/components/booking/RequestDone";
-import { getSettings } from "@/lib/mocks/settings"; // MOCK until #25: then "@/lib/queries"
+import { getSettings } from "@/lib/queries";
 
 export const metadata: Metadata = {
   title: "وصلنا طلبك | نبال محاسنة",

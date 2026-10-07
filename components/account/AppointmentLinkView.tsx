@@ -8,8 +8,8 @@ import ProposalResponse from "./ProposalResponse";
 import { downloadIcs } from "./ics";
 import { formatDate, formatTime } from "../format";
 import { BOOK_HREF } from "../site-links";
-import { cancelByToken } from "@/lib/mocks/account"; // MOCK until 3.9: then "@/lib/actions"
-import type { PublicAppointment } from "@/lib/mocks/types";
+import { cancelByToken } from "@/lib/actions/account";
+import type { PublicAppointment } from "@/lib/queries/types";
 
 // Task 3.9 (D-33): one appointment, opened from the link in the WhatsApp message. No login.
 export default function AppointmentLinkView({ token, appointment }: { token: string; appointment: PublicAppointment }) {

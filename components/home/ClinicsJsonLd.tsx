@@ -1,5 +1,5 @@
 import { SITE_URL } from "../site-links";
-import type { Clinic, ClinicSettings } from "@/lib/mocks/types"; // MOCK until #25 / #80
+import type { Clinic, ClinicSettings } from "@/lib/queries/types";
 
 const DAY = ["Sunday", "Monday", "Tuesday", "Wednesday", "Thursday", "Friday", "Saturday"];
 

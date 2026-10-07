@@ -1,4 +1,4 @@
-import { APPOINTMENT_STATUS_LABEL, type AppointmentStatus } from "@/lib/mocks/types"; // MOCK until #25: then "@/lib/queries/types"
+import { APPOINTMENT_STATUS_LABEL, type AppointmentStatus } from "@/lib/queries/types";
 
 // Small colored dot + label (brand/README.md: status colors are dots, never big fills).
 const DOT: Record<AppointmentStatus, string> = {
