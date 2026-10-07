@@ -34,8 +34,11 @@ jobs:
       - name: Lint
         run: npm run lint
 
+      # PageProps and LayoutProps come from Next.js; a fresh checkout has to generate them first.
       - name: Types
-        run: npx tsc --noEmit
+        run: |
+          npx next typegen
+          npx tsc --noEmit
 
       # All migrations and the seed on an in-memory Postgres (PGlite), then the test list. No Supabase needed.
       - name: Database tests
