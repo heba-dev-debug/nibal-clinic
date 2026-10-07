@@ -107,3 +107,25 @@
     width: min(var(--container-page), 100% - 96px);
   }
 }
+
+/* Hero photo wash: green from the text side (RTL: right), fading into the page at the bottom (design) */
+@utility bg-hero-overlay {
+  background:
+    linear-gradient(0deg, var(--color-background) 0%, transparent 15%),
+    linear-gradient(
+      270deg,
+      color-mix(in oklab, var(--color-primary-deep) 78%, transparent),
+      color-mix(in oklab, var(--color-primary-deep) 26%, transparent)
+    );
+
+  @media (width >= 40rem) {
+    background:
+      linear-gradient(0deg, var(--color-background) 0%, transparent 15%),
+      linear-gradient(
+        270deg,
+        color-mix(in oklab, var(--color-primary-deep) 68%, transparent) 0%,
+        color-mix(in oklab, var(--color-primary-deep) 22%, transparent) 60%,
+        color-mix(in oklab, var(--color-primary-deep) 10%, transparent) 100%
+      );
+  }
+}
