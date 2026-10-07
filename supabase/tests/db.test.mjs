@@ -334,6 +334,44 @@ const days = (await as(null, `select extract(dow from d)::int w from public.get_
 expect("open days at Deir Abu Daif are Sat, Mon and Wed only", days.length >= 5 && days.every((r) => [6, 1, 3].includes(r.w)));
 expect("asking for a year of days returns at most 62", (await one(`select count(*)::int n from public.get_open_days('${DEIR}', '${CLEANING}', ${hebronToday}, ${hebronToday} + 365) d`)).n <= 62);
 
+// ---------- 1.6: booking from the site (D-30, D-32, D-33) ----------
+const MON = await nextDay(1);
+// books as a visitor, like the site, and returns the function's JSON answer
+const request = async ({ clinic = DEIR, service = CLEANING, date = SAT, time, startsAt, name = "سارة أحمد", phone = "+970599000001", note = null, doctor = null }) =>
+  (await as(null, `select public.book_appointment('${clinic}', '${service}', ${startsAt ?? at(date, time)},
+    '${name}', '${phone}', ${note === null ? "null" : `'${note}'`}, ${doctor ? `'${doctor}'` : "null"}) r`)).rows[0].r;
+
+let r = await request({ time: "14:30" });
+expect("a visitor books a free time: ok, with a number", r.ok === true && Number(r.number) > 1001 && r.clinic_name === "عيادة دير أبو ضعيف");
+const saved = await one(`select a.status, a.source, a.access_token_hash h, p.full_name, p.phone, a.ends_at - a.starts_at len
+  from public.appointments a join public.patients p on p.id = a.patient_id where a.number = ${r.number}`);
+expect("it's saved as a request from the web, for a new patient", saved.status === "requested" && saved.source === "web" && saved.phone === "+970599000001");
+expect("it lasts as long as the service (30 min)", saved.len.minutes === 30 || saved.len === "00:30:00");
+expect("the private link token is long and only its hash is stored (D-33)", /^[0-9a-f]{48}$/.test(r.access_token)
+  && saved.h === (await one(`select encode(sha256(convert_to('${r.access_token}', 'UTF8')), 'hex') h`)).h && saved.h !== r.access_token);
+expect("the booking is in the history", (await one(`select count(*)::int n from public.appointment_events where appointment_number = ${r.number} and action = 'created'`)).n === 1);
+expect("the booked time disappears from the free times", !(await times(DEIR, CLEANING, SAT)).includes("14:30"));
+
+// what the function refuses, with the reason the site shows
+expect("the same time again → slot_taken", (await request({ time: "14:30", phone: "+970599000002" })).error === "slot_taken");
+expect("closed hours → outside_hours", (await request({ time: "13:00", phone: "+970599000002" })).error === "outside_hours");
+expect("Friday → outside_hours", (await request({ date: FRI, time: "10:00", phone: "+970599000002" })).error === "outside_hours");
+expect("a time off the 30-minute grid (09:15) → outside_hours", (await request({ time: "09:15", phone: "+970599000002" })).error === "outside_hours");
+expect("a service the doctor doesn't do → outside_hours", (await request({ time: "09:00", phone: "+970599000002", doctor: await idOf("doctors", "orthodontist") })).error === "outside_hours");
+expect("in one hour → too_soon", (await request({ startsAt: "date_trunc('hour', now()) + interval '1 hour'", phone: "+970599000002" })).error === "too_soon");
+expect("in 40 days → too_far", (await request({ date: (await one(`select (${hebronToday} + 40)::text d`)).d, time: "10:00", phone: "+970599000002" })).error === "too_far");
+expect("a phone without the country code → invalid_phone", (await request({ time: "09:00", phone: "0599000002" })).error === "invalid_phone");
+expect("a one-letter name → invalid_input", (await request({ time: "09:00", name: "س" })).error === "invalid_input");
+expect("a note over 200 characters → invalid_input", (await request({ time: "09:00", note: "ا".repeat(201) })).error === "invalid_input");
+
+// one phone number, at most 3 upcoming requests (D-32); a known number keeps its name
+expect("2nd booking for the same number", (await request({ time: "15:00", name: "اسم ثاني" })).ok === true);
+expect("3rd booking for the same number", (await request({ date: MON, time: "09:00" })).ok === true);
+expect("4th upcoming booking → rate_limited", (await request({ date: MON, time: "09:30" })).error === "rate_limited");
+expect("a known number keeps its first name", (await one(`select full_name from public.patients where phone = '+970599000001'`)).full_name === "سارة أحمد");
+expect("one patient row per number", (await one(`select count(*)::int n from public.patients where phone = '+970599000001'`)).n === 1);
+await refused("a visitor still can't read appointments", null, `select * from public.appointments`);
+
 const rls = (await db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`)).rows;
 expect("RLS on every table" + (rls.length ? ` (missing: ${rls.map((r) => r.relname)})` : ""), rls.length === 0);
 
