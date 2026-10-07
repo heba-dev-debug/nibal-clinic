@@ -305,6 +305,7 @@ export async function getServices(): Promise<ServiceCard[]> {
 - **الفرع:** `docs/new-design` · **commit:** `docs: adopt the new home design and the clinic requirements`
 
 #### ─1.4 · تصاميم HTML للصفحات الناقصة 🟢
+> ✅ **انعملت بطريقة ثانية:** الصفحات انبنت مباشرة بـ React بنفس نظام الرئيسية، فما احتجنا ملفات HTML. لوحة التحكم بتنشاف على `/dev/admin-preview`.
 - **الهدف:** التصميم فيه الرئيسية بس. صفحة HTML لكل صفحة ثانية **بنفس النظام** (الألوان، الخطوط، الكروت، الأزرار)، عشان الشكل يكون واضح قبل React.
 - **اقرأ:** `design/README.md`، `docs/REQUIREMENTS.md` (R-1، R-2، R-6).
 - **الملفات:** `design/service.html`، `book.html`، `book-done.html`، `account.html`، ومع A `admin.html`.
@@ -543,6 +544,16 @@ export async function getServices(): Promise<ServiceCard[]> {
 | `AdminShell` | القائمة الجانبية، **التبديل بين العيادتين أو "الكل"**، واسم المستخدم | 5.1 |
 | `StatCard`، `DashboardHome` | مواعيد اليوم، طلبات جديدة، عدد المرضى، القادمة، المستحق | 5.2 |
 | `AppointmentsCalendar`، `RequestCard` | يوم/أسبوع/شهر بألوان الحالة، وقبول / رفض / اقتراح وقت | 5.3 |
+| `QuickAppointment` | زر "+ موعد" بكل شاشة وحوار من 3 خطوات (D-29) | 5.16 |
+| `CloseTimeFlow` | إغلاق يوم أو ساعات ← المواعيد المتأثرة ← رسائل جاهزة وعدّاد | 5.17 |
+| `TodayBoard` | "يومي": التالي، وصل/خلص، و"كم دفع؟" | 5.18 |
+| `RemindersList` | تذكير مواعيد بكرة | 5.19 |
+| `SiteContentEditor` | نصوص الرئيسية والإعلان والأسئلة | 5.20 |
+| `DebtorsList`، `Cashbox` | المستحقات وصندوق اليوم | 5.21 |
+| `AdminSearch` | بحث سريع بأعلى اللوحة | 5.22 |
+| `DoctorsEditor` | الأطباء الزائرين وأيام زيارتهم بالتاريخ (D-28) | 5.15 |
+| `PatientMessageButton` | بعد كل إجراء: "أرسل للمريض عبر واتساب" بالرسالة الجاهزة، وعلامة "لسا ما انبعت" (D-26) | 3.7، 5.3 |
+| `EnablePushButton` | "فعّل الإشعارات على هذا الجهاز"، وشرح الإضافة للشاشة الرئيسية على آيفون (D-26) | 3.6 |
 | `PatientsTable`، `PatientFile` | القائمة والبحث، والملف: البيانات، الزيارات، المعاينة، الإجراءات، المالية | 5.8، 5.11 |
 | `PaymentForm`، `BalanceSummary` | تسجيل دفعة، المدفوع والمتبقي | 5.12 |
 | `ExpensesTable`، `FinanceSummary` | المصاريف والملخص لكل عيادة وشهر | 5.13 |
