@@ -2,8 +2,9 @@
 // Illustrations only (public/images/cases), never real patient photos. Kept in server memory so the preview
 // dashboard can add a case and see it on /cases until the dev server restarts.
 import type { ActionResult, GalleryItem } from "./types";
+import type { GalleryAdminItem } from "@/lib/queries/types";
 
-export type GalleryAdminItem = GalleryItem & { consentConfirmed: boolean; consentNote: string | null; visible: boolean };
+export type { GalleryAdminItem };
 
 let items: GalleryAdminItem[] = [
   { id: "g1", category: "تبييض", title: "تبييض بجلسة واحدة", description: "ابتسامة أفتح بدرجات واضحة، بمظهر طبيعي.", beforeUrl: "/images/cases/whitening-before.svg", afterUrl: "/images/cases/whitening-after.svg", consentConfirmed: true, consentNote: null, visible: true },

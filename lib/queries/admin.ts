@@ -9,7 +9,7 @@ import { when } from "@/lib/messages";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, hebronDay, hebronToIso, hebronToday } from "./time";
 import type {
-  AdminAppointment, AppointmentStatus, BookingRules, Cashbox, DashboardStats, DoctorOption, DoctorSession, Expense,
+  AdminAppointment, AppointmentStatus, BookingRules, GalleryAdminItem, Cashbox, DashboardStats, DoctorOption, DoctorSession, Expense,
   FinanceSummary, PatientFile, PatientSummary, Payment, SearchHit, ServiceAdmin, Staff, StaffMember, TimeOffItem,
   Visit, VisitingDoctor,
 } from "./types";
@@ -528,4 +528,23 @@ export async function getBookingRules(): Promise<BookingRules> {
   return {
     minNoticeHours: s.min_notice_hours, maxDaysAhead: s.max_days_ahead, proposalHoldHours: s.proposal_hold_hours, cancelBeforeHours: s.cancel_before_hours,
   };
+}
+
+// ---------- "حالاتنا" (5.23, D-19): `settings` ----------
+
+/** Every case, hidden ones too, in the site's order. Photos are public URLs of the "gallery" bucket. */
+export async function getGalleryAdmin(): Promise<GalleryAdminItem[]> {
+  await requirePermission("settings");
+  const supabase = await createClient();
+  const rows = must(
+    await supabase.from("gallery_items")
+      .select("id, category, title, description, before_path, after_path, consent_confirmed, consent_note, is_visible").order("sort"),
+    "cases",
+  );
+  const url = (path: string) => supabase.storage.from("gallery").getPublicUrl(path).data.publicUrl;
+  return rows.map((g) => ({
+    id: g.id, category: g.category, title: g.title, description: g.description || null,
+    beforeUrl: url(g.before_path), afterUrl: url(g.after_path),
+    consentConfirmed: g.consent_confirmed, consentNote: g.consent_note, visible: g.is_visible,
+  }));
 }
