@@ -8,6 +8,9 @@ export const NAV_LINKS = [
 
 export const BOOK_HREF = "/book";
 
+// sessionStorage key: the contact form on the home page hands the name and phone to /book (D-22).
+export const BOOKING_CONTACT_KEY = "nc:booking-contact";
+
 export const WHATSAPP_GREETING = "مرحبًا، أودّ الاستفسار عن موعد في عيادة نبال محاسنة.";
 
 // wa.me wants the number without "+" (D-15 numbers always carry the country code).

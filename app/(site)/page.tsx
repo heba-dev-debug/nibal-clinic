@@ -1,19 +1,30 @@
-// Temporary page until B builds the real home page (task 2.3).
-// The dark block stands in for the hero so the transparent header can be checked.
-export default function Home() {
+import Hero from "@/components/home/Hero";
+import ServicesSection from "@/components/home/ServicesSection";
+import ClinicsSection from "@/components/home/ClinicsSection";
+import AboutSection from "@/components/home/AboutSection";
+import JourneySteps from "@/components/home/JourneySteps";
+import CareBand from "@/components/home/CareBand";
+import FaqSection from "@/components/home/FaqSection";
+import ContactSection from "@/components/home/ContactSection";
+// MOCK until #25 and #80: then all from "@/lib/queries"
+import { getSettings } from "@/lib/mocks/settings";
+import { getServices } from "@/lib/mocks/services";
+import { getClinics } from "@/lib/mocks/clinics";
+import { getFaqs } from "@/lib/mocks/faqs";
+
+export default async function HomePage() {
+  const [settings, services, clinics, faqs] = await Promise.all([getSettings(), getServices(), getClinics(), getFaqs()]);
+
   return (
     <>
-      <section id="home" className="flex min-h-[80svh] items-end bg-primary-deep text-primary-foreground">
-        <div className="page-container animate-appear pb-24">
-          <p className="mb-4 text-xs text-primary-foreground/80">عناية أسنان هادئة ومطمئنة</p>
-          <h1 className="text-5xl sm:text-6xl">نبال محاسنة</h1>
-          <p className="mt-6 max-w-md text-primary-foreground/85">الموقع قيد الإنشاء، قريبًا.</p>
-        </div>
-      </section>
-      <section className="page-container min-h-[60svh] py-24 text-muted-foreground">
-        <p className="text-sm font-medium text-accent">الأقسام الجاية</p>
-        <p className="mt-3">الخدمات، عياداتنا، من نحن، رحلتك، الأسئلة الشائعة، والتواصل (مهمة 2.3).</p>
-      </section>
+      <Hero name={settings.name} title={settings.heroTitle} subtitle={settings.heroSubtitle} />
+      <ServicesSection services={services} />
+      <ClinicsSection clinics={clinics} />
+      <AboutSection name={settings.name} />
+      <JourneySteps />
+      <CareBand />
+      <FaqSection faqs={faqs} />
+      <ContactSection name={settings.name} whatsapp={settings.whatsapp} phone={settings.phones[0]} />
     </>
   );
 }
