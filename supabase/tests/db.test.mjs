@@ -415,7 +415,7 @@ expect("a rejected request can't get a proposal", (await propose(RECEPTION, B.id
 // the patient answers from the link
 expect("a wrong link → proposal_expired", (await respond("0".repeat(48), true)).error === "proposal_expired");
 expect("the patient accepts → confirmed", (await respond(pC.proposal_token, true)).state === "accepted" && (await statusOf(C.id)) === "confirmed");
-expect("the proposal details are cleared", (await one(`select previous_starts_at p, proposal_token_hash h from public.appointments where id = '${C.id}'`)).h === null);
+expect("the used reply link is remembered (3.8 shows 'already answered')", (await one(`select proposal_token_hash h from public.appointments where id = '${C.id}'`)).h !== null);
 expect("the same link again → proposal_expired", (await respond(pC.proposal_token, true)).error === "proposal_expired");
 expect("the patient declines → cancelled by the patient", (await respond(pD.proposal_token, false)).state === "declined"
   && (await one(`select status, cancelled_by from public.appointments where id = '${dId}'`)).cancelled_by === "patient");
@@ -437,6 +437,44 @@ expect("expire_proposals() cancels unanswered proposals", (await one(`select pub
 await as(OWNER, `delete from public.appointments where id = '${F.id}'`);
 expect("a deleted appointment is logged with its number", (await one(`select count(*)::int n from public.appointment_events
   where appointment_number = ${F.number} and action = 'deleted' and actor = '${OWNER}'`)).n === 1);
+
+// ---------- 3.8, 3.9: the links in the patient's WhatsApp messages (D-10, D-33) ----------
+const linkOf = async (token) => call(null, `public.get_appointment_by_token('${token}')`);
+const proposalOf = async (token) => call(null, `public.get_proposal('${token}')`);
+const local = (iso) => new Date(iso).toLocaleTimeString("en-GB", { timeZone: "Asia/Hebron", hour: "2-digit", minute: "2-digit" });
+
+const G = await request({ date: MON, time: "15:00", phone: "+970599000006" });
+let link = await linkOf(G.access_token);
+expect("the private link shows the appointment: first name only, no phone",
+  link.number === G.number && link.first_name === "سارة" && link.status === "requested" && !JSON.stringify(link).includes("+970"));
+expect("an upcoming request can be cancelled from the link", link.can_cancel === true && link.proposal === null);
+expect("a wrong private link shows nothing", (await linkOf("f".repeat(48))) === null);
+
+const gId = (await apptAt(MON, "15:00")).id;
+const pG = await propose(RECEPTION, gId, MON, "15:30");
+link = await linkOf(G.access_token);
+expect("the private link shows the proposal with the first time asked", link.status === "proposed" && local(link.proposal.requested_starts_at) === "15:00");
+let prop = await proposalOf(pG.proposal_token);
+expect("the reply page: open, 15:00 asked, 15:30 proposed", prop.state === "open" && local(prop.requested_starts_at) === "15:00"
+  && local(prop.proposed_starts_at) === "15:30" && prop.clinic_name === "عيادة دير أبو ضعيف");
+expect("the patient can answer from the private link too", (await respond(G.access_token, true)).state === "accepted");
+expect("the reply page then says 'accepted'", (await proposalOf(pG.proposal_token)).state === "accepted");
+expect("a declined proposal says 'declined'", (await proposalOf(pD.proposal_token)).state === "declined");
+expect("an expired proposal says 'expired'", (await proposalOf(pE.proposal_token)).state === "expired");
+expect("a reply link that never existed shows nothing", (await proposalOf("0".repeat(48))) === null);
+
+// cancelling from the link
+await db.exec(`update public.clinic_settings set cancel_before_hours = 1000`);
+expect("too close to the appointment → too_soon (the clinic's cancel window)", (await call(null, `public.cancel_by_token('${G.access_token}')`)).error === "too_soon");
+await db.exec(`update public.clinic_settings set cancel_before_hours = 24`);
+expect("the patient cancels from the link", (await call(null, `public.cancel_by_token('${G.access_token}')`)).ok === true
+  && (await one(`select cancelled_by from public.appointments where id = '${gId}'`)).cancelled_by === "patient");
+link = await linkOf(G.access_token);
+expect("after cancelling: status cancelled, no more cancel button", link.status === "cancelled" && link.can_cancel === false);
+expect("cancelling twice → invalid_input", (await call(null, `public.cancel_by_token('${G.access_token}')`)).error === "invalid_input");
+expect("the cancelled time is free again", (await times(DEIR, CLEANING, MON)).includes("15:30"));
+await db.exec(`update public.appointments set starts_at = now() - interval '3 days', ends_at = now() - interval '3 days' + interval '30 minutes' where id = '${gId}'`);
+expect("the link stops working a day after the appointment", (await linkOf(G.access_token)) === null);
 
 const rls = (await db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`)).rows;
 expect("RLS on every table" + (rls.length ? ` (missing: ${rls.map((r) => r.relname)})` : ""), rls.length === 0);
