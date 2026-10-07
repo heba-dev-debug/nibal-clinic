@@ -72,10 +72,10 @@
 
 | # | المهمة | الحالة |
 |---|---|---|
-| 1.1 | migration: `clinic_settings`، **`clinics`** (D-25)، `services` (مع الفئة والأيقونة)، `clinic_services`، `doctors`، `doctor_services` | ⬜ |
-| 1.2 | migration: `working_hours` **لكل عيادة**، `time_off` (إجازة عيادة أو طبيب) | ⬜ |
-| 1.3 | migration: `patients`، `appointments` (مع `clinic_id`، والحالات حسب D-10 وفيها "وقت مقترح")، `appointment_events` (السجل) | ⬜ |
-| 1.4 | منع الحجز المزدوج: `EXCLUDE` constraint (D-31) | ⬜ |
+| 1.1 | migration: `clinic_settings`، **`clinics`** (D-25)، `services` (مع الفئة والأيقونة)، `clinic_services`، `doctors`، `doctor_services` | 🔄 #14 |
+| 1.2 | migration: `working_hours` **لكل عيادة**، `time_off` (إجازة عيادة أو طبيب) | 🔄 #15 |
+| 1.3 | migration: `patients`، `appointments` (مع `clinic_id`، والحالات حسب D-10 وفيها "وقت مقترح")، `appointment_events` (السجل) | 🔄 #16 |
+| 1.4 | منع الحجز المزدوج: `EXCLUDE` constraint (D-31) | 🔄 #17 |
 | 1.5 | دالة `get_available_slots()`: الأوقات الفاضية لعيادة وخدمة ويوم (وطبيب اختياري) | ⬜ |
 | 1.6 | دالة `book_appointment()`: بتتحقق من كل إشي وبترجع رقم الموعد (D-30، D-32) | ⬜ |
 | 1.7 | دوال الحالة: `set_appointment_status()` (قبول، رفض، إلغاء…)، و`propose_new_time()` و`respond_to_proposal()` (D-10) | ⬜ |
@@ -84,7 +84,7 @@
 | 1.10 | `seed.sql`: الإعدادات، **العيادتين بدوامهم الحقيقي**، وخدمات وطبيبة **تجريبي**، و `dev_sample_data.sql` بمواعيد ومرضى ودفعات تجريبية | ⬜ |
 | 1.11 | توليد الأنواع `lib/database.types.ts` | ⬜ |
 | 1.12 | **العقد:** `lib/queries/` و `lib/actions/` مع الأنواع (حتى لو بعضها `not_implemented`) + صفحة فحص `/dev/booking`. **بيراجعها B** | 🔄 #25 (موقع المريض ✅، بيانات تجريبية) |
-| 1.13 | اختبارات `npm run test:db`: الصلاحيات، الأوقات الفاضية، الحجز المزدوج، الحد لكل رقم، الأيام المسكّرة لكل عيادة | ⬜ |
+| 1.13 | اختبارات `npm run test:db`: الصلاحيات، الأوقات الفاضية، الحجز المزدوج، الحد لكل رقم، الأيام المسكّرة لكل عيادة | 🔄 (بلّش: `npm run test:db` بـ PGlite) |
 | 1.14 | **جديد:** ملف المريض (D-13): `visits` (المعاينة: التشخيص، الملاحظات، الخطة العلاجية)، `procedures` (الإجراء، السن، التكلفة)، وسجل الوصول للملف | ⬜ |
 | 1.15 | **جديد:** المالية (D-12): `payments`، `expenses` لكل عيادة، وملخص (الإيرادات، المصاريف، المستحق) | ⬜ |
 
