@@ -138,6 +138,7 @@ app/dev/                  صفحات فحص للتطوير
 | 5.20 | `site_content` و `getSiteContent` و `saveSiteContent` (والموقع بيقرأ منهم) | `settings` | ⬜ |
 | 5.21 | `getDebtors` و `getCashbox` | `finance` | ⬜ |
 | 5.22 | `searchAdmin(q)` | `patients` | ⬜ |
+| 5.23 | `gallery_items` + bucket `gallery` (قراءة للكل، كتابة للموظفين) + `getGallery` و `saveGalleryItem` (الموافقة إجبارية بالقاعدة)، و `revalidatePath("/cases")` | `settings` | ⬜ |
 | 6.1-6.2 | رفع الصور: ضغط WebP بالمتصفح، bucket للصور (قراءة للكل، كتابة للموظفين) | `settings` | ⬜ |
 
 ### الأسبوع 9-10: الإطلاق
