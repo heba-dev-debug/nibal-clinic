@@ -13,7 +13,7 @@ export default async function NotFound() {
       <main className="flex flex-1 flex-col">
         <NotFoundContent />
       </main>
-      <Footer name={settings.name} />
+      <Footer name={settings.name} whatsapp={settings.whatsapp} phone={settings.phones[0]} />
     </>
   );
 }

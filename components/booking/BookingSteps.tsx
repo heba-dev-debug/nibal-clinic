@@ -1,13 +1,13 @@
 "use client";
 
-import { useEffect, useMemo, useState, type FormEvent } from "react";
+import { useMemo, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
 import { ArrowRight, CalendarDays, Check, Clock, MapPin } from "lucide-react";
 import { Button } from "../Button";
 import ServiceIcon from "../ServiceIcon";
-import PhoneField, { splitPhone, toE164 } from "./PhoneField";
+import PhoneField, { toE164 } from "./PhoneField";
 import { formatDate, formatDays, formatTime, hebronHour } from "../format";
-import { BOOKING_CONTACT_KEY, LAST_REQUEST_KEY } from "../site-links";
+import { LAST_REQUEST_KEY } from "../site-links";
 // MOCK until #25 / #80: then getOpenDays / getAvailableSlots through A's server route, and bookAppointment from "@/lib/actions"
 import { bookAppointment, getAvailableSlots, getOpenDays } from "@/lib/mocks/booking";
 import type { Clinic, DoctorCard, ServiceCard, VisitingDay } from "@/lib/mocks/types";
@@ -53,17 +53,6 @@ export default function BookingSteps({ clinics, services, doctors, visiting, ini
   const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
-
-  // Name and phone handed over by the home page form (D-22). Read once, after mount.
-  useEffect(() => {
-    try {
-      const saved = JSON.parse(sessionStorage.getItem(BOOKING_CONTACT_KEY) ?? "null");
-      if (saved?.name) setName(saved.name); // eslint-disable-line react-hooks/set-state-in-effect
-      if (saved?.phone) setPhone(splitPhone(String(saved.phone).trim()));
-    } catch {
-      // nothing saved
-    }
-  }, []);
 
   const clinic = clinics.find((c) => c.id === clinicId);
   const service = services.find((s) => s.id === serviceId);
@@ -118,7 +107,6 @@ export default function BookingSteps({ clinics, services, doctors, visiting, ini
           LAST_REQUEST_KEY,
           JSON.stringify({ ...result.data, serviceName: service.name.ar, clinicArea: clinic.area }),
         );
-        sessionStorage.removeItem(BOOKING_CONTACT_KEY);
       } catch {
         // the done page falls back to the number only
       }
