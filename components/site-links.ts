@@ -6,6 +6,9 @@ export const NAV_LINKS = [
   { href: "/#contact", label: "التواصل" },
 ] as const;
 
+// Public address of the site, for the sitemap, canonical links and Google data. A sets NEXT_PUBLIC_SITE_URL at launch (7.3).
+export const SITE_URL = (process.env.NEXT_PUBLIC_SITE_URL ?? "http://localhost:3000").replace(/\/$/, "");
+
 export const BOOK_HREF = "/book";
 
 // sessionStorage key: the contact form on the home page hands the name and phone to /book (D-22).

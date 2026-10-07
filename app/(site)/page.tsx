@@ -6,6 +6,7 @@ import JourneySteps from "@/components/home/JourneySteps";
 import CareBand from "@/components/home/CareBand";
 import FaqSection from "@/components/home/FaqSection";
 import ContactSection from "@/components/home/ContactSection";
+import ClinicsJsonLd from "@/components/home/ClinicsJsonLd";
 // MOCK until #25 and #80: then all from "@/lib/queries"
 import { getSettings } from "@/lib/mocks/settings";
 import { getServices } from "@/lib/mocks/services";
@@ -17,6 +18,7 @@ export default async function HomePage() {
 
   return (
     <>
+      <ClinicsJsonLd settings={settings} clinics={clinics} />
       <Hero name={settings.name} title={settings.heroTitle} subtitle={settings.heroSubtitle} />
       <ServicesSection services={services} />
       <ClinicsSection clinics={clinics} />
