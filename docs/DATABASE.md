@@ -60,6 +60,8 @@ export type Clinic = {
   phone: string | null;      // مع المقدّمة (D-15)
   days: number[];            // 0 = الأحد … 6 = السبت. دير أبو ضعيف [6, 1, 3]، المغيّر [0, 2, 4]
   hoursText: string;         // "9:00 ص – 4:00 م"
+  opensAt: string;           // "09:00" (لبيانات Google، 2.9)
+  closesAt: string;          // "16:00"
 };
 
 export type ServiceCard = {
