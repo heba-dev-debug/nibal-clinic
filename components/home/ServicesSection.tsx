@@ -1,6 +1,6 @@
 import SectionHeading from "../SectionHeading";
 import ServiceCard from "../ServiceCard";
-import type { ServiceCard as ServiceCardData } from "@/lib/mocks/types"; // MOCK until #25
+import type { ServiceCard as ServiceCardData } from "@/lib/queries/types";
 
 export default function ServicesSection({ services }: { services: ServiceCardData[] }) {
   if (services.length === 0) return null;

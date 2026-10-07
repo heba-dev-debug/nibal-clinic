@@ -7,7 +7,7 @@ import { Button } from "../Button";
 import WhatsAppIcon from "../WhatsAppIcon";
 import PhoneField, { toE164 } from "../booking/PhoneField";
 import { whatsappUrl } from "../site-links";
-import { requestPasswordReset, signIn, signUp } from "@/lib/mocks/account"; // MOCK until #43 (4.1): then "@/lib/actions"
+import { requestPasswordReset, signIn, signUp } from "@/lib/actions/account";
 
 type Mode = "login" | "register" | "reset";
 

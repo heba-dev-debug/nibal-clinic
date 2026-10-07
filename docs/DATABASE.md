@@ -8,6 +8,11 @@
 
 ## العقد مع الواجهة: `lib/queries` (قراءة)
 
+> ✅ **العقد موجود بالكود (1.12، موقع المريض):** `lib/queries/types.ts`، `lib/queries/index.ts`، `lib/actions/types.ts`، `lib/actions/booking.ts`، `lib/actions/account.ts`. كل دالة **لسا بترجع بيانات تجريبية** من `lib/queries/mock-source.ts`، ومكتوب جنبها `TODO(رقم المهمة)`.
+> **لما تجهز الجداول:** بيتبدّل **جوّا** الدالة بس (استعلام Supabase)، وبينشال سطرها من `mock-source.ts`. ولا صفحة بتتغيّر. ولما يفضى `mock-source.ts`، بينمسح هو و `lib/mocks`.
+> **من المتصفح:** الأيام والأوقات الفاضية عبر Server Actions: `fetchOpenDays` و `fetchAvailableSlots` (`lib/actions/booking.ts`)، وهن بيستدعوا نفس الدوال بالسيرفر (D-30).
+> **لوحة التحكم** لسا على `lib/mocks/admin*` (عقدها بأسبوع 4).
+
 ### موقع المريض
 | الدالة | بترجع | للصفحة |
 |---|---|---|

@@ -5,7 +5,7 @@ import { CircleCheck } from "lucide-react";
 import { Button, ButtonLink } from "../Button";
 import { formatDate, formatTime } from "../format";
 import { BOOK_HREF } from "../site-links";
-import { respondToProposal } from "@/lib/mocks/account"; // MOCK until #80: then "@/lib/actions"
+import { respondToProposal } from "@/lib/actions/account";
 
 type ProposalResponseProps = {
   token: string;

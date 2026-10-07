@@ -381,7 +381,8 @@ export async function getServices(): Promise<ServiceCard[]> {
 
 **A هالأسبوع:** `get_available_slots` و `book_appointment` حقيقيين. **العقد وصل (1.12):** الـ mocks بتتبدّل بـ `@/lib/queries`.
 
-#### — · تبديل الـ mocks بالحقيقي 🟢 (أول إشي بالأسبوع)
+#### — · تبديل الـ mocks بالحقيقي ✅ (موقع المريض)
+> صفحات المريض كلها صارت تستورد من `@/lib/queries` و `@/lib/actions`، وما في ولا استيراد من `lib/mocks` برّا لوحة التحكم. الفحص: `grep -rln "@/lib/mocks" app/\(site\) components | grep -v admin` (فاضي).
 - **الخطوات:** قراءة PR الـ `contract-change` من A ← كل `@/lib/mocks/…` بيصير `@/lib/queries` ← مسح `lib/mocks/types.ts` والـ mocks اللي صار إلها حقيقي ← تجربة ← تسكير الـ Issues.
 - **إذا الشكل الحقيقي مختلف عن الـ mock:** العقد ما بيتعدّل من B. Issue لـ A.
 

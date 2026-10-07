@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import BeforeAfterSlider from "./BeforeAfterSlider";
-import type { GalleryItem } from "@/lib/mocks/types"; // MOCK until #32: then "@/lib/queries/types"
+import type { GalleryItem } from "@/lib/queries/types";
 
 // Task 2.6: the cases page body: type chips on top, then one card per case.
 export default function CasesGallery({ items }: { items: GalleryItem[] }) {

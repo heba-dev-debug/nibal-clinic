@@ -2,8 +2,7 @@ import Header from "@/components/Header";
 import Footer from "@/components/Footer";
 import WhatsAppButton from "@/components/WhatsAppButton";
 import BookButton from "@/components/BookButton";
-import { getSettings } from "@/lib/mocks/settings"; // MOCK until #25: then "@/lib/queries"
-import { getAnnouncement } from "@/lib/mocks/admin-tools"; // MOCK until #95
+import { getAnnouncement, getSettings } from "@/lib/queries";
 
 export default async function SiteLayout({ children }: LayoutProps<"/">) {
   const [settings, announcement] = await Promise.all([getSettings(), getAnnouncement()]);
