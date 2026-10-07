@@ -36,4 +36,6 @@ export type ServiceCard = {
   clinicIds: string[];
 };
 
+export type ServiceDetail = ServiceCard & { description: string };
+
 export type Faq = { id: string; question: string; answer: string };

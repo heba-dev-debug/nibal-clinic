@@ -1,6 +1,6 @@
 // MOCK until #25 and #80 — replace with getServices() from @/lib/queries
 // The first three come from the home design; the rest are sample data until the clinic sends its list (−1.2).
-import type { ServiceCard } from "./types";
+import type { ServiceCard, ServiceDetail } from "./types";
 
 export const mockServices: ServiceCard[] = [
   {
@@ -82,4 +82,25 @@ export const mockServices: ServiceCard[] = [
 
 export async function getServices(opts: { clinicId?: string } = {}): Promise<ServiceCard[]> {
   return opts.clinicId ? mockServices.filter((s) => s.clinicIds.includes(opts.clinicId!)) : mockServices;
+}
+
+// Longer text for /services/[slug] (sample until the clinic writes its own).
+const descriptions: Record<string, string> = {
+  whitening:
+    "نبدأ بفحص الأسنان واللثة للتأكد من أن التبييض مناسب لك، ثم نشرح الخيارات المتاحة والنتيجة المتوقعة بوضوح. الهدف ابتسامة أفتح بمظهر طبيعي، مع إرشادات للحفاظ على النتيجة بعد الجلسة.",
+  cleaning:
+    "تنظيف لطيف يزيل الجير والتصبغات السطحية، مع فحص دوري يساعد على اكتشاف أي مشكلة مبكرًا. ننصح به كل ستة أشهر تقريبًا، ونعطيك نصائح بسيطة للعناية اليومية في البيت.",
+  "fillings-gums":
+    "نفحص التسوّس ومشكلات اللثة بدقة، ثم نضع خطة علاجية تناسب حالتك. الحشوات بلون الأسنان الطبيعي، والعناية باللثة تبدأ بتنظيف عميق ومتابعة منتظمة.",
+  "root-canal":
+    "عندما يصل التسوّس إلى العصب، يساعد علاج العصب على إزالة الألم والحفاظ على السنّ الطبيعي. نشرح كل خطوة قبل البدء، وقد يحتاج العلاج إلى أكثر من جلسة حسب الحالة.",
+  "crowns-bridges":
+    "التلبيس يحمي السنّ الضعيف ويعيد شكله، والجسور تعوّض الأسنان المفقودة. نختار الشكل واللون ليتناسقا مع ابتسامتك، ونتابع معك حتى تشعر بالراحة.",
+  checkup:
+    "زيارة أولى نتعرّف فيها على احتياجاتك، نفحص الأسنان واللثة، ونناقش الخيارات المناسبة وخطوات العلاج وتكلفتها التقريبية قبل أي إجراء.",
+};
+
+export async function getService(slug: string): Promise<ServiceDetail | null> {
+  const service = mockServices.find((s) => s.slug === slug);
+  return service ? { ...service, description: descriptions[slug] ?? service.shortDescription } : null;
 }
