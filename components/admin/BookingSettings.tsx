@@ -1,0 +1,57 @@
+"use client";
+
+import { useState } from "react";
+import { Button } from "../Button";
+
+const field = "h-11 w-28 rounded-field border border-border bg-background px-3 text-sm focus:border-primary focus:outline-none";
+
+type Values = { minNoticeHours: number; maxDaysAhead: number; proposalHoldHours: number; cancelBeforeHours: number };
+
+// Task 5.10: the booking rules, each with a plain explanation. Saving is A's (MOCK: shows "saved").
+export default function BookingSettings({ initial }: { initial: Values }) {
+  const [v, setV] = useState(initial);
+  const [saved, setSaved] = useState(false);
+  const rows: [keyof Values, string, string][] = [
+    ["minNoticeHours", "أقل مدة قبل الموعد (ساعات)", "ما في حجز لموعد بعد أقل من هالمدة من هلق."],
+    ["maxDaysAhead", "أبعد يوم للحجز (أيام)", "المريض بيقدر يطلب موعد لحد هالعدد من الأيام لقدّام."],
+    ["proposalHoldHours", "مهلة الرد على الوقت المقترح (ساعات)", "الوقت المقترح بيضل محجوز للمريض هالمدة، وبعدها بيتحرّر."],
+    ["cancelBeforeHours", "إلغاء المريض قبل (ساعات)", "المريض بيقدر يلغي موعده بنفسه لحد قبل هالمدة."],
+  ];
+
+  return (
+    <form
+      onSubmit={(e) => {
+        e.preventDefault();
+        setSaved(true);
+      }}
+      className="rounded-card border border-border/70 bg-card"
+    >
+      <ul className="divide-y divide-border">
+        {rows.map(([key, label, hint]) => (
+          <li key={key} className="flex flex-wrap items-center justify-between gap-3 px-5 py-4">
+            <label htmlFor={key} className="text-sm">
+              {label}
+              <span className="block text-xs text-muted-foreground">{hint}</span>
+            </label>
+            <input
+              id={key}
+              type="number"
+              min={0}
+              value={v[key]}
+              onChange={(e) => {
+                setV({ ...v, [key]: Number(e.target.value) });
+                setSaved(false);
+              }}
+              dir="ltr"
+              className={field}
+            />
+          </li>
+        ))}
+      </ul>
+      <div className="flex items-center gap-3 border-t border-border px-5 py-4">
+        <Button type="submit" arrow>حفظ</Button>
+        {saved && <span role="status" className="text-sm text-primary">تمّ الحفظ.</span>}
+      </div>
+    </form>
+  );
+}
