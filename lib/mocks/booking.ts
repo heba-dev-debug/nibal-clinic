@@ -20,7 +20,7 @@ function hebronOffsetMinutes(at: Date): number {
 }
 
 /** "2026-10-10" + 9:30 in Hebron → ISO in UTC. */
-function hebronToIso(date: string, hour: number, minute: number): string {
+export function hebronToIso(date: string, hour: number, minute: number): string {
   const [y, m, d] = date.split("-").map(Number);
   const guess = Date.UTC(y, m - 1, d, hour, minute);
   return new Date(guess - hebronOffsetMinutes(new Date(guess)) * 60000).toISOString();
@@ -31,7 +31,7 @@ export function hebronToday(): string {
   return new Intl.DateTimeFormat("en-CA", { timeZone: TZ }).format(new Date());
 }
 
-function addDays(date: string, n: number): string {
+export function addDays(date: string, n: number): string {
   const [y, m, d] = date.split("-").map(Number);
   return new Date(Date.UTC(y, m - 1, d + n)).toISOString().slice(0, 10);
 }

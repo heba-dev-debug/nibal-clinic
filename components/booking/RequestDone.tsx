@@ -1,6 +1,7 @@
 "use client";
 
 import { useSyncExternalStore } from "react";
+import Link from "next/link";
 import { CalendarDays, CircleCheck, MapPin } from "lucide-react";
 import { ButtonLink } from "../Button";
 import WhatsAppIcon from "../WhatsAppIcon";
@@ -74,6 +75,14 @@ export default function RequestDone({ number, whatsapp }: { number: string | nul
           )}
         </dl>
       )}
+
+      {/* Task 4.4: optional account, so the patient can follow the request and answer a proposed time */}
+      <p className="mx-auto mt-8 max-w-md rounded-field bg-secondary px-5 py-4 text-sm">
+        تابع طلباتك وردّ على الأوقات المقترحة بسهولة:{" "}
+        <Link href="/account/register" className="font-medium text-primary hover:underline">
+          أنشئ حسابًا بنفس رقمك
+        </Link>
+      </p>
 
       <div className="mt-10 flex flex-wrap justify-center gap-3">
         <ButtonLink href="/" variant="outline">
