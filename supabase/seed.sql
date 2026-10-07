@@ -23,7 +23,7 @@ insert into public.services (slug, name, category, icon, short_description, dura
   ('orthodontics', '{"ar": "تقويم الأسنان"}', 'التقويم', 'smile-plus', 'تقويم لتنظيم الأسنان وتحسين الإطباق، مع أخصائية التقويم في أيام زيارتها للعيادة.', 30, 7),
   ('skin-boosters', '{"ar": "إبر النضارة"}', 'تجميل الوجه', 'syringe', 'جلسات لنضارة البشرة وترطيبها، بعد تقييم بسيط لاحتياجاتك.', 30, 8);
 
--- Every service at both clinics, except root canal (Deir Abu Daif) and skin boosters (Deir Abu Daif) as samples.
+-- Every service at both clinics, except root canal and skin boosters at Al-Mughayyir, as samples.
 insert into public.clinic_services (clinic_id, service_id)
 select c.id, s.id from public.clinics c cross join public.services s
 where not (s.slug in ('root-canal', 'skin-boosters') and c.slug = 'al-mughayyir');

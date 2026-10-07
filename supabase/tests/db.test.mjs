@@ -441,5 +441,30 @@ expect("a deleted appointment is logged with its number", (await one(`select cou
 const rls = (await db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`)).rows;
 expect("RLS on every table" + (rls.length ? ` (missing: ${rls.map((r) => r.relname)})` : ""), rls.length === 0);
 
+// ---------- 1.10: the local sample data loads cleanly into a fresh database ----------
+const dev = new PGlite({ extensions: { btree_gist } });
+await dev.exec(`create role anon; create role authenticated; create role service_role;
+  create schema auth; create table auth.users (id uuid primary key);
+  create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
+  grant usage on schema public, auth to anon, authenticated, service_role; set timezone = 'UTC';`);
+for (const f of readdirSync(dir).sort()) await dev.exec(readFileSync(join(dir, f), "utf8"));
+await dev.exec(readFileSync(join(root, "supabase", "seed.sql"), "utf8"));
+let devOk = true;
+try { await dev.exec(readFileSync(join(root, "supabase", "dev_sample_data.sql"), "utf8")); } catch (e) { devOk = false; console.log("      ", e.message); }
+expect("dev_sample_data.sql loads after the migrations and seed", devOk);
+if (devOk) {
+  const n = async (sql) => (await dev.query(sql)).rows[0].n;
+  expect("sample: 6 patients, 9 appointments in 6 different statuses",
+    (await n(`select count(*)::int n from public.patients`)) === 6 && (await n(`select count(*)::int n from public.appointments`)) === 9
+    && (await n(`select count(distinct status)::int n from public.appointments`)) === 6);
+  expect("sample: every appointment is on its clinic's working day", (await n(`select count(*)::int n from public.appointments a
+    join public.clinics c on c.id = a.clinic_id where extract(dow from a.starts_at at time zone 'Asia/Hebron')
+    <> all (case c.slug when 'deir-abu-daif' then array[6, 1, 3] else array[0, 2, 4] end)`)) === 0);
+  expect("sample: one patient still owes 50", (await n(`select count(*)::int n from public.patients p where (
+    select coalesce(sum(cost), 0) from public.procedures where patient_id = p.id and status = 'done') - (
+    select coalesce(sum(amount), 0) from public.payments where patient_id = p.id) = 50`)) === 1);
+  expect("sample: only made-up +97059900xxxx numbers", (await n(`select count(*)::int n from public.patients where phone !~ '^\\+97059900'`)) === 0);
+}
+
 console.log(`\n${pass} passed, ${fail} failed`);
 process.exit(fail ? 1 : 0);
