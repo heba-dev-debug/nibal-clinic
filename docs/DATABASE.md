@@ -17,6 +17,9 @@
 | `getService(slug)` | `ServiceDetail \| null` | `/services/[slug]` |
 | `getDoctors()` | `DoctorCard[]` | `/book` (الخطوة مخفية لطبيبة وحدة، D-20) |
 | `getFaqs()` | `Faq[]` | الرئيسية |
+| `getSiteContent()` | `SiteContent`: نصوص الرئيسية من `site_content` | الرئيسية |
+| `getAnnouncement()` | `Announcement \| null`: الإعلان الظاهر هلق | كل الموقع |
+| `getVisitingDays({ serviceId })` | `VisitingDay[]`: أيام زيارة الطبيب اللي بيعمل الخدمة | صفحة الخدمة، `/book` |
 | `getOpenDays({ clinicId, serviceId, from, to, doctorId? })` | `string[]`: التواريخ اللي فيها وقت فاضي | تقويم `/book` |
 | `getAvailableSlots({ clinicId, serviceId, date, doctorId? })` | `Slot[]` | `/book` |
 | `getProposal(token)` | `Proposal \| null` | `/book/proposal/[token]` |
@@ -34,6 +37,13 @@
 | `getFinance({ clinicId?, month })` | `FinanceSummary` | `finance` |
 | `getExpenses({ clinicId?, month })` | `Expense[]` | `finance` |
 | `getStaffMembers()` | `StaffMember[]` | `owner` |
+| `getToday({ clinicId? })` | `AdminAppointment[]` اليوم بالترتيب ("يومي") | `appointments` |
+| `getTomorrowReminders({ clinicId? })` | `AdminAppointment[]` بكرة مع `remindedAt` | `appointments` |
+| `getAffectedAppointments({ clinicId?, startsAt, endsAt })` | المواعيد اللي بيلمسها إغلاق أو إلغاء زيارة | `appointments` |
+| `getDebtors({ clinicId? })` | `PatientSummary[]` اللي `balance > 0` | `finance` |
+| `getCashbox({ clinicId?, date })` | `{ byMethod, byClinic, expenses, total }` | `finance` |
+| `getDoctorsAdmin()` + `getDoctorSessions({ from, to })` | الأطباء وأيام الزائرين | `settings` |
+| `searchAdmin(q)` | مرضى ومواعيد بالاسم أو الرقم أو رقم الموعد | `patients` |
 
 ### أشكال البيانات: `lib/queries/types.ts` (مقترح)
 
@@ -82,6 +92,10 @@ export type ServiceDetail = ServiceCard & { description: string };
 export type DoctorCard = { id: string; slug: string; name: string; title: string; photoUrl: string | null };
 
 export type Faq = { id: string; question: string; answer: string };
+
+export type SiteContent = { heroTitle: string; heroSubtitle: string; heroText: string; aboutTitle: string; aboutText: string };
+export type Announcement = { id: string; text: string; endsAt: string | null };
+export type VisitingDay = { date: string; clinicId: string; clinicName: string; doctorName: string; starts: string; ends: string };
 
 export type Viewer =
   | { kind: "guest" }
@@ -271,7 +285,8 @@ export type BookAppointmentResult = { number: number; startsAt: string; clinicNa
 | `lib/actions/admin/appointments.ts` | `acceptRequest`، `rejectRequest(reason?)`، `proposeNewTime(startsAt)`، `setStatus`، `createManualAppointment`، `reschedule`، `deleteAppointment` |
 | `lib/actions/admin/patients.ts` | `updatePatient`، `saveVisit` (المعاينة)، `saveProcedure` (`medical`) |
 | `lib/actions/admin/finance.ts` | `addPayment`، `addExpense`، `updateExpense`، `deleteExpense` (`finance`) |
-| `lib/actions/admin/settings.ts` | الخدمات والأسعار، العيادات، الدوام والإجازات، الإعدادات (`settings`)، والموظفين (`owner`) |
+| `lib/actions/admin/settings.ts` | الخدمات والأسعار، العيادات، الدوام والإجازات، **أطباء زائرين وجلساتهم**، الإعدادات (`settings`)، والموظفين (`owner`) |
+| `lib/actions/admin/tools.ts` | `createManualAppointment` (مع إنشاء مريض)، `closeTime({ clinicId?, startsAt, endsAt, reason, announce })`، `markReminded`، `completeWithPayment(id, amount, method)`، `saveSiteContent`، `saveAnnouncement` |
 
 **كل** دالة بـ `lib/actions/admin/*` أول سطر فيها: `const staff = await requirePermission("…")`. وكل إجراء بيغيّر موعد بيرجع كمان `patientMessage` عشان اللوحة تفتح زر واتساب جاهز (D-26).
 
@@ -286,15 +301,18 @@ export type BookAppointmentResult = { number: number; startsAt: string; clinicNa
 | **`clinics`** | `slug`، `name`، `area`، `address`، `map_url`، `phone`، `sort`، `is_active` |
 | `services` | `slug`، `name` (jsonb)، **`category`**، **`icon`**، `short_description`، `description`، `duration_min`، `price_from`، `show_price`، `sort`، `is_visible` |
 | **`clinic_services`** | `clinic_id`، `service_id` (أي خدمة بأي عيادة) |
-| `doctors` | `slug`، `name`، `title`، `bio`، `photo_url`، `sort`، `is_visible` |
+| `doctors` | `slug`، `name`، `title`، `bio`، `photo_url`، `sort`، `is_visible`، **`is_visiting`** (طبيب زائر بأيام محددة، D-28) |
 | `doctor_services` | `doctor_id`، `service_id` |
 | `faqs` | `question`، `answer`، `sort`، `is_visible` |
+| **`site_content`** | `key` (مثلًا `hero_title`، `about_text`)، `value`. كل نصوص الرئيسية من هون (D-29) |
+| **`announcements`** | `text`، `starts_at`، `ends_at`، `is_visible`، `clinic_id` (اختياري). شريط بأعلى الموقع ("العيادة مغلقة يوم الخميس") |
 
 ### الدوام
 | الجدول | أهم الحقول |
 |---|---|
 | `working_hours` | **`clinic_id`**، `doctor_id`، `weekday` (0-6)، `starts`، `ends` (وقت محلي). أكثر من فترة باليوم مسموح |
-| `time_off` | **`clinic_id`** (فاضي = العيادتين)، `doctor_id` (فاضي = الكل)، `starts_at`، `ends_at`، `reason` |
+| `time_off` | **`clinic_id`** (فاضي = العيادتين)، `doctor_id` (فاضي = الكل)، `starts_at`، `ends_at` (**يوم كامل أو ساعات**، D-29)، `reason` |
+| **`doctor_sessions`** | أيام الطبيب الزائر بالتاريخ (D-28): `doctor_id`، `clinic_id`، `date`، `starts`، `ends`، `note`. **الأوقات الفاضية لخدمات الطبيب الزائر بتنحسب من هون بدل `working_hours`** |
 
 **البيانات الحقيقية (R-1):** دير أبو ضعيف: السبت، الاثنين، الأربعاء. المغيّر: الأحد، الثلاثاء، الخميس. 9:00-16:00. **قاعدة:** الطبيب ما بيكون إله دوام بعيادتين بنفس الوقت (فحص بالـ migration أو trigger).
 
@@ -302,7 +320,7 @@ export type BookAppointmentResult = { number: number; startsAt: string; clinicNa
 | الجدول | أهم الحقول |
 |---|---|
 | `patients` | `full_name`، `phone` (unique، مع المقدّمة)، `email`، `birth_date`، `general_notes` (مش طبية)، `user_id` (إذا عنده حساب) |
-| `appointments` | `number`، `patient_id`، **`clinic_id`**، `service_id`، `doctor_id`، `starts_at`، `ends_at`، `status`، `source` (`web`/`phone`/`walk_in`)، `patient_note`، `admin_note`، `reject_reason`، **`previous_starts_at`**، **`proposal_token_hash`**، **`proposal_expires_at`**، **`patient_notified_at`** (آخر مرة انبعتت رسالة واتساب للمريض بعد تغيير، D-26) |
+| `appointments` | `number`، `patient_id`، **`clinic_id`**، `service_id`، `doctor_id`، `starts_at`، `ends_at`، `status`، `source` (`web`/`phone`/`walk_in`)، `patient_note`، `admin_note`، `reject_reason`، **`previous_starts_at`**، **`proposal_token_hash`**، **`proposal_expires_at`**، **`patient_notified_at`** (آخر مرة انبعتت رسالة واتساب للمريض بعد تغيير، D-26)، **`reminded_at`** (تذكير بكرة، 5.19) |
 | `appointment_events` | السجل: مين غيّر شو ومتى (الحالة، الوقت) |
 
 **حالات الموعد (D-10):**
