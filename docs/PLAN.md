@@ -77,7 +77,7 @@
 | 1.3 | migration: `patients`، `appointments` (مع `clinic_id`، والحالات حسب D-10 وفيها "وقت مقترح")، `appointment_events` (السجل) | ✅ |
 | 1.4 | منع الحجز المزدوج: `EXCLUDE` constraint (D-31) | ✅ |
 | 1.5 | دالة `get_available_slots()`: الأوقات الفاضية لعيادة وخدمة ويوم (وطبيب اختياري) | ✅ |
-| 1.6 | دالة `book_appointment()`: بتتحقق من كل إشي وبترجع رقم الموعد (D-30، D-32) | ⬜ |
+| 1.6 | دالة `book_appointment()`: بتتحقق من كل إشي وبترجع رقم الموعد (D-30، D-32) | ✅ |
 | 1.7 | دوال الحالة: `set_appointment_status()` (قبول، رفض، إلغاء…)، و`propose_new_time()` و`respond_to_proposal()` (D-10) | ⬜ |
 | 1.8 | `faqs`، `staff` مع الأدوار والصلاحيات (D-27)، و `gallery_items` (حالاتنا مع الموافقة، D-19) | ✅ |
 | 1.9 | RLS: الزائر بيقرأ الظاهر بس، المريض مواعيده بس، الموظفين حسب الصلاحية (وخصوصًا `medical` و `finance`) | ✅ |
