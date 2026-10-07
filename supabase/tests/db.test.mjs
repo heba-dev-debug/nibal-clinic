@@ -10,7 +10,7 @@ const db = new PGlite({ extensions: { btree_gist } });
 
 // What Supabase provides that plain Postgres doesn't: the API roles and auth.users.
 await db.exec(`
-  create role anon; create role authenticated;
+  create role anon; create role authenticated; create role service_role;
   create schema auth; create table auth.users (id uuid primary key);
   set timezone = 'UTC';
 `);
@@ -103,6 +103,17 @@ await rejects("a case without consent (false)", gallery("false"));
 await rejects("a case without consent (empty)", gallery("null"));
 expect("cases have no patient link (D-19)", (await one(`select count(*)::int n from information_schema.columns
   where table_schema = 'public' and table_name = 'gallery_items' and column_name like '%patient%'`)).n === 0);
+
+// ---------- API grants: the site can read its content, never patient data ----------
+const can = async (role, table, priv = "select") =>
+  (await one(`select has_table_privilege('${role}', 'public.${table}', '${priv}') as ok`)).ok;
+expect("visitors can read clinics, services and cases",
+  (await can("anon", "clinics")) && (await can("anon", "services")) && (await can("anon", "gallery_items")));
+expect("visitors can't read patients, appointments or staff",
+  !(await can("anon", "patients")) && !(await can("anon", "appointments")) && !(await can("anon", "staff")));
+expect("visitors can't change site content", !(await can("anon", "clinics", "insert")) && !(await can("anon", "services", "update")));
+expect("the server key works on every table", (await one(`select bool_and(has_table_privilege('service_role', c.oid, 'select,insert,update,delete')) ok
+  from pg_class c where c.relnamespace = 'public'::regnamespace and c.relkind = 'r'`)).ok);
 
 const rls = (await db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`)).rows;
 expect("RLS on every table" + (rls.length ? ` (missing: ${rls.map((r) => r.relname)})` : ""), rls.length === 0);
