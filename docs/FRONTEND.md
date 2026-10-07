@@ -305,6 +305,7 @@ export async function getServices(): Promise<ServiceCard[]> {
 - **الفرع:** `docs/new-design` · **commit:** `docs: adopt the new home design and the clinic requirements`
 
 #### ─1.4 · تصاميم HTML للصفحات الناقصة 🟢
+> ✅ **انعملت بطريقة ثانية:** الصفحات انبنت مباشرة بـ React بنفس نظام الرئيسية، فما احتجنا ملفات HTML. لوحة التحكم بتنشاف على `/dev/admin-preview`.
 - **الهدف:** التصميم فيه الرئيسية بس. صفحة HTML لكل صفحة ثانية **بنفس النظام** (الألوان، الخطوط، الكروت، الأزرار)، عشان الشكل يكون واضح قبل React.
 - **اقرأ:** `design/README.md`، `docs/REQUIREMENTS.md` (R-1، R-2، R-6).
 - **الملفات:** `design/service.html`، `book.html`، `book-done.html`، `account.html`، ومع A `admin.html`.
