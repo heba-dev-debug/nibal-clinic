@@ -39,7 +39,7 @@
 | الصور | Supabase Storage |
 | الاستضافة | Cloudflare Workers (مجاني) عبر OpenNext، والنشر من GitHub Actions |
 | النسخ الاحتياطي | GitHub Actions، نسخة يومية مشفّرة |
-| الإشعارات | واتساب للدكتورة وللمريض (D-26)، و Web Push كبديل |
+| الإشعارات | Web Push على موبايل الدكتورة، وزر واتساب برسالة جاهزة للمريض (D-26) |
 
 ## ابدأ من هون 👋
 
@@ -53,7 +53,7 @@
 
 ## التشغيل على جهازك
 
-المتطلبات: Node.js 20 أو أحدث، و Git.
+المتطلبات: Node.js 20 أو أحدث، و Git. وعلى **Windows**: [Microsoft Visual C++ Redistributable (x64)](https://aka.ms/vs/17/release/vc_redist.x64.exe)، لأن أداة Cloudflare (`workerd`) بتحتاجه، وبدونه `npm run build` بيوقف بخطأ `write EOF`.
 
 ```bash
 git clone <repo-url>
@@ -69,7 +69,8 @@ npm run dev                  # بيفتح على http://localhost:3000
 
 ```
 app/(site)/     صفحات المريض: الرئيسية، الخدمة، الحجز، حسابي              ← B
-app/admin/      لوحة تحكم العيادة                                       ← A
+app/admin/      لوحة تحكم العيادة: الصفحات والصلاحيات                    ← A
+components/admin/ مكوّنات لوحة التحكم (الشكل)                          ← B
 components/     مكوّنات مشتركة                                          ← B
 lib/            الاتصال بـ Supabase، والعقد (queries + actions)         ← A
 lib/mocks/      بيانات وهمية لحد ما يجهز A                              ← B

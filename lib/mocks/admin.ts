@@ -1,5 +1,6 @@
 // MOCK until A's dashboard contract (week 4) — replace with lib/queries/admin/* and lib/actions/admin/*.
 // Fake patients only (no real data, D-13). Deterministic so server and browser render the same thing.
+import { SITE_URL } from "@/components/site-links";
 import { mockClinics } from "./clinics";
 import { mockServices } from "./services";
 import { addDays, hebronToIso, hebronToday } from "./booking";
@@ -206,7 +207,17 @@ const fmt = (iso: string, o: Intl.DateTimeFormatOptions) =>
   new Intl.DateTimeFormat("ar-PS-u-nu-latn", { timeZone: "Asia/Hebron", ...o }).format(new Date(iso));
 const when = (iso: string) => `${fmt(iso, { weekday: "long", day: "numeric", month: "long" })} الساعة ${fmt(iso, { hour: "numeric", minute: "2-digit" })}`;
 
+/** D-33: every message ends with the patient's private appointment link (sample tokens in the mock). */
+export function appointmentLink(token = "demo") {
+  return `
+تفاصيل موعدك: ${SITE_URL}/a/${token}`;
+}
+
 function message(a: AdminAppointment, kind: "accept" | "reject" | "propose" | "cancel", extra = ""): string {
+  return body(a, kind, extra) + (kind === "reject" ? "" : appointmentLink(kind === "propose" ? "demo-proposed" : kind === "cancel" ? "demo-cancelled" : "demo"));
+}
+
+function body(a: AdminAppointment, kind: "accept" | "reject" | "propose" | "cancel", extra: string): string {
   const first = a.patient.name.split(" ")[0];
   switch (kind) {
     case "accept":
@@ -214,9 +225,9 @@ function message(a: AdminAppointment, kind: "accept" | "reject" | "propose" | "c
     case "reject":
       return `مرحبًا ${first}، نعتذر، لم نتمكّن من تأكيد موعدك يوم ${when(a.startsAt)}.${extra ? ` ${extra}` : ""} يسعدنا اختيار وقت آخر من الموقع.`;
     case "propose":
-      return `مرحبًا ${first}، نقترح موعدًا بديلًا في ${a.clinicName} يوم ${when(a.startsAt)}. للموافقة أو طلب وقت آخر: ${extra}`;
+      return `مرحبًا ${first}، نقترح موعدًا بديلًا في ${a.clinicName} يوم ${when(a.startsAt)}. للموافقة أو طلب وقت آخر افتح الرابط.`;
     case "cancel":
-      return `مرحبًا ${first}، نعتذر، تمّ إلغاء موعدك يوم ${when(a.startsAt)}. للتواصل معنا ردّ على هذه الرسالة.`;
+      return `مرحبًا ${first}، نعتذر، تمّ إلغاء موعدك يوم ${when(a.startsAt)}${extra ? ` (${extra})` : ""}. يسعدنا اختيار وقت آخر، أو ردّ على هذه الرسالة.`;
   }
 }
 
@@ -230,9 +241,16 @@ async function act(id: string, change: Partial<AdminAppointment>, kind: Paramete
 
 export const acceptRequest = (id: string) => act(id, { status: "confirmed" }, "accept");
 export const rejectRequest = (id: string, reason?: string) => act(id, { status: "rejected" }, "reject", reason);
-export const cancelAppointment = (id: string) => act(id, { status: "cancelled" }, "cancel");
+/** D-34: cancel any upcoming appointment; the optional reason goes into the patient's message. */
+export const cancelAppointment = (id: string, reason?: string) => act(id, { status: "cancelled" }, "cancel", reason?.trim());
 export function proposeNewTime(id: string, startsAt: string) {
-  return act(id, { status: "proposed", startsAt }, "propose", "https://…/book/proposal/xxxx");
+  return act(id, { status: "proposed", startsAt }, "propose");
+}
+
+/** D-34: remove an appointment added by mistake. No message to the patient. */
+export async function deleteAppointment(id: string): Promise<ActionResult<{ id: string }>> {
+  await new Promise((r) => setTimeout(r, 300));
+  return ALL.some((a) => a.id === id) || id.startsWith("ap-new-") ? { ok: true, data: { id } } : { ok: false, error: { code: "invalid_input", message: "الموعد غير موجود." } };
 }
 
 export async function setStatus(id: string, status: "arrived" | "completed" | "no_show"): Promise<ActionResult<{ id: string; status: AppointmentStatus }>> {

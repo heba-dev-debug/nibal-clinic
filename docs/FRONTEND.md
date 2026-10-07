@@ -47,7 +47,7 @@ lib/mocks/          بيانات وهمية لحد ما يجهز A (بس هون 
 | `lib/queries/*` و `lib/actions/*` (جوّا الدوال) | "العقد": A بيكتبه | اقتراح بـ Issue، اتفاق، و A بينفّذ |
 | `lib/database.types.ts` | ملف مولّد تلقائيًا | **ما بينعدّل بالإيد أبدًا** |
 | `components/PhoneInput.tsx` | جزء من العقد (D-15) | Issue |
-| `app/admin/`، `app/dev/` | لوحة التحكم وصفحات الفحص (A) | — |
+| `app/admin/`، `app/dev/` | صفحات لوحة التحكم (الربط والصلاحيات) وصفحات الفحص (A). B بيكتب مكوّنات اللوحة بـ `components/admin/` | Issue |
 | `.env.local` وأي مفاتيح | سرية | A بيبعتها |
 
 ### ⛔ ممنوع بالكود
@@ -305,6 +305,7 @@ export async function getServices(): Promise<ServiceCard[]> {
 - **الفرع:** `docs/new-design` · **commit:** `docs: adopt the new home design and the clinic requirements`
 
 #### ─1.4 · تصاميم HTML للصفحات الناقصة 🟢
+> ✅ **انعملت بطريقة ثانية:** الصفحات انبنت مباشرة بـ React بنفس نظام الرئيسية، فما احتجنا ملفات HTML. لوحة التحكم بتنشاف على `/dev/admin-preview`.
 - **الهدف:** التصميم فيه الرئيسية بس. صفحة HTML لكل صفحة ثانية **بنفس النظام** (الألوان، الخطوط، الكروت، الأزرار)، عشان الشكل يكون واضح قبل React.
 - **اقرأ:** `design/README.md`، `docs/REQUIREMENTS.md` (R-1، R-2، R-6).
 - **الملفات:** `design/service.html`، `book.html`، `book-done.html`، `account.html`، ومع A `admin.html`.
@@ -418,8 +419,11 @@ export async function getServices(): Promise<ServiceCard[]> {
 - **البديل:** `lib/mocks/clinics.ts` بالعيادتين ودوامهم الحقيقي + Issue "طلب" لـ A (`getClinics()` والنوع `Clinic`).
 - **الفرع:** `feat/clinics-section`
 
-#### 2.6 · ~~قبل وبعد~~
-انتقلت للمرحلة 8 (D-19). مش بالتصميم ولا بالمتطلبات.
+#### 2.6 · حالاتنا (قبل وبعد) 🟡
+- **الملفات:** `app/(site)/cases/page.tsx`، `components/BeforeAfterSlider.tsx`، `components/home/CasesTeaser.tsx`.
+- **الخطوات:** `/cases`: فلتر حسب النوع، ولكل حالة سلايدر (سحب بالماوس واللمس، والأسهم بالكيبورد). وبالرئيسية شريط صغير بحالة وحدة وزر. إذا ما في حالات، الشريط والرابط ما بيطلعوا.
+- **البديل:** `getGallery()` mock بصور توضيحية (مش صور مرضى).
+- **الفرع:** `feat/before-after`
 
 #### 2.7 · التواصل ونموذج "طلب موعد" 🟢
 - **الملفات:** `components/ContactSection.tsx`، `QuickRequestForm.tsx`.
@@ -492,6 +496,13 @@ export async function getServices(): Promise<ServiceCard[]> {
 - **خلصت لما:** الصفحة مفهومة لحالها، والمريض بيعرف شو الجاي.
 - **الفرع:** `feat/booking-done`
 
+#### 3.9 · صفحة الموعد الخاصة 🟡
+- **الهدف:** المريض بيفتح موعده من رابط الواتساب بدون حساب (D-33).
+- **الملفات:** `app/(site)/a/[token]/page.tsx`، `components/account/AppointmentLinkView.tsx`.
+- **الخطوات:** الموعد والعيادة والخريطة والحالة، "أضف إلى التقويم"، "إلغاء الموعد" بكبستين (إذا `canCancel`)، والرد على الوقت المقترح (نفس `ProposalResponse`). رابط غلط أو منتهي ← رسالة لطيفة وواتساب.
+- **البديل:** `getAppointmentByToken` و `cancelByToken` بـ mock لحد ما يجهز A.
+- **الفرع:** `feat/appointment-link`
+
 #### 3.8 · الرد على وقت مقترح 🟡
 - **الهدف:** لما الدكتورة تقترح وقت ثاني، المريض بيرد بكبسة من رابط الواتساب (R-2).
 - **الملفات:** `app/(site)/book/proposal/[token]/page.tsx`، `components/ProposalResponse.tsx`.
@@ -536,13 +547,24 @@ export async function getServices(): Promise<ServiceCard[]> {
 
 ### الأسبوع 5-8: شكل لوحة التحكم (مع A)
 
-**التقسيم:** B بيبني **الشكل** (الصفحات والمكوّنات) على mocks بنفس الأنواع، و A بيربط المنطق والصلاحيات والقاعدة. ملفات `app/admin/` لـ A، فكل صفحة بتتفق عليها مع A قبل (مين بيكتب وين). 🟡
+**التقسيم:** B بيبني **المكوّنات** بـ `components/admin/` على mocks بنفس الأنواع (من DATABASE.md، قسم لوحة التحكم)، ومعها صفحة معاينة `app/dev/admin-preview` بالـ mocks. و A بيبني صفحات `app/admin/` اللي بتستخدمها، والمنطق والصلاحيات والقاعدة.
 
 | المكوّن / الصفحة | شو فيها | بالمهمة |
 |---|---|---|
 | `AdminShell` | القائمة الجانبية، **التبديل بين العيادتين أو "الكل"**، واسم المستخدم | 5.1 |
 | `StatCard`، `DashboardHome` | مواعيد اليوم، طلبات جديدة، عدد المرضى، القادمة، المستحق | 5.2 |
 | `AppointmentsCalendar`، `RequestCard` | يوم/أسبوع/شهر بألوان الحالة، وقبول / رفض / اقتراح وقت | 5.3 |
+| `QuickAppointment` | زر "+ موعد" بكل شاشة وحوار من 3 خطوات (D-29) | 5.16 |
+| `CloseTimeFlow` | إغلاق يوم أو ساعات ← المواعيد المتأثرة ← رسائل جاهزة وعدّاد | 5.17 |
+| `TodayBoard` | "يومي": التالي، وصل/خلص، و"كم دفع؟" | 5.18 |
+| `RemindersList` | تذكير مواعيد بكرة | 5.19 |
+| `SiteContentEditor` | نصوص الرئيسية والإعلان والأسئلة | 5.20 |
+| `DebtorsList`، `Cashbox` | المستحقات وصندوق اليوم | 5.21 |
+| `AdminSearch` | بحث سريع بأعلى اللوحة | 5.22 |
+| `DoctorsEditor` | الأطباء الزائرين وأيام زيارتهم بالتاريخ (D-28) | 5.15 |
+| `GalleryEditor` | حالاتنا: إضافة حالة بصورة قبل وبعد، الموافقة، إخفاء وترتيب (D-19) | 5.23 |
+| `PatientMessageButton` | بعد كل إجراء: "أرسل للمريض عبر واتساب" بالرسالة الجاهزة، وعلامة "لسا ما انبعت" (D-26) | 3.7، 5.3 |
+| `EnablePushButton` | "فعّل الإشعارات على هذا الجهاز"، وشرح الإضافة للشاشة الرئيسية على آيفون (D-26) | 3.6 |
 | `PatientsTable`، `PatientFile` | القائمة والبحث، والملف: البيانات، الزيارات، المعاينة، الإجراءات، المالية | 5.8، 5.11 |
 | `PaymentForm`، `BalanceSummary` | تسجيل دفعة، المدفوع والمتبقي | 5.12 |
 | `ExpensesTable`، `FinanceSummary` | المصاريف والملخص لكل عيادة وشهر | 5.13 |

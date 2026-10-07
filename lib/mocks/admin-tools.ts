@@ -3,7 +3,7 @@ import { mockClinics } from "./clinics";
 import { mockServices } from "./services";
 import { SERVICE_DOCTOR, mockDoctors, mockSessions } from "./doctors";
 import { addDays, hebronToIso, hebronToday } from "./dates";
-import { getAppointments, getPatients, mockPatients } from "./admin";
+import { appointmentLink, getAppointments, getPatients, mockPatients } from "./admin";
 import type { ActionResult, Announcement, SiteContent, VisitingDay } from "./types";
 import type { AdminAppointment, AppointmentActionResult, Payment, PatientSummary } from "./admin-types";
 
@@ -36,7 +36,7 @@ export async function getTomorrowReminders(opts: { clinicId?: string } = {}): Pr
 }
 
 export function reminderText(a: AdminAppointment): string {
-  return `مرحبًا ${first(a.patient.name)}، نذكّرك بموعدك غدًا في ${a.clinicName}، ${when(a.startsAt)}. إذا تغيّر شيء، ردّ على هذه الرسالة.`;
+  return `مرحبًا ${first(a.patient.name)}، نذكّرك بموعدك غدًا في ${a.clinicName}، ${when(a.startsAt)}. إذا تغيّر شيء، ردّ على هذه الرسالة.${appointmentLink()}`;
 }
 
 export async function markReminded(id: string): Promise<ActionResult<{ id: string }>> {
@@ -56,7 +56,7 @@ export async function closeTime(input: { clinicId?: string; startsAt: string; en
 }
 
 export function closureMessage(a: AdminAppointment, reason: string): string {
-  return `مرحبًا ${first(a.patient.name)}، نعتذر، العيادة مغلقة ${when(a.startsAt)}${reason ? ` (${reason})` : ""}، لذلك أُلغي موعدك. يسعدنا اختيار وقت آخر من الموقع أو بالرد على هذه الرسالة.`;
+  return `مرحبًا ${first(a.patient.name)}، نعتذر، العيادة مغلقة ${when(a.startsAt)}${reason ? ` (${reason})` : ""}، لذلك أُلغي موعدك. يسعدنا اختيار وقت آخر من الموقع أو بالرد على هذه الرسالة.${appointmentLink("demo-cancelled")}`;
 }
 
 // ---------- 5.16 manual appointment ----------
@@ -92,7 +92,7 @@ export async function createManualAppointment(input: {
     ok: true,
     data: {
       appointment,
-      patientMessage: { phone: input.patient.phone, text: `مرحبًا ${first(input.patient.name)}، تمّ تسجيل موعدك في ${clinic.name} ${when(input.startsAt)}. نراك قريبًا.` },
+      patientMessage: { phone: input.patient.phone, text: `مرحبًا ${first(input.patient.name)}، تمّ تسجيل موعدك في ${clinic.name} ${when(input.startsAt)}. نراك قريبًا.${appointmentLink()}` },
     },
   };
 }

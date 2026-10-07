@@ -8,7 +8,7 @@ import StatusBadge from "../account/StatusBadge";
 import PatientMessageButton from "./PatientMessageButton";
 import { formatClock, formatDay, formatPhone, hebronDate } from "./admin-format";
 // MOCK until A's lib/actions/admin/appointments.ts
-import { cancelAppointment, setStatus } from "@/lib/mocks/admin";
+import { cancelAppointment, deleteAppointment, setStatus } from "@/lib/mocks/admin";
 import type { AdminAppointment, PatientMessage } from "@/lib/mocks/admin-types";
 import type { AppointmentStatus } from "@/lib/mocks/types";
 
@@ -86,14 +86,32 @@ export default function AppointmentsCalendar({ appointments: initial, today, pat
     if (result.ok) update({ ...selected, status });
   }
 
+  // D-34: cancel keeps the appointment in the patient's history and messages the reason; delete is for mistakes.
+  const [removing, setRemoving] = useState<null | "cancel" | "delete">(null);
+  const [reason, setReason] = useState("");
+
   async function cancel() {
     if (!selected) return;
     setPending("cancel");
-    const result = await cancelAppointment(selected.id);
+    const result = await cancelAppointment(selected.id, reason);
     setPending(null);
     if (result.ok) {
       update(result.data.appointment);
       setMessage(result.data.patientMessage);
+      setRemoving(null);
+      setReason("");
+    }
+  }
+
+  async function remove() {
+    if (!selected) return;
+    setPending("delete");
+    const result = await deleteAppointment(selected.id);
+    setPending(null);
+    if (result.ok) {
+      setAppointments((list) => list.filter((x) => x.id !== selected.id));
+      setSelected(null);
+      setRemoving(null);
     }
   }
 
@@ -107,6 +125,8 @@ export default function AppointmentsCalendar({ appointments: initial, today, pat
       onClick={() => {
         setSelected(a);
         setMessage(null);
+        setRemoving(null);
+        setReason("");
       }}
       className={`block w-full rounded-md border-s-[3px] px-2 py-1.5 text-start text-xs transition-colors hover:brightness-95 ${CHIP[a.status]}`}
     >
@@ -240,10 +260,39 @@ export default function AppointmentsCalendar({ appointments: initial, today, pat
                 )}
                 <Button size="md" variant="outline" pending={pending === "completed"} disabled={!!pending} onClick={() => changeStatus("completed")}>مكتمل</Button>
                 {selected.status === "confirmed" && (
-                  <>
-                    <Button size="md" variant="outline" pending={pending === "no_show"} disabled={!!pending} onClick={() => changeStatus("no_show")}>لم يحضر</Button>
-                    <Button size="md" variant="outline" pending={pending === "cancel"} disabled={!!pending} onClick={cancel} className="text-destructive">إلغاء</Button>
-                  </>
+                  <Button size="md" variant="outline" pending={pending === "no_show"} disabled={!!pending} onClick={() => changeStatus("no_show")}>لم يحضر</Button>
+                )}
+              </div>
+            )}
+
+            {!message && (
+              <div className="mt-5 border-t border-border pt-4 text-sm">
+                {removing === "cancel" ? (
+                  <div>
+                    <label htmlFor="cancel-reason" className="mb-2 block">
+                      سبب الإلغاء <span className="text-muted-foreground">(اختياري، بيوصل للمريض)</span>
+                    </label>
+                    <input id="cancel-reason" autoFocus value={reason} onChange={(e) => setReason(e.target.value)} placeholder="مثلًا: ظرف طارئ" className="h-11 w-full rounded-field border border-border bg-background px-3 focus:border-primary focus:outline-none" />
+                    <div className="mt-3 flex gap-2">
+                      <Button size="md" pending={pending === "cancel"} disabled={!!pending} onClick={cancel} className="bg-destructive hover:bg-destructive/90">تأكيد الإلغاء</Button>
+                      <Button size="md" variant="outline" onClick={() => setRemoving(null)}>تراجع</Button>
+                    </div>
+                  </div>
+                ) : removing === "delete" ? (
+                  <div>
+                    <p>حذف نهائي، كأنه ما انحجز. بدون رسالة للمريض. للمواعيد اللي انضافت بالغلط بس.</p>
+                    <div className="mt-3 flex gap-2">
+                      <Button size="md" pending={pending === "delete"} disabled={!!pending} onClick={remove} className="bg-destructive hover:bg-destructive/90">احذف نهائيًا</Button>
+                      <Button size="md" variant="outline" onClick={() => setRemoving(null)}>تراجع</Button>
+                    </div>
+                  </div>
+                ) : (
+                  <div className="flex flex-wrap items-center gap-x-5 gap-y-2">
+                    {["requested", "proposed", "confirmed", "arrived"].includes(selected.status) && (
+                      <button type="button" onClick={() => setRemoving("cancel")} className="text-destructive hover:underline">إلغاء الموعد</button>
+                    )}
+                    <button type="button" onClick={() => setRemoving("delete")} className="text-xs text-muted-foreground hover:text-destructive">حذف (انضاف بالغلط)</button>
+                  </div>
                 )}
               </div>
             )}

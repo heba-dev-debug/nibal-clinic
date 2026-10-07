@@ -4,7 +4,7 @@ import { useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { BellRing, CalendarDays, CalendarOff, Ellipsis, Inbox, LayoutDashboard, Settings, Users, Wallet, type LucideIcon } from "lucide-react";
+import { BellRing, CalendarDays, CalendarOff, Ellipsis, Images, Inbox, LayoutDashboard, Settings, Users, Wallet, type LucideIcon } from "lucide-react";
 import ClinicSwitcher from "./ClinicSwitcher";
 import EnablePushButton from "./EnablePushButton";
 import AdminSearch from "./AdminSearch";
@@ -39,6 +39,7 @@ export default function AdminShell({ base, clinics, userName, newRequests, patie
     { href: `${base}/finance`, label: "المالية", icon: Wallet },
     { href: `${base}/reminders`, label: "تذكير بكرة", icon: BellRing },
     { href: `${base}/close`, label: "إغلاق يوم أو وقت", icon: CalendarOff },
+    { href: `${base}/cases`, label: "حالاتنا (قبل وبعد)", icon: Images },
     { href: `${base}/settings`, label: "الإعدادات", icon: Settings },
   ];
   // Phone: four tabs + "المزيد" for the rest.

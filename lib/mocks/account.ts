@@ -2,7 +2,7 @@
 // and cancelMyAppointment(), respondToProposal(), signIn(), signUp(), requestPasswordReset() from @/lib/actions.
 // One appointment of every state the patient can see, with dates around today.
 import { addDays, hebronToIso, hebronToday } from "./booking";
-import type { ActionResult, MyAppointment, Proposal } from "./types";
+import type { ActionResult, MyAppointment, Proposal, PublicAppointment } from "./types";
 
 const day = (n: number, h: number, m = 0) => hebronToIso(addDays(hebronToday(), n), h, m);
 const DOCTOR = "الدكتورة نبال محاسنة";
@@ -58,6 +58,30 @@ export async function getProposal(token: string): Promise<Proposal | null> {
 export async function respondToProposal(input: { token: string; accept: boolean }): Promise<ActionResult<{ state: "accepted" | "declined" }>> {
   await new Promise((r) => setTimeout(r, 500));
   return { ok: true, data: { state: input.accept ? "accepted" : "declined" } };
+}
+
+// ---------- D-33: the private appointment link (/a/[token]) ----------
+// MOCK until #80 / 3.9 — replace with getAppointmentByToken() and cancelByToken().
+// Sample tokens: "demo" (confirmed), "demo-requested", "demo-proposed", "demo-cancelled". Anything else: not found.
+export async function getAppointmentByToken(token: string): Promise<PublicAppointment | null> {
+  const base = { number: 1041, firstName: "سارة", clinicName: "عيادة دير أبو ضعيف", clinicAddress: null, mapUrl: null, serviceName: "الفحص والاستشارة", cancelReason: null, proposal: null };
+  switch (token) {
+    case "demo":
+      return { ...base, startsAt: day(3, 9, 30), status: "confirmed", canCancel: true };
+    case "demo-requested":
+      return { ...base, number: 1043, startsAt: day(9, 13), serviceName: "حشوات وعناية باللثة", status: "requested", canCancel: true };
+    case "demo-proposed":
+      return { ...base, number: 1040, clinicName: "عيادة المغيّر", serviceName: "تنظيف وعناية وقائية", startsAt: day(8, 11, 30), status: "proposed", canCancel: true, proposal: { token: "demo", requestedStartsAt: day(6, 10) } };
+    case "demo-cancelled":
+      return { ...base, startsAt: day(3, 9, 30), status: "cancelled", canCancel: false, cancelReason: "العيادة مغلقة لظرف طارئ" };
+    default:
+      return null;
+  }
+}
+
+export async function cancelByToken(token: string): Promise<ActionResult<{ token: string }>> {
+  await new Promise((r) => setTimeout(r, 500));
+  return { ok: true, data: { token } };
 }
 
 const notReady = { ok: false as const, error: { code: "not_implemented" as const, message: "تسجيل الدخول غير متاح بعد، قريبًا. يمكنك طلب موعد بدون حساب." } };
