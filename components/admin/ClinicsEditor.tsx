@@ -4,7 +4,8 @@ import { useState } from "react";
 import { Plus, Trash2 } from "lucide-react";
 import { Button } from "../Button";
 import { formatDays } from "../format";
-import type { Clinic } from "@/lib/mocks/types"; // MOCK until #80
+import type { Clinic, TimeOffItem } from "@/lib/queries/types";
+import type { ActionResult } from "@/lib/actions/types";
 
 const DAYS = [6, 0, 1, 2, 3, 4, 5]; // Saturday first
 const DAY_NAMES = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
@@ -12,19 +13,70 @@ const field = "h-11 w-full rounded-field border border-border bg-background px-3
 
 type TimeOff = { id: string; clinicId: string; from: string; to: string; reason: string };
 
-// Task 5.7 (R-1): each clinic's details, working days and hours, and days off. Saving is A's (MOCK: local state).
-export default function ClinicsEditor({ clinics: initial }: { clinics: Clinic[] }) {
+export type ClinicsActions = {
+  saveClinic: (c: Clinic) => Promise<ActionResult<{ id: string }>>;
+  addTimeOff: (input: { clinicId: string | null; from: string; to?: string; reason?: string }) => Promise<ActionResult<TimeOffItem>>;
+  deleteTimeOff: (id: string) => Promise<ActionResult<{ id: string }>>;
+};
+
+const hebronDate = (iso: string) => new Intl.DateTimeFormat("en-CA", { timeZone: "Asia/Hebron" }).format(new Date(iso));
+
+/** A closed time from the database as whole days: the last day is the one before it ends. */
+function toRow(t: TimeOffItem): TimeOff {
+  return { id: t.id, clinicId: t.clinicId ?? "all", from: hebronDate(t.startsAt), to: hebronDate(new Date(Date.parse(t.endsAt) - 1).toISOString()), reason: t.reason ?? "" };
+}
+
+// Task 5.7 (R-1): each clinic's details, working days and hours, and days off.
+// With `actions` it saves through lib/actions/admin/settings.ts; without (the /dev preview) it only changes the page.
+export default function ClinicsEditor({ clinics: initial, timeOff: initialOff = [], actions }: { clinics: Clinic[]; timeOff?: TimeOffItem[]; actions?: ClinicsActions }) {
   const [clinics, setClinics] = useState(initial);
   const [editing, setEditing] = useState<string | null>(null);
-  const [timeOff, setTimeOff] = useState<TimeOff[]>([]);
+  const [timeOff, setTimeOff] = useState<TimeOff[]>(initialOff.map(toRow));
   const [off, setOff] = useState({ clinicId: "all", from: "", to: "", reason: "" });
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
+
+  // Runs an action with the busy state and the error line; true when it worked (always, without actions).
+  async function run<T>(call: (() => Promise<ActionResult<T>>) | undefined): Promise<T | true | null> {
+    if (!call) return true;
+    setBusy(true);
+    setError("");
+    const result = await call();
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error.message);
+      return null;
+    }
+    return result.data;
+  }
+
+  async function saveClinic(next: Clinic) {
+    if (!(await run(actions && (() => actions.saveClinic(next))))) return;
+    setClinics((prev) => prev.map((x) => (x.id === next.id ? next : x)));
+    setEditing(null);
+  }
+
+  async function addOff() {
+    if (!off.from) return;
+    const to = off.to || off.from;
+    const added = await run(actions && (() => actions.addTimeOff({ clinicId: off.clinicId === "all" ? null : off.clinicId, from: off.from, to, reason: off.reason })));
+    if (!added) return;
+    setTimeOff((prev) => [...prev, { ...off, to, id: added === true ? `${Date.now()}` : added.id }]);
+    setOff({ ...off, from: "", to: "", reason: "" });
+  }
+
+  async function removeOff(id: string) {
+    if (!(await run(actions && (() => actions.deleteTimeOff(id))))) return;
+    setTimeOff((prev) => prev.filter((x) => x.id !== id));
+  }
 
   return (
     <div className="flex flex-col gap-8">
+      {error && <p role="alert" className="rounded-field bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>}
       <ul className="grid gap-4 lg:grid-cols-2">
         {clinics.map((c) =>
           editing === c.id ? (
-            <ClinicForm key={c.id} clinic={c} onSave={(next) => { setClinics(clinics.map((x) => (x.id === next.id ? next : x))); setEditing(null); }} onCancel={() => setEditing(null)} />
+            <ClinicForm key={c.id} clinic={c} busy={busy} onSave={saveClinic} onCancel={() => setEditing(null)} />
           ) : (
             <li key={c.id} className="rounded-card border border-border/70 bg-card p-5 text-sm">
               <div className="flex items-start justify-between gap-3">
@@ -46,9 +98,7 @@ export default function ClinicsEditor({ clinics: initial }: { clinics: Clinic[] 
         <form
           onSubmit={(e) => {
             e.preventDefault();
-            if (!off.from) return;
-            setTimeOff([...timeOff, { ...off, id: `${Date.now()}`, to: off.to || off.from }]);
-            setOff({ ...off, from: "", to: "", reason: "" });
+            addOff();
           }}
           className="grid gap-3 rounded-card border border-border/70 bg-card p-5 sm:grid-cols-5"
         >
@@ -71,7 +121,7 @@ export default function ClinicsEditor({ clinics: initial }: { clinics: Clinic[] 
             السبب (اختياري)
             <input value={off.reason} onChange={(e) => setOff({ ...off, reason: e.target.value })} placeholder="عيد الأضحى" className={`${field} mt-1`} />
           </label>
-          <Button type="submit" variant="outline" className="self-end">
+          <Button type="submit" variant="outline" disabled={busy} className="self-end">
             <Plus className="size-4" aria-hidden />
             إضافة
           </Button>
@@ -84,7 +134,7 @@ export default function ClinicsEditor({ clinics: initial }: { clinics: Clinic[] 
                   <span dir="ltr">{t.from}{t.to !== t.from ? ` → ${t.to}` : ""}</span>
                   <span className="text-muted-foreground"> · {t.clinicId === "all" ? "العيادتين" : clinics.find((c) => c.id === t.clinicId)?.name}{t.reason && ` · ${t.reason}`}</span>
                 </span>
-                <button type="button" aria-label="حذف" onClick={() => setTimeOff(timeOff.filter((x) => x.id !== t.id))} className="text-muted-foreground hover:text-destructive">
+                <button type="button" aria-label="حذف" disabled={busy} onClick={() => removeOff(t.id)} className="text-muted-foreground hover:text-destructive">
                   <Trash2 className="size-4" strokeWidth={1.5} />
                 </button>
               </li>
@@ -96,7 +146,7 @@ export default function ClinicsEditor({ clinics: initial }: { clinics: Clinic[] 
   );
 }
 
-function ClinicForm({ clinic, onSave, onCancel }: { clinic: Clinic; onSave: (c: Clinic) => void; onCancel: () => void }) {
+function ClinicForm({ clinic, busy, onSave, onCancel }: { clinic: Clinic; busy: boolean; onSave: (c: Clinic) => void; onCancel: () => void }) {
   const [c, setC] = useState(clinic);
   return (
     <li className="rounded-card border border-primary/30 bg-card p-5">
@@ -118,7 +168,7 @@ function ClinicForm({ clinic, onSave, onCancel }: { clinic: Clinic; onSave: (c: 
         <label className="text-xs">من الساعة<input type="time" value={c.opensAt} onChange={(e) => setC({ ...c, opensAt: e.target.value })} className={`${field} mt-1`} /></label>
         <label className="text-xs">لحد الساعة<input type="time" value={c.closesAt} onChange={(e) => setC({ ...c, closesAt: e.target.value })} className={`${field} mt-1`} /></label>
         <div className="flex gap-2 sm:col-span-2">
-          <Button type="submit" arrow>حفظ</Button>
+          <Button type="submit" arrow disabled={busy}>{busy ? "عم بنحفظ…" : "حفظ"}</Button>
           <Button type="button" variant="outline" onClick={onCancel}>تراجع</Button>
         </div>
       </form>
