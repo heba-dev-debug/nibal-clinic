@@ -11,7 +11,9 @@
 > ✅ **العقد موجود بالكود (1.12، موقع المريض):** `lib/queries/types.ts`، `lib/queries/index.ts`، `lib/actions/types.ts`، `lib/actions/booking.ts`، `lib/actions/account.ts`. كل دالة **لسا بترجع بيانات تجريبية** من `lib/queries/mock-source.ts`، ومكتوب جنبها `TODO(رقم المهمة)`.
 > **لما تجهز الجداول:** بيتبدّل **جوّا** الدالة بس (استعلام Supabase)، وبينشال سطرها من `mock-source.ts`. ولا صفحة بتتغيّر. ولما يفضى `mock-source.ts`، بينمسح هو و `lib/mocks`.
 > **من المتصفح:** الأيام والأوقات الفاضية عبر Server Actions: `fetchOpenDays` و `fetchAvailableSlots` (`lib/actions/booking.ts`)، وهن بيستدعوا نفس الدوال بالسيرفر (D-30).
-> **لوحة التحكم** لسا على `lib/mocks/admin*` (عقدها بأسبوع 4).
+> ✅ **عقد لوحة التحكم موجود وحقيقي (1.12):** القراءة بـ `lib/queries/admin.ts`، والإجراءات بـ `lib/actions/admin/` (`appointments.ts`، `finance.ts`، `tools.ts`)، والصلاحية بـ `lib/auth/staff.ts` (`getStaff`، `requirePermission`)، ونصوص واتساب بـ `lib/messages.ts`. كل دالة بتفحص الصلاحية أول إشي، والقاعدة بتفحصها كمان (RLS).
+> - **الرابط الخاص (D-33):** القاعدة بتخزّن الـ hash بس، فكل إجراء بيبعت رسالة بيعطي الموعد رابط جديد. الرابط اللي بآخر رسالة هو الشغّال.
+> - **`/admin` حقيقي (5.1):** `middleware.ts` بيبعت اللي مش داخل على `/admin/login`، و `app/admin/(dashboard)/layout.tsx` بيتأكد إنه من `staff`، وكل صفحة بتفحص صلاحيتها. `/dev/admin-preview` بيضل على `lib/mocks` للشكل. لسا ناقص: الموظفين والصلاحيات (5.14).
 
 ### موقع المريض
 | الدالة | بترجع | للصفحة |
@@ -314,7 +316,7 @@ export type BookAppointmentResult = { number: number; startsAt: string; clinicNa
 | `respondToProposal({ token, accept })` | المريض بيقبل الوقت المقترح (← مؤكَّد) أو بيرفضه (← ملغى) |
 | `cancelByToken(token)` | المريض بيلغي من رابط الموعد الخاص (حسب `cancel_before_hours`، D-33) |
 | `cancelMyAppointment(id)` | المريض بيلغي موعد قادم (حسب سياسة الإلغاء) |
-| `signUp` / `signIn` / `signOut` / `requestPasswordReset` / `updatePassword` | الحسابات |
+| `signUp` / `signIn` / `signOut` / `requestPasswordReset` / `updatePassword` | الحسابات (D-35): الدخول برقم الموبايل أو الإيميل، والحساب بينعمل بدون تأكيد. رابط كلمة السر بيرجع على `/auth/callback` ← `/account/new-password` |
 | `lib/actions/admin/appointments.ts` | `acceptRequest`، `rejectRequest(reason?)`، `proposeNewTime(startsAt)`، `setStatus`، `createManualAppointment`، `reschedule`، **`cancelAppointment(id, reason?)`** (مع رسالة)، **`deleteAppointment(id)`** (للغلط، بدون رسالة، D-34) |
 | `lib/actions/admin/patients.ts` | `updatePatient`، `saveVisit` (المعاينة)، `saveProcedure` (`medical`) |
 | `lib/actions/admin/finance.ts` | `addPayment`، `addExpense`، `updateExpense`، `deleteExpense` (`finance`) |

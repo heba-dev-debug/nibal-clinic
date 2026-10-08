@@ -81,6 +81,7 @@ export async function createManualAppointment(input: {
     endsAt: new Date(new Date(input.startsAt).getTime() + service.durationMin * 60000).toISOString(),
     clinicId: clinic.id,
     clinicName: clinic.name,
+    serviceId: service.id,
     serviceName: service.name.ar,
     doctorName: doctor.name,
     patient: { id: input.patient.id ?? `p-new-${Date.now()}`, name: input.patient.name.trim(), phone: input.patient.phone },

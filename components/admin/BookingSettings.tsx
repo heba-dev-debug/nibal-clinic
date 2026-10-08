@@ -2,15 +2,20 @@
 
 import { useState } from "react";
 import { Button } from "../Button";
+import type { ActionResult } from "@/lib/actions/types";
+import type { BookingRules } from "@/lib/queries/types";
 
 const field = "h-11 w-28 rounded-field border border-border bg-background px-3 text-sm focus:border-primary focus:outline-none";
 
-type Values = { minNoticeHours: number; maxDaysAhead: number; proposalHoldHours: number; cancelBeforeHours: number };
+type Values = BookingRules;
 
-// Task 5.10: the booking rules, each with a plain explanation. Saving is A's (MOCK: shows "saved").
-export default function BookingSettings({ initial }: { initial: Values }) {
+// Task 5.10: the booking rules, each with a plain explanation.
+// With `save` it saves through lib/actions/admin/settings.ts; without (the /dev preview) it only shows "saved".
+export default function BookingSettings({ initial, save }: { initial: Values; save?: (v: Values) => Promise<ActionResult<Values>> }) {
   const [v, setV] = useState(initial);
   const [saved, setSaved] = useState(false);
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
   const rows: [keyof Values, string, string][] = [
     ["minNoticeHours", "أقل مدة قبل الموعد (ساعات)", "ما في حجز لموعد بعد أقل من هالمدة من هلق."],
     ["maxDaysAhead", "أبعد يوم للحجز (أيام)", "المريض بيقدر يطلب موعد لحد هالعدد من الأيام لقدّام."],
@@ -20,8 +25,15 @@ export default function BookingSettings({ initial }: { initial: Values }) {
 
   return (
     <form
-      onSubmit={(e) => {
+      onSubmit={async (e) => {
         e.preventDefault();
+        if (save) {
+          setBusy(true);
+          setError("");
+          const result = await save(v);
+          setBusy(false);
+          if (!result.ok) return setError(result.error.message);
+        }
         setSaved(true);
       }}
       className="rounded-card border border-border/70 bg-card"
@@ -49,8 +61,8 @@ export default function BookingSettings({ initial }: { initial: Values }) {
         ))}
       </ul>
       <div className="flex items-center gap-3 border-t border-border px-5 py-4">
-        <Button type="submit" arrow>حفظ</Button>
-        {saved && <span role="status" className="text-sm text-primary">تمّ الحفظ.</span>}
+        <Button type="submit" arrow disabled={busy}>{busy ? "عم بنحفظ…" : "حفظ"}</Button>
+        {error ? <span role="alert" className="text-sm text-destructive">{error}</span> : saved && <span role="status" className="text-sm text-primary">تمّ الحفظ.</span>}
       </div>
     </form>
   );

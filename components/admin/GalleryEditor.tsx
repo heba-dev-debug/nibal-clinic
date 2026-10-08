@@ -6,21 +6,25 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, ImagePlus, Pencil, Plus, ShieldCheck, 
 import { Button } from "../Button";
 import BeforeAfterSlider from "../BeforeAfterSlider";
 import { compressImage } from "./compress-image";
-import type { ActionResult } from "@/lib/mocks/types";
-import type { GalleryAdminItem } from "@/lib/mocks/gallery"; // MOCK until 5.23
+import { uploadCasePhoto } from "./upload-photo";
+import type { ActionResult } from "@/lib/actions/types";
+import type { GalleryAdminItem } from "@/lib/queries/types";
 
 type Draft = Omit<GalleryAdminItem, "id"> & { id?: string };
-type Actions = {
+type Upload = (dataUrl: string) => Promise<ActionResult<string>>;
+export type GalleryActions = {
   save: (item: Draft) => Promise<ActionResult<GalleryAdminItem>>;
   remove: (id: string) => Promise<ActionResult<{ id: string }>>;
   reorder: (ids: string[]) => Promise<ActionResult<{ ids: string[] }>>;
 };
+type Actions = GalleryActions;
 
 const field = "h-11 w-full rounded-field border border-border bg-background px-3 text-sm focus:border-primary focus:outline-none";
 const EMPTY: Draft = { category: "", title: "", description: null, beforeUrl: "", afterUrl: "", consentConfirmed: false, consentNote: null, visible: true };
 
 // Task 5.23 (R-11, D-19): the doctor publishes before/after cases. Consent is required; no patient names.
-export default function GalleryEditor({ items: initial, actions }: { items: GalleryAdminItem[]; actions: Actions }) {
+// uploadPhotos: put each photo in Storage right away (6.1). Off in the /dev preview, where photos stay data URLs.
+export default function GalleryEditor({ items: initial, actions, uploadPhotos = false }: { items: GalleryAdminItem[]; actions: Actions; uploadPhotos?: boolean }) {
   const [items, setItems] = useState(initial);
   const [draft, setDraft] = useState<Draft | null>(null);
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null);
@@ -39,6 +43,7 @@ export default function GalleryEditor({ items: initial, actions }: { items: Gall
       {draft ? (
         <CaseForm
           draft={draft}
+          upload={uploadPhotos ? uploadCasePhoto : undefined}
           categories={categories}
           onCancel={() => setDraft(null)}
           onSave={async (d) => {
@@ -104,7 +109,7 @@ function IconBtn({ label, onClick, disabled, children }: { label: string; onClic
   );
 }
 
-function PhotoPicker({ label, value, onChange }: { label: string; value: string; onChange: (url: string) => void }) {
+function PhotoPicker({ label, value, upload, onChange, onError }: { label: string; value: string; upload?: Upload; onChange: (url: string) => void; onError: (message: string) => void }) {
   const [busy, setBusy] = useState(false);
   return (
     <label className="block cursor-pointer text-sm">
@@ -127,15 +132,18 @@ function PhotoPicker({ label, value, onChange }: { label: string; value: string;
           const file = e.target.files?.[0];
           if (!file) return;
           setBusy(true);
-          onChange(await compressImage(file));
+          const small = await compressImage(file);
+          const stored = upload ? await upload(small) : ({ ok: true, data: small } as const);
           setBusy(false);
+          if (stored.ok) onChange(stored.data);
+          else onError(stored.error.message);
         }}
       />
     </label>
   );
 }
 
-function CaseForm({ draft, categories, onSave, onCancel }: { draft: Draft; categories: string[]; onSave: (d: Draft) => Promise<string | null>; onCancel: () => void }) {
+function CaseForm({ draft, categories, upload, onSave, onCancel }: { draft: Draft; categories: string[]; upload?: Upload; onSave: (d: Draft) => Promise<string | null>; onCancel: () => void }) {
   const [d, setD] = useState(draft);
   const [error, setError] = useState("");
   const [pending, setPending] = useState(false);
@@ -153,8 +161,8 @@ function CaseForm({ draft, categories, onSave, onCancel }: { draft: Draft; categ
       className="mb-8 grid gap-4 rounded-card border border-primary/30 bg-card p-5 sm:grid-cols-2"
     >
       <h3 className="text-xl sm:col-span-2">{d.id ? "تعديل الحالة" : "حالة جديدة"}</h3>
-      <PhotoPicker label="صورة قبل" value={d.beforeUrl} onChange={(beforeUrl) => setD((prev) => ({ ...prev, beforeUrl }))} />
-      <PhotoPicker label="صورة بعد" value={d.afterUrl} onChange={(afterUrl) => setD((prev) => ({ ...prev, afterUrl }))} />
+      <PhotoPicker label="صورة قبل" value={d.beforeUrl} upload={upload} onError={setError} onChange={(beforeUrl) => setD((prev) => ({ ...prev, beforeUrl }))} />
+      <PhotoPicker label="صورة بعد" value={d.afterUrl} upload={upload} onError={setError} onChange={(afterUrl) => setD((prev) => ({ ...prev, afterUrl }))} />
       {d.beforeUrl && d.afterUrl && (
         <div className="sm:col-span-2">
           <p className="mb-1.5 text-xs text-muted-foreground">هيك بتطلع بالموقع (اسحبي):</p>

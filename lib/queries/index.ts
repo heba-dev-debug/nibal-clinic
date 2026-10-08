@@ -138,12 +138,31 @@ export async function getGallery(opts: { category?: string } = {}): Promise<Gall
   }));
 }
 
+/** The home page texts (5.20): the hero title and subtitle from clinic_settings, the rest from site_content. */
 export async function getSiteContent(): Promise<SiteContent> {
-  return mocks.getSiteContent(); // TODO(5.20): site_content
+  const supabase = createPublicClient();
+  const [settings, content] = await Promise.all([
+    supabase.from("clinic_settings").select("hero_title, hero_subtitle").single(),
+    supabase.from("site_content").select("hero_text, about_title, about_text").single(),
+  ]);
+  const s = must(settings, "clinic settings");
+  const c = must(content, "site texts");
+  return { heroTitle: s.hero_title, heroSubtitle: s.hero_subtitle, heroText: c.hero_text, aboutTitle: c.about_title, aboutText: c.about_text };
 }
 
+/**
+ * The announcement showing now, or null. The database only lets visitors see the current one (5.20).
+ * It's on every page, so a failed read only hides the line instead of breaking the whole site.
+ */
 export async function getAnnouncement(): Promise<Announcement | null> {
-  return mocks.getAnnouncement(); // TODO(5.17, 5.20): announcements, current only
+  const { data, error } = await createPublicClient()
+    .from("announcements").select("id, text, ends_at").order("starts_at", { ascending: false }).limit(1);
+  if (error) {
+    console.error("Couldn't read the announcement", error.message);
+    return null;
+  }
+  const a = data[0];
+  return a ? { id: a.id, text: a.text, endsAt: a.ends_at } : null;
 }
 
 // ---------- booking (1.5, D-30: the server decides what is free) ----------

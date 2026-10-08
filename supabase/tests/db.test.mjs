@@ -8,7 +8,17 @@ import { join } from "node:path";
 const root = process.cwd();
 const db = new PGlite({ extensions: { btree_gist } });
 
-// What Supabase provides that plain Postgres doesn't: the API roles, auth.users and auth.uid() (the signed-in user).
+// What Supabase provides that plain Postgres doesn't: the API roles, auth.users and auth.uid() (the signed-in user),
+// and the two Storage tables the migrations add rows and policies to.
+const STORAGE = `
+  create schema storage;
+  create table storage.buckets (id text primary key, name text not null, public boolean default false,
+    file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets (id),
+    name text, owner uuid);
+  alter table storage.objects enable row level security;
+  grant usage on schema storage to anon, authenticated, service_role;
+  grant select, insert, update, delete on storage.objects to anon, authenticated;`;
 await db.exec(`
   create role anon; create role authenticated; create role service_role;
   create schema auth; create table auth.users (id uuid primary key);
@@ -16,6 +26,7 @@ await db.exec(`
     as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema public, auth to anon, authenticated, service_role;
   set timezone = 'UTC';
+  ${STORAGE}
 `);
 
 const dir = join(root, "supabase", "migrations");
@@ -476,6 +487,51 @@ expect("the cancelled time is free again", (await times(DEIR, CLEANING, MON)).in
 await db.exec(`update public.appointments set starts_at = now() - interval '3 days', ends_at = now() - interval '3 days' + interval '30 minutes' where id = '${gId}'`);
 expect("the link stops working a day after the appointment", (await linkOf(G.access_token)) === null);
 
+// ---------- 5.20: home page texts and the announcement ----------
+expect("the home page texts start filled in", (await one(`select about_title from public.site_content`)).about_title.length > 0);
+await rejects("only one row of site texts", `insert into public.site_content (id) values (false)`);
+expect("a visitor reads the texts", (await seen(null, "public.site_content")) === 1);
+expect("a visitor can't change the texts", (await changed(null, `update public.site_content set about_title = 'x'`).catch(() => 0)) === 0);
+expect("reception can't change the texts", (await changed(RECEPTION, `update public.site_content set about_title = 'x'`)) === 0);
+expect("the owner changes the texts", (await changed(OWNER, `update public.site_content set about_title = about_title`)) === 1);
+await refused("a visitor puts up an announcement", null, `insert into public.announcements (text) values ('مرحبًا')`);
+await refused("reception puts up an announcement", RECEPTION, `insert into public.announcements (text) values ('مرحبًا')`);
+expect("the owner puts up an announcement", (await changed(OWNER, `insert into public.announcements (text) values ('العيادة مغلقة الخميس')`)) === 1);
+await db.exec(`insert into public.announcements (text, starts_at, ends_at) values
+  ('انتهى', now() - interval '3 days', now() - interval '1 day'), ('لسا ما بلّش', now() + interval '1 day', null)`);
+expect("a visitor sees only the announcement showing now (1 of 3)", (await seen(null, "public.announcements")) === 1);
+expect("the owner sees all announcements (3)", (await seen(OWNER, "public.announcements")) === 3);
+await rejects("an announcement can't end before it starts", `insert into public.announcements (text, starts_at, ends_at) values ('غلط', now(), now() - interval '1 hour')`);
+await rejects("an announcement needs text", `insert into public.announcements (text) values ('  ')`);
+
+// ---------- 5.23, 6.1: the photos of "حالاتنا" in Storage ----------
+const bucket = await one(`select public, file_size_limit from storage.buckets where id = 'gallery'`);
+expect("the gallery bucket exists, public, 2 MB a photo", bucket?.public === true && Number(bucket.file_size_limit) === 2097152);
+const photo = (bucketId = "gallery") => `insert into storage.objects (bucket_id, name) values ('${bucketId}', 'cases/x.webp')`;
+expect("the owner uploads a case photo", (await changed(OWNER, photo())) === 1);
+await refused("reception uploads a case photo", RECEPTION, photo());
+await refused("a visitor uploads a case photo", null, photo());
+await db.exec(`insert into storage.buckets (id, name) values ('other', 'other')`);
+await refused("the owner can't upload to another bucket through this rule", OWNER, photo("other"));
+expect("reception can't remove a case photo", (await changed(RECEPTION, `delete from storage.objects where bucket_id = 'gallery'`)) === 0);
+expect("the owner removes a case photo", (await changed(OWNER, `delete from storage.objects where bucket_id = 'gallery'`)) === 1);
+
+// ---------- 3.6: the doctor's devices for notifications ----------
+const device = (user, endpoint) => `insert into public.push_subscriptions (staff_id, endpoint, p256dh, auth)
+  select id, '${endpoint}', 'BKey', 'auth' from public.staff where user_id = '${user}'`;
+expect("the owner adds her phone", (await changed(OWNER, device(OWNER, "https://push.example/owner"))) === 1);
+expect("reception adds their own device", (await changed(RECEPTION, device(RECEPTION, "https://push.example/reception"))) === 1);
+expect("each sees only their own devices", (await seen(OWNER, "public.push_subscriptions")) === 1 && (await seen(RECEPTION, "public.push_subscriptions")) === 1);
+const ownerStaff = (await one(`select id from public.staff where user_id = '${OWNER}'`)).id;
+await refused("nobody adds a device for someone else", RECEPTION, `insert into public.push_subscriptions (staff_id, endpoint, p256dh, auth)
+  values ('${ownerStaff}', 'https://push.example/sneaky', 'k', 'a')`);
+await refused("a visitor adds a device", null, `insert into public.push_subscriptions (staff_id, endpoint, p256dh, auth)
+  select id, 'https://push.example/x', 'k', 'a' from public.staff limit 1`);
+expect("a patient sees no devices", (await seen(PATIENT, "public.push_subscriptions")) === 0);
+await rejects("a device address must be https", `insert into public.push_subscriptions (staff_id, endpoint, p256dh, auth)
+  select id, 'http://push.example/plain', 'k', 'a' from public.staff limit 1`);
+expect("reception can't remove the owner's phone", (await changed(RECEPTION, `delete from public.push_subscriptions where endpoint = 'https://push.example/owner'`)) === 0);
+
 const rls = (await db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`)).rows;
 expect("RLS on every table" + (rls.length ? ` (missing: ${rls.map((r) => r.relname)})` : ""), rls.length === 0);
 
@@ -484,7 +540,8 @@ const dev = new PGlite({ extensions: { btree_gist } });
 await dev.exec(`create role anon; create role authenticated; create role service_role;
   create schema auth; create table auth.users (id uuid primary key);
   create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
-  grant usage on schema public, auth to anon, authenticated, service_role; set timezone = 'UTC';`);
+  grant usage on schema public, auth to anon, authenticated, service_role; set timezone = 'UTC';
+  ${STORAGE}`);
 for (const f of readdirSync(dir).sort()) await dev.exec(readFileSync(join(dir, f), "utf8"));
 await dev.exec(readFileSync(join(root, "supabase", "seed.sql"), "utf8"));
 let devOk = true;

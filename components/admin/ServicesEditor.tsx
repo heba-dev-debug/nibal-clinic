@@ -5,51 +5,102 @@ import { ArrowDown, ArrowUp, Eye, EyeOff, Pencil, Plus } from "lucide-react";
 import { Button } from "../Button";
 import Price from "../Price";
 import ServiceIcon from "../ServiceIcon";
-import type { Clinic, ServiceCard } from "@/lib/mocks/types"; // MOCK until #25 / #80
+import type { Clinic, ServiceAdmin, ServiceCard } from "@/lib/queries/types";
+import type { ActionResult, ServiceInput } from "@/lib/actions/types";
 
-type Row = ServiceCard & { visible: boolean; doctorId: string };
+type Row = ServiceCard & { visible: boolean; doctorId: string; description: string };
 type DoctorOption = { id: string; name: string };
 const ICONS = ["sparkles", "shield-check", "heart", "activity", "crown", "stethoscope", "smile"];
 const field = "h-11 w-full rounded-field border border-border bg-background px-3 text-sm focus:border-primary focus:outline-none";
 
+export type ServicesActions = {
+  save: (input: ServiceInput) => Promise<ActionResult<{ id: string; slug: string }>>;
+  reorder: (ids: string[]) => Promise<ActionResult<null>>;
+};
+
 // Task 5.5 (D-17): the doctor enters and edits services and prices herself. Kept simple on purpose:
-// one card per service, tap "تعديل", change, save. Saving is A's lib/actions/admin/settings.ts (MOCK: local state).
+// one card per service, tap "تعديل", change, save. With `actions` it saves through lib/actions/admin/settings.ts;
+// without (the /dev preview) it only changes the page.
 // doctors: who can perform a service (D-20); serviceDoctor: current link, everything else is the first doctor.
-export default function ServicesEditor({ services, clinics, doctors, serviceDoctor }: { services: ServiceCard[]; clinics: Clinic[]; doctors: DoctorOption[]; serviceDoctor: Record<string, string> }) {
-  const [rows, setRows] = useState<Row[]>(services.map((s) => ({ ...s, visible: true, doctorId: serviceDoctor[s.id] ?? doctors[0]?.id ?? "" })));
+export default function ServicesEditor({ services, clinics, doctors, serviceDoctor = {}, actions }: {
+  services: (ServiceCard & Partial<Pick<ServiceAdmin, "visible" | "doctorIds" | "description">>)[];
+  clinics: Clinic[];
+  doctors: DoctorOption[];
+  serviceDoctor?: Record<string, string>;
+  actions?: ServicesActions;
+}) {
+  const [rows, setRows] = useState<Row[]>(services.map((s) => ({
+    ...s,
+    visible: s.visible ?? true,
+    description: s.description ?? "",
+    doctorId: s.doctorIds?.[0] ?? serviceDoctor[s.id] ?? doctors[0]?.id ?? "",
+  })));
   const categories = [...new Set(rows.map((r) => r.category).filter(Boolean))];
   const [editing, setEditing] = useState<string | null>(null);
   const [saved, setSaved] = useState("");
+  const [error, setError] = useState("");
+  const [busy, setBusy] = useState(false);
 
-  function save(row: Row) {
-    setRows(rows.map((r) => (r.id === row.id ? row : r)));
+  // Saves one row; returns it with its real id, or null (the error is shown).
+  async function persist(row: Row): Promise<Row | null> {
+    if (!actions) return row;
+    setBusy(true);
+    setError("");
+    const { id, doctorId, ...rest } = row;
+    const result = await actions.save({ ...rest, id: id.startsWith("new-") ? undefined : id, doctorIds: [doctorId] });
+    setBusy(false);
+    if (!result.ok) {
+      setError(result.error.message);
+      return null;
+    }
+    return { ...row, id: result.data.id, slug: result.data.slug };
+  }
+
+  async function save(row: Row) {
+    const stored = await persist(row);
+    if (!stored) return;
+    setRows((prev) => prev.map((r) => (r.id === row.id ? stored : r)));
     setEditing(null);
     setSaved(row.name.ar);
   }
 
+  async function toggle(row: Row) {
+    const stored = await persist({ ...row, visible: !row.visible });
+    if (stored) setRows((prev) => prev.map((r) => (r.id === row.id ? stored : r)));
+  }
+
   function add() {
     const id = `new-${Date.now()}`;
-    setRows([...rows, { id, slug: id, name: { ar: "" }, category: categories[0] ?? "", doctorId: doctors[0]?.id ?? "", icon: "smile", shortDescription: "", durationMin: 30, priceFrom: null, showPrice: false, clinicIds: clinics.map((c) => c.id), visible: true }]);
+    setRows([...rows, { id, slug: id, name: { ar: "" }, category: categories[0] ?? "", doctorId: doctors[0]?.id ?? "", icon: "smile", shortDescription: "", description: "", durationMin: 30, priceFrom: null, showPrice: false, clinicIds: clinics.map((c) => c.id), visible: true }]);
     setEditing(id);
   }
 
-  function move(i: number, dir: -1 | 1) {
+  async function move(i: number, dir: -1 | 1) {
+    const before = rows;
     const next = [...rows];
     [next[i], next[i + dir]] = [next[i + dir], next[i]];
     setRows(next);
+    if (!actions) return;
+    const result = await actions.reorder(next.filter((r) => !r.id.startsWith("new-")).map((r) => r.id));
+    if (!result.ok) {
+      setError(result.error.message);
+      setRows(before);
+    }
   }
 
   return (
     <div>
-      {saved && (
+      {error ? (
+        <p role="alert" className="mb-4 rounded-field bg-destructive/10 px-4 py-3 text-sm text-destructive">{error}</p>
+      ) : saved ? (
         <p role="status" className="mb-4 rounded-field bg-secondary px-4 py-3 text-sm">
           تمّ حفظ «{saved}». التغيير بيظهر على الموقع فورًا.
         </p>
-      )}
+      ) : null}
       <ul className="flex flex-col gap-3">
         {rows.map((row, i) =>
           editing === row.id ? (
-            <ServiceForm key={row.id} row={row} clinics={clinics} categories={categories} doctors={doctors} onSave={save} onCancel={() => (row.name.ar ? setEditing(null) : (setRows(rows.filter((r) => r.id !== row.id)), setEditing(null)))} />
+            <ServiceForm key={row.id} row={row} clinics={clinics} categories={categories} doctors={doctors} busy={busy} onSave={save} onCancel={() => (row.name.ar ? setEditing(null) : (setRows(rows.filter((r) => r.id !== row.id)), setEditing(null)))} />
           ) : (
             <li key={row.id} className={`flex flex-wrap items-center gap-4 rounded-card border border-border/70 bg-card p-4 ${row.visible ? "" : "opacity-60"}`}>
               <ServiceIcon name={row.icon} className="size-5 text-primary" />
@@ -62,9 +113,9 @@ export default function ServicesEditor({ services, clinics, doctors, serviceDoct
                 </span>
               </span>
               <span className="flex items-center gap-1">
-                <IconButton label="لفوق" disabled={i === 0} onClick={() => move(i, -1)}><ArrowUp className="size-4" /></IconButton>
-                <IconButton label="لتحت" disabled={i === rows.length - 1} onClick={() => move(i, 1)}><ArrowDown className="size-4" /></IconButton>
-                <IconButton label={row.visible ? "إخفاء من الموقع" : "إظهار على الموقع"} onClick={() => setRows(rows.map((r) => (r.id === row.id ? { ...r, visible: !r.visible } : r)))}>
+                <IconButton label="لفوق" disabled={i === 0 || busy} onClick={() => move(i, -1)}><ArrowUp className="size-4" /></IconButton>
+                <IconButton label="لتحت" disabled={i === rows.length - 1 || busy} onClick={() => move(i, 1)}><ArrowDown className="size-4" /></IconButton>
+                <IconButton label={row.visible ? "إخفاء من الموقع" : "إظهار على الموقع"} disabled={busy} onClick={() => toggle(row)}>
                   {row.visible ? <Eye className="size-4" /> : <EyeOff className="size-4" />}
                 </IconButton>
                 <Button variant="outline" onClick={() => setEditing(row.id)} className="h-9 px-4">
@@ -94,7 +145,7 @@ function IconButton({ label, onClick, disabled, children }: { label: string; onC
   );
 }
 
-function ServiceForm({ row, clinics, categories, doctors, onSave, onCancel }: { row: Row; clinics: Clinic[]; categories: string[]; doctors: DoctorOption[]; onSave: (r: Row) => void; onCancel: () => void }) {
+function ServiceForm({ row, clinics, categories, doctors, busy, onSave, onCancel }: { row: Row; clinics: Clinic[]; categories: string[]; doctors: DoctorOption[]; busy: boolean; onSave: (r: Row) => void; onCancel: () => void }) {
   const [r, setR] = useState(row);
   const [price, setPrice] = useState(row.priceFrom?.toString() ?? "");
   const valid = r.name.ar.trim().length >= 2 && r.category.trim().length >= 2 && r.clinicIds.length > 0 && r.durationMin >= 5;
@@ -169,7 +220,7 @@ function ServiceForm({ row, clinics, categories, doctors, onSave, onCancel }: { 
           </div>
         </fieldset>
         <div className="flex gap-2 sm:col-span-2">
-          <Button type="submit" arrow disabled={!valid}>حفظ</Button>
+          <Button type="submit" arrow disabled={!valid || busy}>{busy ? "عم بنحفظ…" : "حفظ"}</Button>
           <Button type="button" variant="outline" onClick={onCancel}>تراجع</Button>
         </div>
       </form>

@@ -2,7 +2,8 @@ import Link from "next/link";
 import { Phone } from "lucide-react";
 import StatusBadge from "../account/StatusBadge";
 import { formatClock, formatPhone } from "./admin-format";
-import type { AdminAppointment } from "@/lib/mocks/admin-types";
+import NotSentBadge from "./NotSentBadge";
+import type { AdminAppointment } from "@/lib/queries/types";
 
 // One line in "today" and in lists: time, patient, service, clinic, status. The patient name opens the file.
 export default function AppointmentRow({ appointment: a, patientHref, showClinic }: { appointment: AdminAppointment; patientHref: string; showClinic?: boolean }) {
@@ -19,6 +20,7 @@ export default function AppointmentRow({ appointment: a, patientHref, showClinic
         </span>
       </span>
       <StatusBadge status={a.status} />
+      {!a.patientNotified && <NotSentBadge />}
       <a href={`tel:${a.patient.phone}`} className="text-muted-foreground hover:text-primary" aria-label={`اتصل بـ ${a.patient.name} ${formatPhone(a.patient.phone)}`}>
         <Phone className="size-4" strokeWidth={1.5} aria-hidden />
       </a>

@@ -1,5 +1,5 @@
 // What Server Actions accept and return (task 1.12, docs/DATABASE.md). `message` is Arabic, ready to show.
-import type { AdminAppointment } from "@/lib/queries/types";
+import type { AdminAppointment, ServiceAdmin } from "@/lib/queries/types";
 
 export type ActionErrorCode =
   | "not_implemented" | "invalid_input" | "invalid_phone"
@@ -24,3 +24,6 @@ export type BookAppointmentResult = { number: number; startsAt: string; clinicNa
 // D-26: every dashboard action on an appointment returns the ready WhatsApp message for the patient.
 export type PatientMessage = { phone: string; text: string };
 export type AppointmentActionResult = { appointment: AdminAppointment; patientMessage: PatientMessage };
+
+/** A service the doctor adds (no id) or edits (5.5). */
+export type ServiceInput = Omit<ServiceAdmin, "id" | "slug"> & { id?: string };

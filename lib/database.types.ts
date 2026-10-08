@@ -14,6 +14,33 @@ export type Database = {
   }
   public: {
     Tables: {
+      announcements: {
+        Row: {
+          created_at: string
+          created_by: string | null
+          ends_at: string | null
+          id: string
+          starts_at: string
+          text: string
+        }
+        Insert: {
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          starts_at?: string
+          text: string
+        }
+        Update: {
+          created_at?: string
+          created_by?: string | null
+          ends_at?: string | null
+          id?: string
+          starts_at?: string
+          text?: string
+        }
+        Relationships: []
+      }
       appointment_events: {
         Row: {
           action: string
@@ -720,6 +747,47 @@ export type Database = {
           },
         ]
       }
+      push_subscriptions: {
+        Row: {
+          auth: string
+          created_at: string
+          endpoint: string
+          id: string
+          last_sent_at: string | null
+          p256dh: string
+          staff_id: string
+          user_agent: string | null
+        }
+        Insert: {
+          auth: string
+          created_at?: string
+          endpoint: string
+          id?: string
+          last_sent_at?: string | null
+          p256dh: string
+          staff_id: string
+          user_agent?: string | null
+        }
+        Update: {
+          auth?: string
+          created_at?: string
+          endpoint?: string
+          id?: string
+          last_sent_at?: string | null
+          p256dh?: string
+          staff_id?: string
+          user_agent?: string | null
+        }
+        Relationships: [
+          {
+            foreignKeyName: "push_subscriptions_staff_id_fkey"
+            columns: ["staff_id"]
+            isOneToOne: false
+            referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       services: {
         Row: {
           category: string
@@ -765,6 +833,30 @@ export type Database = {
           show_price?: boolean
           slug?: string
           sort?: number
+        }
+        Relationships: []
+      }
+      site_content: {
+        Row: {
+          about_text: string
+          about_title: string
+          hero_text: string
+          id: boolean
+          updated_at: string
+        }
+        Insert: {
+          about_text?: string
+          about_title?: string
+          hero_text?: string
+          id?: boolean
+          updated_at?: string
+        }
+        Update: {
+          about_text?: string
+          about_title?: string
+          hero_text?: string
+          id?: boolean
+          updated_at?: string
         }
         Relationships: []
       }
