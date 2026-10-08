@@ -59,7 +59,7 @@
 | 0.7 | Supabase CLI: `supabase init` و `supabase link` | A | ✅ |
 | 0.8 | Cloudflare Workers + OpenNext: الإعداد و `deploy.yml` (تشغيل يدوي). **النشر نفسه مؤجّل للإطلاق** (D-09، مهمة 7.0) | A | ✅ |
 | 0.9 | Labels (`task`، `request`، `bug`، `needs-backend`، `needs-frontend`، `contract-change`) + Issue لكل مهمة + [GitHub Project](https://github.com/users/heba-dev-debug/projects/1) | A+B | ✅ |
-| 0.10 | الفحص التلقائي (`ci.yml`): lint، types، اختبارات القاعدة، build | A | ⬜ |
+| 0.10 | الفحص التلقائي (`ci.yml`): lint، types، اختبارات القاعدة، build | A | ✅ (يدوي بس لحد الإطلاق؛ بـ 7.0 بنضيف `pull_request`) |
 | 0.11 | صفحات الخطأ (`app/error.tsx`، `app/global-error.tsx`) + فحص المفاتيح | A | ✅ |
 
 **جاهز لما:** `npm run dev` بيشتغل عند الاثنين، وفي صفحة فاضية على رابط Cloudflare.

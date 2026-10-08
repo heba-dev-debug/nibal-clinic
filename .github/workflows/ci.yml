@@ -1,11 +1,10 @@
-# Checks every pull request and every push to main (task 0.10): lint, types, the database tests and a build.
-# It deploys nothing; deploying stays manual (deploy.yml, D-09).
+# Checks the code (task 0.10): lint, types, the database tests and a build. It deploys nothing (deploy.yml, D-09).
+# Manual only until launch (7.0): nothing may use Actions minutes on its own. Run it from Actions → CI → Run workflow;
+# until then, run the same four checks locally before every PR. At launch, add `pull_request:` and `push: [main]`.
 name: CI
 
 on:
-  pull_request:
-  push:
-    branches: [main]
+  workflow_dispatch:
 
 concurrency:
   group: ci-${{ github.ref }}
