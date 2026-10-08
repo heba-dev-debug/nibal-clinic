@@ -316,7 +316,7 @@ export type BookAppointmentResult = { number: number; startsAt: string; clinicNa
 | `respondToProposal({ token, accept })` | المريض بيقبل الوقت المقترح (← مؤكَّد) أو بيرفضه (← ملغى) |
 | `cancelByToken(token)` | المريض بيلغي من رابط الموعد الخاص (حسب `cancel_before_hours`، D-33) |
 | `cancelMyAppointment(id)` | المريض بيلغي موعد قادم (حسب سياسة الإلغاء) |
-| `signUp` / `signIn` / `signOut` / `requestPasswordReset` / `updatePassword` | الحسابات |
+| `signUp` / `signIn` / `signOut` / `requestPasswordReset` / `updatePassword` | الحسابات (D-35): الدخول برقم الموبايل أو الإيميل، والحساب بينعمل بدون تأكيد. رابط كلمة السر بيرجع على `/auth/callback` ← `/account/new-password` |
 | `lib/actions/admin/appointments.ts` | `acceptRequest`، `rejectRequest(reason?)`، `proposeNewTime(startsAt)`، `setStatus`، `createManualAppointment`، `reschedule`، **`cancelAppointment(id, reason?)`** (مع رسالة)، **`deleteAppointment(id)`** (للغلط، بدون رسالة، D-34) |
 | `lib/actions/admin/patients.ts` | `updatePatient`، `saveVisit` (المعاينة)، `saveProcedure` (`medical`) |
 | `lib/actions/admin/finance.ts` | `addPayment`، `addExpense`، `updateExpense`، `deleteExpense` (`finance`) |
