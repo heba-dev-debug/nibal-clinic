@@ -19,7 +19,7 @@ export default async function PatientFilePreview({ params, searchParams }: PageP
         <ChevronRight className="size-3.5" aria-hidden />
         المرضى
       </Link>
-      <PatientFileView file={file} services={services.map((s) => s.name.ar)} />
+      <PatientFileView file={file} services={services.map((s) => ({ id: s.id, name: s.name.ar }))} />
     </div>
   );
 }

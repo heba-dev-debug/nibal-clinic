@@ -7,13 +7,13 @@ import { Button } from "../Button";
 import StatusBadge from "../account/StatusBadge";
 import { formatClock, formatPhone } from "./admin-format";
 // MOCK until A's getToday / setStatus / completeWithPayment (#93)
-import { setStatus } from "@/lib/mocks/admin";
-import { completeWithPayment } from "@/lib/mocks/admin-tools";
+import { useAdminActions } from "./AdminActions";
 import type { AdminAppointment, Payment } from "@/lib/mocks/admin-types";
 
 // Task 5.18 "يومي": today's patients in order. The next one is on top; one tap for "وصل", one for "خلص",
 // and finishing asks right away how much was paid, so the money is recorded without opening the file.
 export default function TodayBoard({ appointments, patientHref, showClinic }: { appointments: AdminAppointment[]; patientHref: string; showClinic: boolean }) {
+  const { setStatus, completeWithPayment } = useAdminActions();
   const [list, setList] = useState(appointments);
   const [paying, setPaying] = useState<string | null>(null);
   const [amount, setAmount] = useState("");

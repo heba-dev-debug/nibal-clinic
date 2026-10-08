@@ -1,17 +1,16 @@
 "use client";
 
-import { useMemo, useState, useSyncExternalStore } from "react";
+import { useState, useSyncExternalStore } from "react";
 import { createPortal } from "react-dom";
 import { CircleCheck, Plus, UserPlus, X } from "lucide-react";
 import { Button } from "../Button";
 import PatientMessageButton from "./PatientMessageButton";
 import { formatClock, formatDay, formatPhone } from "./admin-format";
 import { toE164 } from "../booking/PhoneField";
-// MOCK until A's createManualAppointment (#91) and the slots route (#80)
-import { createManualAppointment } from "@/lib/mocks/admin-tools";
-import { getAvailableSlots, getOpenDays } from "@/lib/mocks/booking";
-import type { Clinic, ServiceCard } from "@/lib/mocks/types";
-import type { PatientMessage } from "@/lib/mocks/admin-types";
+import { useAdminActions } from "./AdminActions";
+import { useLoaded } from "./use-loaded";
+import type { PatientMessage } from "@/lib/actions/types";
+import type { Clinic, ServiceCard } from "@/lib/queries/types";
 
 type PatientLite = { id: string; name: string; phone: string };
 type Props = { patients: PatientLite[]; clinics: Clinic[]; services: ServiceCard[] };
@@ -47,6 +46,7 @@ export default function QuickAppointment({ patients, clinics, services }: Props)
 }
 
 function Dialog({ patients, clinics, services, onClose }: Props & { onClose: () => void }) {
+  const { createManualAppointment, openDays, slots: freeTimes } = useAdminActions();
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [q, setQ] = useState("");
   const [patient, setPatient] = useState<PatientLite | null>(null);
@@ -64,8 +64,9 @@ function Dialog({ patients, clinics, services, onClose }: Props & { onClose: () 
   const digits = query.replace(/\D/g, "").replace(/^0/, "");
   const matches = query.length >= 2 ? patients.filter((p) => p.name.includes(query) || (digits.length > 2 && p.phone.includes(digits))).slice(0, 5) : [];
   const clinicServices = services.filter((s) => s.clinicIds.includes(clinicId));
-  const days = useMemo(() => (clinicId && serviceId ? getOpenDays({ clinicId, serviceId, days: 21 }).filter((d) => d.open).slice(0, 10) : []), [clinicId, serviceId]);
-  const slots = useMemo(() => (date ? getAvailableSlots({ clinicId, serviceId, date }) : []), [clinicId, serviceId, date]);
+  const days = (useLoaded(clinicId && serviceId ? `${clinicId}|${serviceId}` : "", () => openDays({ clinicId, serviceId, days: 21 })) ?? [])
+    .filter((d) => d.open).slice(0, 10);
+  const slots = useLoaded(date ? `${clinicId}|${serviceId}|${date}` : "", () => freeTimes({ clinicId, serviceId, date })) ?? [];
 
   const newPhone = toE164(newPatient.phone.startsWith("+972") ? "+972" : "+970", newPatient.phone.replace(/^\+97[02]/, ""));
   const chosen = patient ?? (newPatient.name.trim().length >= 2 && newPhone ? { name: newPatient.name.trim(), phone: newPhone } : null);

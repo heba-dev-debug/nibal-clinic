@@ -4,7 +4,7 @@ import { useState, type FormEvent } from "react";
 import { Plus } from "lucide-react";
 import { Button } from "../Button";
 import { formatMoney, formatShortDate } from "./admin-format";
-import { addExpense } from "@/lib/mocks/admin"; // MOCK until A's lib/actions/admin/finance.ts
+import { useAdminActions } from "./AdminActions";
 import type { Expense, FinanceSummary } from "@/lib/mocks/admin-types";
 import type { Clinic } from "@/lib/mocks/types";
 
@@ -13,6 +13,7 @@ const field = "h-11 w-full rounded-field border border-border bg-background px-3
 
 // Task 5.13 (R-5): income, expenses, net and what patients still owe, per clinic; and adding an expense.
 export default function FinanceView({ summary, expenses: initial, clinics }: { summary: FinanceSummary; expenses: Expense[]; clinics: Clinic[] }) {
+  const { addExpense } = useAdminActions();
   const [expenses, setExpenses] = useState(initial);
   const [extra, setExtra] = useState(0);
   const [open, setOpen] = useState(false);

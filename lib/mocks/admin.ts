@@ -53,13 +53,14 @@ function build(): AdminAppointment[] {
       else status = r() < 0.85 ? "confirmed" : "requested";
       const startsAt = hebronToIso(date, hour, minute);
       list.push({
-        patientNotified: status !== "requested",
+        patientNotified: true, // a new request needs no message yet (D-26); the waiting proposal below does
         id: `ap${++number}`,
         number,
         startsAt,
         endsAt: new Date(new Date(startsAt).getTime() + service.durationMin * 60000).toISOString(),
         clinicId: clinic.id,
         clinicName: clinic.name,
+        serviceId: service.id,
         serviceName: service.name.ar,
         doctorName: DOCTOR,
         patient,

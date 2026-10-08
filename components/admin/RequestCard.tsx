@@ -1,22 +1,24 @@
 "use client";
 
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Link from "next/link";
 import { CalendarClock, MapPin, MessageSquareText, Phone } from "lucide-react";
 import { Button } from "../Button";
 import StatusBadge from "../account/StatusBadge";
 import PatientMessageButton from "./PatientMessageButton";
+import NotSentBadge from "./NotSentBadge";
 import { formatClock, formatDay, formatPhone } from "./admin-format";
-// MOCK until A's lib/actions/admin/appointments.ts and the slots route (#80)
-import { acceptRequest, proposeNewTime, rejectRequest } from "@/lib/mocks/admin";
-import { getAvailableSlots, getOpenDays } from "@/lib/mocks/booking";
-import type { AdminAppointment, PatientMessage } from "@/lib/mocks/admin-types";
+import { useAdminActions } from "./AdminActions";
+import { useLoaded } from "./use-loaded";
+import type { PatientMessage } from "@/lib/actions/types";
+import type { AdminAppointment } from "@/lib/queries/types";
 
 type Mode = "idle" | "propose" | "reject";
 
 // Task 5.3 (R-2): one booking request. Accept in one tap; propose another time or reject with a reason.
 // Every outcome ends with the ready WhatsApp message for the patient (D-26).
 export default function RequestCard({ request, patientHref }: { request: AdminAppointment; patientHref: string }) {
+  const { acceptRequest, proposeNewTime, rejectRequest, openDays, slots: freeTimes } = useAdminActions();
   const [a, setA] = useState(request);
   const [mode, setMode] = useState<Mode>("idle");
   const [pending, setPending] = useState<string | null>(null);
@@ -26,9 +28,10 @@ export default function RequestCard({ request, patientHref }: { request: AdminAp
   const [day, setDay] = useState("");
   const [slot, setSlot] = useState("");
 
-  const serviceId = "s1"; // A: the real request carries serviceId; the mock slots don't depend on it
-  const days = useMemo(() => (mode === "propose" ? getOpenDays({ clinicId: a.clinicId, serviceId, days: 14 }).filter((d) => d.open).slice(0, 8) : []), [mode, a.clinicId]);
-  const slots = useMemo(() => (day ? getAvailableSlots({ clinicId: a.clinicId, serviceId, date: day }) : []), [day, a.clinicId]);
+  const { clinicId, serviceId } = a;
+  const days = (useLoaded(mode === "propose" ? `${clinicId}|${serviceId}` : "", () => openDays({ clinicId, serviceId, days: 14 })) ?? [])
+    .filter((d) => d.open).slice(0, 8);
+  const slots = useLoaded(day ? `${clinicId}|${serviceId}|${day}` : "", () => freeTimes({ clinicId, serviceId, date: day })) ?? [];
 
   async function run(kind: string, action: () => ReturnType<typeof acceptRequest>) {
     setPending(kind);
@@ -58,6 +61,7 @@ export default function RequestCard({ request, patientHref }: { request: AdminAp
         </div>
         <div className="flex flex-col items-end gap-1">
           <StatusBadge status={a.status} />
+          {!a.patientNotified && !message && <NotSentBadge />}
           <span className="text-[11px] text-muted-foreground" dir="ltr">#{a.number}{a.source === "phone" ? " · هاتف" : ""}</span>
         </div>
       </div>
@@ -165,7 +169,7 @@ export default function RequestCard({ request, patientHref }: { request: AdminAp
 
       {message && (
         <div className="mt-5">
-          <PatientMessageButton appointmentId={a.id} message={message} />
+          <PatientMessageButton appointmentId={a.id} message={message} onSent={() => setA({ ...a, patientNotified: true })} />
         </div>
       )}
 
