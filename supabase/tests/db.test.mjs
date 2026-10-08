@@ -8,7 +8,17 @@ import { join } from "node:path";
 const root = process.cwd();
 const db = new PGlite({ extensions: { btree_gist } });
 
-// What Supabase provides that plain Postgres doesn't: the API roles, auth.users and auth.uid() (the signed-in user).
+// What Supabase provides that plain Postgres doesn't: the API roles, auth.users and auth.uid() (the signed-in user),
+// and the two Storage tables the migrations add rows and policies to.
+const STORAGE = `
+  create schema storage;
+  create table storage.buckets (id text primary key, name text not null, public boolean default false,
+    file_size_limit bigint, allowed_mime_types text[]);
+  create table storage.objects (id uuid primary key default gen_random_uuid(), bucket_id text references storage.buckets (id),
+    name text, owner uuid);
+  alter table storage.objects enable row level security;
+  grant usage on schema storage to anon, authenticated, service_role;
+  grant select, insert, update, delete on storage.objects to anon, authenticated;`;
 await db.exec(`
   create role anon; create role authenticated; create role service_role;
   create schema auth; create table auth.users (id uuid primary key);
@@ -16,6 +26,7 @@ await db.exec(`
     as $$ select nullif(current_setting('request.jwt.claim.sub', true), '')::uuid $$;
   grant usage on schema public, auth to anon, authenticated, service_role;
   set timezone = 'UTC';
+  ${STORAGE}
 `);
 
 const dir = join(root, "supabase", "migrations");
@@ -493,6 +504,18 @@ expect("the owner sees all announcements (3)", (await seen(OWNER, "public.announ
 await rejects("an announcement can't end before it starts", `insert into public.announcements (text, starts_at, ends_at) values ('غلط', now(), now() - interval '1 hour')`);
 await rejects("an announcement needs text", `insert into public.announcements (text) values ('  ')`);
 
+// ---------- 5.23, 6.1: the photos of "حالاتنا" in Storage ----------
+const bucket = await one(`select public, file_size_limit from storage.buckets where id = 'gallery'`);
+expect("the gallery bucket exists, public, 2 MB a photo", bucket?.public === true && Number(bucket.file_size_limit) === 2097152);
+const photo = (bucketId = "gallery") => `insert into storage.objects (bucket_id, name) values ('${bucketId}', 'cases/x.webp')`;
+expect("the owner uploads a case photo", (await changed(OWNER, photo())) === 1);
+await refused("reception uploads a case photo", RECEPTION, photo());
+await refused("a visitor uploads a case photo", null, photo());
+await db.exec(`insert into storage.buckets (id, name) values ('other', 'other')`);
+await refused("the owner can't upload to another bucket through this rule", OWNER, photo("other"));
+expect("reception can't remove a case photo", (await changed(RECEPTION, `delete from storage.objects where bucket_id = 'gallery'`)) === 0);
+expect("the owner removes a case photo", (await changed(OWNER, `delete from storage.objects where bucket_id = 'gallery'`)) === 1);
+
 const rls = (await db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`)).rows;
 expect("RLS on every table" + (rls.length ? ` (missing: ${rls.map((r) => r.relname)})` : ""), rls.length === 0);
 
@@ -501,7 +524,8 @@ const dev = new PGlite({ extensions: { btree_gist } });
 await dev.exec(`create role anon; create role authenticated; create role service_role;
   create schema auth; create table auth.users (id uuid primary key);
   create function auth.uid() returns uuid language sql stable as $$ select null::uuid $$;
-  grant usage on schema public, auth to anon, authenticated, service_role; set timezone = 'UTC';`);
+  grant usage on schema public, auth to anon, authenticated, service_role; set timezone = 'UTC';
+  ${STORAGE}`);
 for (const f of readdirSync(dir).sort()) await dev.exec(readFileSync(join(dir, f), "utf8"));
 await dev.exec(readFileSync(join(root, "supabase", "seed.sql"), "utf8"));
 let devOk = true;

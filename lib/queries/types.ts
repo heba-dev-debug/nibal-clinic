@@ -237,3 +237,6 @@ export type DoctorSession = VisitingDay & { id: string; doctorId: string };
 /** A closed time (5.7, 5.17). clinicId null = both clinics. */
 export type TimeOffItem = { id: string; clinicId: string | null; clinicName: string | null; startsAt: string; endsAt: string; reason: string | null };
 export type BookingRules = { minNoticeHours: number; maxDaysAhead: number; proposalHoldHours: number; cancelBeforeHours: number };
+
+/** A case as the dashboard sees it (5.23, D-19): hidden ones too, with the consent. */
+export type GalleryAdminItem = GalleryItem & { consentConfirmed: boolean; consentNote: string | null; visible: boolean };
