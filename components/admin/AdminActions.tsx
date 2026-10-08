@@ -43,6 +43,9 @@ export type AdminActions = {
   }) => Result<Visit>;
   markProcedureDone: (id: string) => Result<{ id: string }>;
   updatePatient: (input: { id: string; name: string; phone: string; birthDate?: string | null; generalNotes?: string | null }) => Result<{ id: string }>;
+  // notifications on this device (3.6)
+  savePushDevice: (input: { endpoint: string; keys: { p256dh: string; auth: string }; userAgent?: string }) => Result<null>;
+  sendTestPush: () => Result<{ sent: number }>;
 };
 
 // ---------- the preview's stand-ins: nothing is stored ----------
@@ -95,6 +98,14 @@ const mockActions: AdminActions = {
   async updatePatient(input) {
     await wait(300);
     return { ok: true, data: { id: input.id } };
+  },
+  async savePushDevice() {
+    return { ok: true, data: null };
+  },
+  // the preview has no server keys: show the same notification locally instead
+  async sendTestPush() {
+    new Notification("الإشعارات شغّالة ✓", { body: "هيك رح يوصلك كل طلب موعد جديد.", dir: "rtl", lang: "ar" });
+    return { ok: true, data: { sent: 1 } };
   },
 };
 

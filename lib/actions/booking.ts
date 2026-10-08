@@ -1,6 +1,8 @@
 "use server";
 
 // Booking Server Actions (tasks 3.4, 1.5). The browser calls these; the server decides what is free (D-30).
+import { after } from "next/server";
+import { newRequestMessage, pushToStaff } from "@/lib/notify/push";
 import { getAvailableSlots, getOpenDays } from "@/lib/queries";
 import { createPublicClient } from "@/lib/supabase/public";
 import type { Slot } from "@/lib/queries/types";
@@ -40,7 +42,9 @@ export async function bookAppointment(input: BookAppointmentInput): Promise<Acti
   if (!answer.ok) {
     return { ok: false, error: { code: answer.error, message: BOOKING_ERRORS[answer.error] ?? UNKNOWN } };
   }
-  // TODO(3.6): Web Push to the doctor. TODO(3.9): answer.access_token goes into the patient's WhatsApp message.
+  // D-26: a notification on the doctor's phone, after the patient already has the answer (never slows booking).
+  after(() => pushToStaff(newRequestMessage({ number: answer.number, startsAt: answer.starts_at, clinicName: answer.clinic_name })));
+  // TODO(3.9): answer.access_token goes into the patient's WhatsApp message.
   return { ok: true, data: { number: answer.number, startsAt: answer.starts_at, clinicName: answer.clinic_name, status: "requested" } };
 }
 

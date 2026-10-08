@@ -1,0 +1,69 @@
+// New-request notifications on the doctor's phone (task 3.6, D-26). Server only.
+// A booking comes from a visitor without an account, so this reads the devices with the secret key: it only ever
+// sends to staff who can see appointments, and the message says no patient name (it shows on a locked screen).
+import "server-only";
+
+import { createAdminClient } from "@/lib/supabase/admin";
+import { sendPush, type Vapid } from "./web-push";
+
+function vapid(): Vapid | null {
+  const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
+  const privateKey = process.env.VAPID_PRIVATE_KEY;
+  if (!publicKey || !privateKey) return null;
+  return { publicKey, privateKey, subject: process.env.VAPID_SUBJECT || "mailto:clinic@example.com" };
+}
+
+export type PushMessage = { title: string; body: string; url: string; tag?: string };
+
+/** Sends to every device of the given staff (default: everyone who handles appointments). Never throws. */
+export async function pushToStaff(message: PushMessage, staffIds?: string[]): Promise<{ sent: number; failed: number }> {
+  const keys = vapid();
+  if (!keys) {
+    console.warn("Web Push is off: set NEXT_PUBLIC_VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY (3.6).");
+    return { sent: 0, failed: 0 };
+  }
+  try {
+    const supabase = createAdminClient();
+    let q = supabase.from("push_subscriptions").select("id, endpoint, p256dh, auth, staff!inner (role, permissions, is_active)")
+      .eq("staff.is_active", true);
+    if (staffIds) q = q.in("staff_id", staffIds);
+    const { data, error } = await q;
+    if (error) throw error;
+    const devices = (data as unknown as { id: string; endpoint: string; p256dh: string; auth: string; staff: { role: string; permissions: string[] } }[])
+      .filter((d) => staffIds || d.staff.role === "owner" || d.staff.permissions.includes("appointments"));
+
+    const payload = JSON.stringify(message);
+    const results = await Promise.all(
+      devices.map(async (d) => {
+        try {
+          return { id: d.id, status: await sendPush(d, payload, keys) };
+        } catch (e) {
+          console.error("Push failed", e);
+          return { id: d.id, status: 0 };
+        }
+      }),
+    );
+    // 404/410: that browser turned notifications off or was reset; forget it.
+    const gone = results.filter((r) => r.status === 404 || r.status === 410).map((r) => r.id);
+    if (gone.length) await supabase.from("push_subscriptions").delete().in("id", gone);
+    const ok = results.filter((r) => r.status >= 200 && r.status < 300).map((r) => r.id);
+    if (ok.length) await supabase.from("push_subscriptions").update({ last_sent_at: new Date().toISOString() }).in("id", ok);
+    return { sent: ok.length, failed: results.length - ok.length };
+  } catch (e) {
+    console.error("Couldn't send the notifications", e);
+    return { sent: 0, failed: 0 };
+  }
+}
+
+const fmt = (iso: string, o: Intl.DateTimeFormatOptions) =>
+  new Intl.DateTimeFormat("ar-PS-u-nu-latn", { timeZone: "Asia/Hebron", ...o }).format(new Date(iso));
+
+/** "طلب موعد جديد · #1024" / "الخميس 15 أكتوبر، 9:30 ص · عيادة المغيّر". No patient name (locked screens). */
+export function newRequestMessage(r: { number: number; startsAt: string; clinicName: string }): PushMessage {
+  return {
+    title: `طلب موعد جديد · #${r.number}`,
+    body: `${fmt(r.startsAt, { weekday: "long", day: "numeric", month: "long" })}، ${fmt(r.startsAt, { hour: "numeric", minute: "2-digit" })} · ${r.clinicName}`,
+    url: "/admin/requests",
+    tag: `request-${r.number}`,
+  };
+}
