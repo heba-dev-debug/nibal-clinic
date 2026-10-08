@@ -105,7 +105,7 @@ app/dev/                  صفحات فحص للتطوير
 | 3.9 | رابط الموعد الخاص (D-33): `access_token_hash`، `getAppointmentByToken`، `cancelByToken`، والرابط بكل `patientMessage` | B بيربط `/a/[token]` | ⬜ |
 | 4.1 | الحسابات: `signUp`، `signIn`، `signOut`، نسيت كلمة السر (D-35). الرابط بيرجع على `/auth/callback` | B بيعمل صفحة `/account/new-password` و زر الخروج | 🔄 |
 | — | `getMyAppointments()` (فيها `proposed`)، `cancelMyAppointment()` | صفحة مواعيدي | ⬜ |
-| 5.1 | حماية `/admin`: `middleware.ts` (الزائر ← الدخول)، `requirePermission()`، و RLS | | ⬜ |
+| 5.1 | حماية `/admin`: `middleware.ts` (الزائر ← الدخول)، `requirePermission()`، و RLS | أول حساب (المالكة): `npm run staff:owner -- --email … --name "…"`. الخروج: `/admin/logout` | 🔄 |
 
 ### الأسبوع 4: عقد لوحة التحكم (B بيبلّش الشكل)
 | # | المهمة | الحالة |
