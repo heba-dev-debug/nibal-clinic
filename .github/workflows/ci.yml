@@ -1,0 +1,47 @@
+# Checks the code (task 0.10): lint, types, the database tests and a build. It deploys nothing (deploy.yml, D-09).
+# Manual only until launch (7.0): nothing may use Actions minutes on its own. Run it from Actions → CI → Run workflow;
+# until then, run the same four checks locally before every PR. At launch, add `pull_request:` and `push: [main]`.
+name: CI
+
+on:
+  workflow_dispatch:
+
+concurrency:
+  group: ci-${{ github.ref }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    env:
+      # Public values only (the same as deploy.yml): the pages read the clinic, services and hours while building.
+      NEXT_PUBLIC_SUPABASE_URL: ${{ vars.NEXT_PUBLIC_SUPABASE_URL }}
+      NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
+    steps:
+      - uses: actions/checkout@v4
+
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+          cache: npm
+
+      - run: npm ci
+
+      - name: Lint
+        run: npm run lint
+
+      # PageProps and LayoutProps come from Next.js; a fresh checkout has to generate them first.
+      - name: Types
+        run: |
+          npx next typegen
+          npx tsc --noEmit
+
+      # All migrations and the seed on an in-memory Postgres (PGlite), then the test list. No Supabase needed.
+      - name: Database tests
+        run: npm run test:db
+
+      - name: Build
+        run: npm run build
