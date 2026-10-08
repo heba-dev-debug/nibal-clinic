@@ -99,13 +99,13 @@ app/dev/                  صفحات فحص للتطوير
 ### الأسبوع 3: الإشعارات والحسابات
 | # | المهمة | ملاحظات | الحالة |
 |---|---|---|---|
-| 3.6 | **Web Push للدكتورة** بكل طلب جديد (القسم 4): `lib/notify/push.ts`، service worker، `push_subscriptions`، وزر التفعيل باللوحة | | ⬜ |
-| 3.7 | **رسائل المريض الجاهزة** (`lib/notify/messages.ts`) و `patientMessage` بكل إجراء، و `markPatientNotified()` | الرسالة لكل حدث | ⬜ |
+| 3.6 | **Web Push للدكتورة** بكل طلب جديد (القسم 4): `lib/notify/push.ts`، service worker، `push_subscriptions`، وزر التفعيل باللوحة | | ✅ |
+| 3.7 | **رسائل المريض الجاهزة** (`lib/notify/messages.ts`) و `patientMessage` بكل إجراء، و `markPatientNotified()` | الرسالة لكل حدث | ✅ |
 | 3.8 | `getProposal(token)` و `respondToProposal()` حقيقيين، و`pg_cron` لانتهاء المهلة | B بيربط صفحة الرد | ⬜ |
 | 3.9 | رابط الموعد الخاص (D-33): `access_token_hash`، `getAppointmentByToken`، `cancelByToken`، والرابط بكل `patientMessage` | B بيربط `/a/[token]` | ⬜ |
-| 4.1 | الحسابات: `signUp`، `signIn`، `signOut`، نسيت كلمة السر (D-35). الرابط بيرجع على `/auth/callback` | B بيعمل صفحة `/account/new-password` و زر الخروج | 🔄 |
+| 4.1 | الحسابات: `signUp`، `signIn`، `signOut`، نسيت كلمة السر (D-35). الرابط بيرجع على `/auth/callback` | B بيعمل صفحة `/account/new-password` و زر الخروج | ✅ |
 | — | `getMyAppointments()` (فيها `proposed`)، `cancelMyAppointment()` | صفحة مواعيدي | ⬜ |
-| 5.1 | حماية `/admin`: `middleware.ts` (الزائر ← الدخول)، `requirePermission()`، و RLS | أول حساب (المالكة): `npm run staff:owner -- --email … --name "…"`. الخروج: `/admin/logout` | 🔄 |
+| 5.1 | حماية `/admin`: `middleware.ts` (الزائر ← الدخول)، `requirePermission()`، و RLS | أول حساب (المالكة): `npm run staff:owner -- --email … --name "…"`. الخروج: `/admin/logout` | ✅ |
 
 ### الأسبوع 4: عقد لوحة التحكم (B بيبلّش الشكل)
 | # | المهمة | الحالة |
