@@ -1172,6 +1172,8 @@ export type Database = {
         Returns: Json
       }
       cancel_by_token: { Args: { p_token: string }; Returns: Json }
+      cancel_my_appointment: { Args: { p_id: string }; Returns: Json }
+      respond_to_my_proposal: { Args: { p_id: string; p_accept: boolean }; Returns: Json }
       expire_proposals: { Args: never; Returns: number }
       get_appointment_by_token: { Args: { p_token: string }; Returns: Json }
       get_available_slots: {

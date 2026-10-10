@@ -3,7 +3,6 @@
 // Patient Server Actions: accounts (4.1), "مواعيدي" (4.3), proposed time (3.8), private link (3.9).
 import { headers } from "next/headers";
 import { isEmail, isInternalEmail, loginEmails, phoneEmail } from "@/lib/auth/login";
-import * as mocks from "@/lib/queries/mock-source";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
@@ -128,8 +127,36 @@ export async function updatePassword(input: { password: string }): Promise<Actio
   return { ok: true, data: null };
 }
 
+/** "مواعيدي": the signed-in patient cancels their own upcoming appointment (4.3), the same rule as the link. */
 export async function cancelMyAppointment(id: string): Promise<ActionResult<{ id: string }>> {
-  return mocks.cancelMyAppointment(id); // TODO(4.3): own appointment only, before cancel_before_hours
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("cancel_my_appointment", { p_id: id });
+  const answer = data as { ok: true } | { ok: false; error: "too_soon" | "invalid_input"; hours?: number } | null;
+  if (error || !answer) {
+    console.error("cancel_my_appointment failed", error);
+    return fail("unknown", UNKNOWN);
+  }
+  if (!answer.ok) {
+    return fail(answer.error, answer.error === "too_soon"
+      ? `الإلغاء من الموقع متاح حتى ${answer.hours ?? 24} ساعة قبل الموعد. تواصل مع العيادة عبر واتساب لإلغائه.`
+      : "لم يعد بالإمكان إلغاء هذا الموعد. حدّث الصفحة، أو تواصل مع العيادة عبر واتساب.");
+  }
+  return { ok: true, data: { id } };
+}
+
+/** "مواعيدي": accept or decline the time the clinic proposed, by appointment id (the account has no link token). */
+export async function respondToMyProposal(input: { id: string; accept: boolean }): Promise<ActionResult<{ state: "accepted" | "declined" }>> {
+  const supabase = await createClient();
+  const { data, error } = await supabase.rpc("respond_to_my_proposal", { p_id: input.id, p_accept: input.accept });
+  const answer = data as { ok: true; state: "accepted" | "declined" } | { ok: false; error: string } | null;
+  if (error || !answer) {
+    console.error("respond_to_my_proposal failed", error);
+    return fail("unknown", UNKNOWN);
+  }
+  if (!answer.ok) {
+    return fail("proposal_expired", "انتهت مهلة الرد على هذا الوقت، أو تمّ الرد عليه من قبل. تواصل مع العيادة عبر واتساب لاختيار وقت جديد.");
+  }
+  return { ok: true, data: { state: answer.state } };
 }
 
 export async function respondToProposal(input: { token: string; accept: boolean }): Promise<ActionResult<{ state: "accepted" | "declined" }>> {
