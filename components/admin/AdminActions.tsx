@@ -46,6 +46,9 @@ export type AdminActions = {
   // notifications on this device (3.6)
   savePushDevice: (input: { endpoint: string; keys: { p256dh: string; auth: string }; userAgent?: string }) => Result<null>;
   sendTestPush: () => Result<{ sent: number }>;
+  // my own account: email and password ("حسابي")
+  changeMyEmail: (input: { email: string; back: "/admin/account" | "/account" }) => Result<{ email: string }>;
+  changeMyPassword: (input: { password: string }) => Result<null>;
 };
 
 // ---------- the preview's stand-ins: nothing is stored ----------
@@ -103,6 +106,14 @@ const mockActions: AdminActions = {
     return { ok: true, data: null };
   },
   // the preview has no server keys: show the same notification locally instead
+  async changeMyEmail(input) {
+    await wait(400);
+    return { ok: true, data: { email: input.email } };
+  },
+  async changeMyPassword() {
+    await wait(400);
+    return { ok: true, data: null };
+  },
   async sendTestPush() {
     new Notification("الإشعارات شغّالة ✓", { body: "هيك رح يوصلك كل طلب موعد جديد.", dir: "rtl", lang: "ar" });
     return { ok: true, data: { sent: 1 } };

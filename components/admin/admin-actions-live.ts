@@ -8,6 +8,7 @@ import {
 import { addExpense, addPayment } from "@/lib/actions/admin/finance";
 import { markProcedureDone, saveVisit, updatePatient } from "@/lib/actions/admin/patients";
 import { savePushDevice, sendTestPush } from "@/lib/actions/admin/push";
+import { changeEmail, updatePassword } from "@/lib/actions/account";
 import { closeTime, fetchAffected, fetchSearch } from "@/lib/actions/admin/tools";
 import { fetchAvailableSlots, fetchOpenDays } from "@/lib/actions/booking";
 
@@ -33,4 +34,6 @@ export const liveAdminActions: AdminActions = {
   updatePatient,
   savePushDevice,
   sendTestPush,
+  changeMyEmail: changeEmail,
+  changeMyPassword: updatePassword,
 };
