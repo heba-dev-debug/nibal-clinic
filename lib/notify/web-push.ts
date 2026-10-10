@@ -1,6 +1,6 @@
 // Web Push with Web Crypto only (task 3.6, D-26), so it runs the same on Cloudflare Workers and in Node.
 // RFC 8291 (message encryption, aes128gcm) and RFC 8292 (VAPID). No imports on purpose: the test runs this file
-// directly with Node (supabase/tests/web-push.test.mjs).
+// directly with Node (`npm run test:push`, supabase/tests/web-push.test.mjs).
 //
 // Keys: VAPID_PUBLIC_KEY is the raw P-256 public key (65 bytes), VAPID_PRIVATE_KEY the private scalar (32 bytes),
 // both base64url, the same format as `npx web-push generate-vapid-keys`.

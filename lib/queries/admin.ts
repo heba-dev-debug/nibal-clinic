@@ -9,7 +9,7 @@ import { when } from "@/lib/messages";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, hebronDay, hebronToIso, hebronToday } from "./time";
 import type {
-  AdminAppointment, AppointmentStatus, BookingRules, GalleryAdminItem, Cashbox, DashboardStats, DoctorOption, DoctorSession, Expense,
+  AdminAppointment, AppointmentStatus, BookingRules, DoctorAdmin, GalleryAdminItem, Cashbox, DashboardStats, DoctorOption, DoctorSession, Expense,
   FinanceSummary, PatientFile, PatientSummary, Payment, SearchHit, ServiceAdmin, Staff, StaffMember, TimeOffItem,
   Visit, VisitingDoctor,
 } from "./types";
@@ -474,6 +474,14 @@ export async function getDoctorOptions(): Promise<DoctorOption[]> {
   const supabase = await createClient();
   const rows = must(await supabase.from("doctors").select("id, name, is_visiting").order("sort"), "doctors");
   return rows.map((d) => ({ id: d.id, name: d.name, isVisiting: d.is_visiting }));
+}
+
+/** Every doctor, hidden ones too (5.6). */
+export async function getDoctorsAdmin(): Promise<DoctorAdmin[]> {
+  await requirePermission("settings");
+  const supabase = await createClient();
+  const rows = must(await supabase.from("doctors").select("id, name, title, bio, is_visiting, is_visible").order("sort"), "doctors");
+  return rows.map((d) => ({ id: d.id, name: d.name, title: d.title, bio: d.bio, isVisiting: d.is_visiting, visible: d.is_visible }));
 }
 
 /** Visiting doctors (D-28) and the names of the services they do. */

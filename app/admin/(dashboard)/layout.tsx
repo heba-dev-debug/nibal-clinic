@@ -30,6 +30,8 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
           newRequests={requests.filter((r) => r.status === "requested").length}
           patients={patients.map((p) => ({ id: p.id, name: p.name, phone: p.phone }))}
           services={services}
+          permissions={staff.permissions}
+          logoutHref="/admin/logout"
         >
           {children}
         </AdminShell>

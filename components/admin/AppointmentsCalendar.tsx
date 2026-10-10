@@ -9,7 +9,7 @@ import PatientMessageButton from "./PatientMessageButton";
 import NotSentBadge from "./NotSentBadge";
 import { formatClock, formatDay, formatPhone, hebronDate } from "./admin-format";
 // MOCK until A's lib/actions/admin/appointments.ts
-import { useAdminActions } from "./AdminActions";
+import { useAdminActions, useRequestHandled } from "./AdminActions";
 import type { AdminAppointment, PatientMessage } from "@/lib/mocks/admin-types";
 import type { AppointmentStatus } from "@/lib/mocks/types";
 
@@ -51,6 +51,7 @@ type CalendarProps = { appointments: AdminAppointment[]; today: string; patientH
 // Task 5.3: day / week / month with status colors; tap an appointment for details and status changes.
 export default function AppointmentsCalendar({ appointments: initial, today, patientHref, showClinic }: CalendarProps) {
   const { cancelAppointment, deleteAppointment, setStatus } = useAdminActions();
+  const requestHandled = useRequestHandled();
   const [appointments, setAppointments] = useState(initial);
   const [view, setView] = useState<View>("week");
   const [cursor, setCursor] = useState(today);
@@ -102,6 +103,7 @@ export default function AppointmentsCalendar({ appointments: initial, today, pat
     const result = await cancelAppointment(selected.id, reason);
     setPending(null);
     if (result.ok) {
+      if (selected.status === "requested") requestHandled();
       update(result.data.appointment);
       setMessage(result.data.patientMessage);
       setRemoving(null);
@@ -116,6 +118,7 @@ export default function AppointmentsCalendar({ appointments: initial, today, pat
     const result = await deleteAppointment(selected.id);
     setPending(null);
     if (result.ok) {
+      if (selected.status === "requested") requestHandled();
       setAppointments((list) => list.filter((x) => x.id !== selected.id));
       setSelected(null);
       setRemoving(null);

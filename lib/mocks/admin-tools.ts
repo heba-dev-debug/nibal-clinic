@@ -108,7 +108,7 @@ export async function getDebtors(opts: { clinicId?: string } = {}): Promise<Pati
 }
 
 export function debtText(p: PatientSummary): string {
-  return `مرحبًا ${first(p.name)}، نتمنّى أن تكون بخير. نودّ تذكيرك بلطف بمبلغ ${p.balance} شيكل متبقٍ من علاجك في عيادة نبال محاسنة. يمكنك تسديده في زيارتك القادمة. شكرًا لك.`;
+  return `مرحبًا ${first(p.name)}، نتمنّى أن تكون بخير. نودّ تذكيرك بلطف بمبلغ ${p.balance} شيكل متبقٍ من علاجك في عيادة الدكتورة نبال محاسنة. يمكنك تسديده في زيارتك القادمة. شكرًا لك.`;
 }
 
 export type Cashbox = { total: number; byMethod: { method: Payment["method"]; amount: number }[]; byClinic: { clinicName: string; amount: number }[]; expenses: number };
