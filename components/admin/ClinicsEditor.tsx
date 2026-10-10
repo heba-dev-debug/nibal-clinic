@@ -86,7 +86,7 @@ export default function ClinicsEditor({ clinics: initial, timeOff: initialOff = 
               <p className="mt-2 text-muted-foreground">{c.area}{c.address ? ` · ${c.address}` : ""}</p>
               <p className="mt-2">{formatDays(c.days)}</p>
               <p className="text-muted-foreground" dir="ltr"><span className="block text-start">{c.opensAt} – {c.closesAt}</span></p>
-              {!c.address && <p className="mt-3 text-xs text-accent">العنوان ورابط الخريطة لسا فاضيين.</p>}
+              {!c.address && <p className="mt-3 text-xs text-accent">العنوان لسا فاضي.</p>}
             </li>
           ),
         )}
@@ -153,8 +153,7 @@ function ClinicForm({ clinic, busy, onSave, onCancel }: { clinic: Clinic; busy: 
       <form onSubmit={(e) => { e.preventDefault(); onSave(c); }} className="grid gap-3 sm:grid-cols-2">
         <label className="text-xs sm:col-span-2">الاسم<input value={c.name} onChange={(e) => setC({ ...c, name: e.target.value })} className={`${field} mt-1`} /></label>
         <label className="text-xs sm:col-span-2">العنوان<input value={c.address ?? ""} onChange={(e) => setC({ ...c, address: e.target.value || null })} className={`${field} mt-1`} /></label>
-        <label className="text-xs">رابط الخريطة<input value={c.mapUrl ?? ""} onChange={(e) => setC({ ...c, mapUrl: e.target.value || null })} dir="ltr" placeholder="https://maps.google.com/…" className={`${field} mt-1`} /></label>
-        <label className="text-xs">هاتف العيادة<input value={c.phone ?? ""} onChange={(e) => setC({ ...c, phone: e.target.value || null })} dir="ltr" placeholder="+970…" className={`${field} mt-1`} /></label>
+        <label className="text-xs sm:col-span-2">هاتف العيادة<input value={c.phone ?? ""} onChange={(e) => setC({ ...c, phone: e.target.value || null })} dir="ltr" placeholder="+970…" className={`${field} mt-1`} /></label>
         <fieldset className="text-xs sm:col-span-2">
           <legend>أيام الدوام</legend>
           <div className="mt-1.5 flex flex-wrap gap-2">
