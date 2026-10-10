@@ -63,7 +63,7 @@ export default function Header({ name, announcement }: { name: string; announcem
             href="/account"
             aria-label="حسابي"
             title="حسابي"
-            className={`hidden size-10 place-items-center rounded-full transition-colors md:grid ${
+            className={`grid size-11 place-items-center rounded-full transition-colors md:size-10 ${
               overlay ? "bg-primary-foreground/15 hover:bg-primary-foreground/25" : "hover:bg-muted"
             }`}
           >
