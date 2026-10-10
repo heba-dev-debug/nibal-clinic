@@ -45,5 +45,5 @@ export function closureMessage(a: AdminAppointment, reason: string, token: strin
 }
 
 export function debtText(p: PatientSummary): string {
-  return `مرحبًا ${first(p.name)}، نتمنّى أن تكون بخير. نودّ تذكيرك بلطف بمبلغ ${p.balance} شيكل متبقٍ من علاجك في عيادة نبال محاسنة. يمكنك تسديده في زيارتك القادمة. شكرًا لك.`;
+  return `مرحبًا ${first(p.name)}، نتمنّى أن تكون بخير. نودّ تذكيرك بلطف بمبلغ ${p.balance} شيكل متبقٍ من علاجك في عيادة الدكتورة نبال محاسنة. يمكنك تسديده في زيارتك القادمة. شكرًا لك.`;
 }

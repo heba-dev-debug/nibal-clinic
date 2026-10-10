@@ -43,5 +43,9 @@ jobs:
       - name: Database tests
         run: npm run test:db
 
+      # The doctor's notifications: encryption and signature against Node's own crypto (3.6).
+      - name: Web Push tests
+        run: npm run test:push
+
       - name: Build
         run: npm run build

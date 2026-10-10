@@ -1,17 +1,18 @@
 "use client";
 
-import { useState, type ReactNode } from "react";
+import { useCallback, useState, type ReactNode } from "react";
 import Image from "next/image";
 import Link from "next/link";
 import { usePathname, useSearchParams } from "next/navigation";
-import { BellRing, CalendarDays, CalendarOff, Ellipsis, Images, Inbox, LayoutDashboard, Settings, Users, Wallet, type LucideIcon } from "lucide-react";
+import { BellRing, CalendarDays, CalendarOff, Ellipsis, Images, Inbox, LayoutDashboard, LogOut, Settings, Users, Wallet, type LucideIcon } from "lucide-react";
 import ClinicSwitcher from "./ClinicSwitcher";
 import EnablePushButton from "./EnablePushButton";
 import AdminSearch from "./AdminSearch";
 import QuickAppointment from "./QuickAppointment";
-import type { Clinic, ServiceCard } from "@/lib/mocks/types"; // MOCK until #80
+import { RequestHandledProvider } from "./AdminActions";
+import type { Clinic, Permission, ServiceCard } from "@/lib/queries/types";
 
-type NavItem = { href: string; label: string; icon: LucideIcon; badge?: number };
+type NavItem = { href: string; label: string; icon: LucideIcon; badge?: number; needs: Permission };
 
 type AdminShellProps = {
   /** "/admin" in the real dashboard, "/dev/admin-preview" for the preview. */
@@ -22,26 +23,39 @@ type AdminShellProps = {
   /** For the "+ موعد" dialog (D-29). */
   patients: { id: string; name: string; phone: string }[];
   services: ServiceCard[];
+  /** What this person may open (D-27); pages without it stay out of the menu. Leave out = everything (preview). */
+  permissions?: Permission[];
+  /** Where "خروج" posts to (the real dashboard: "/admin/logout"). Leave out = no button (preview). */
+  logoutHref?: string;
   children: ReactNode;
 };
 
 // The dashboard frame: a side menu on wide screens, a bottom tab bar on the phone (the doctor uses both).
-export default function AdminShell({ base, clinics, userName, newRequests, patients, services, children }: AdminShellProps) {
+export default function AdminShell({ base, clinics, userName, newRequests, patients, services, permissions, logoutHref, children }: AdminShellProps) {
   const pathname = usePathname();
+  // The badge goes down as soon as she answers a request, without reloading. A fresh count from the server
+  // (after a navigation that refetches the layout) replaces it.
+  const [handled, setHandled] = useState({ base: newRequests, n: 0 });
+  const requestsBadge = Math.max(0, newRequests - (handled.base === newRequests ? handled.n : 0));
+  const markHandled = useCallback(
+    () => setHandled((h) => ({ base: newRequests, n: (h.base === newRequests ? h.n : 0) + 1 })),
+    [newRequests],
+  );
   const params = useSearchParams();
   const qs = params.get("clinic") ? `?clinic=${params.get("clinic")}` : "";
 
-  const nav: NavItem[] = [
-    { href: base, label: "الرئيسية", icon: LayoutDashboard },
-    { href: `${base}/requests`, label: "الطلبات", icon: Inbox, badge: newRequests },
-    { href: `${base}/calendar`, label: "التقويم", icon: CalendarDays },
-    { href: `${base}/patients`, label: "المرضى", icon: Users },
-    { href: `${base}/finance`, label: "المالية", icon: Wallet },
-    { href: `${base}/reminders`, label: "تذكير بكرة", icon: BellRing },
-    { href: `${base}/close`, label: "إغلاق يوم أو وقت", icon: CalendarOff },
-    { href: `${base}/cases`, label: "حالاتنا (قبل وبعد)", icon: Images },
-    { href: `${base}/settings`, label: "الإعدادات", icon: Settings },
-  ];
+  // `needs` matches each page's pageAccess() in app/admin/(dashboard)
+  const nav: NavItem[] = ([
+    { href: base, label: "الرئيسية", icon: LayoutDashboard, needs: "appointments" },
+    { href: `${base}/requests`, label: "الطلبات", icon: Inbox, badge: requestsBadge, needs: "appointments" },
+    { href: `${base}/calendar`, label: "التقويم", icon: CalendarDays, needs: "appointments" },
+    { href: `${base}/patients`, label: "المرضى", icon: Users, needs: "patients" },
+    { href: `${base}/finance`, label: "المالية", icon: Wallet, needs: "finance" },
+    { href: `${base}/reminders`, label: "تذكير بكرة", icon: BellRing, needs: "appointments" },
+    { href: `${base}/close`, label: "إغلاق يوم أو وقت", icon: CalendarOff, needs: "settings" },
+    { href: `${base}/cases`, label: "حالاتنا (قبل وبعد)", icon: Images, needs: "settings" },
+    { href: `${base}/settings`, label: "الإعدادات", icon: Settings, needs: "settings" },
+  ] satisfies NavItem[]).filter((item) => !permissions || permissions.includes(item.needs));
   // Phone: four tabs + "المزيد" for the rest.
   const tabs = nav.slice(0, 4);
   const more = nav.slice(4);
@@ -78,7 +92,10 @@ export default function AdminShell({ base, clinics, userName, newRequests, patie
             ))}
           </ul>
         </nav>
-        <div className="border-t border-border px-5 py-4 text-xs text-muted-foreground">{userName}</div>
+        <div className="flex items-center justify-between gap-2 border-t border-border px-5 py-4 text-xs text-muted-foreground">
+          {userName}
+          {logoutHref && <LogoutButton href={logoutHref} />}
+        </div>
       </aside>
 
       <div className="flex min-w-0 flex-1 flex-col">
@@ -98,7 +115,9 @@ export default function AdminShell({ base, clinics, userName, newRequests, patie
           </div>
         </header>
 
-        <main className="flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-10">{children}</main>
+        <main className="flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-10">
+          <RequestHandledProvider value={markHandled}>{children}</RequestHandledProvider>
+        </main>
       </div>
 
       {/* Bottom tabs (phone) */}
@@ -113,6 +132,12 @@ export default function AdminShell({ base, clinics, userName, newRequests, patie
                 </Link>
               </li>
             ))}
+            {logoutHref && (
+              <li className="flex items-center justify-between border-t border-border px-3 pt-3 pb-1 text-xs text-muted-foreground">
+                {userName}
+                <LogoutButton href={logoutHref} />
+              </li>
+            )}
           </ul>
         )}
         <ul className="grid grid-cols-5">
@@ -145,5 +170,17 @@ export default function AdminShell({ base, clinics, userName, newRequests, patie
         </ul>
       </nav>
     </div>
+  );
+}
+
+// A form, not a link: Next.js prefetches links, and a prefetched logout would sign her out by itself.
+function LogoutButton({ href }: { href: string }) {
+  return (
+    <form action={href} method="post">
+      <button type="submit" className="inline-flex items-center gap-1.5 text-xs text-muted-foreground hover:text-destructive">
+        <LogOut className="size-3.5" strokeWidth={1.5} aria-hidden />
+        خروج
+      </button>
+    </form>
   );
 }

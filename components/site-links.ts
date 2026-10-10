@@ -14,7 +14,7 @@ export const BOOK_HREF = "/book";
 // sessionStorage key: /book hands the request summary to /book/done.
 export const LAST_REQUEST_KEY = "nc:last-request";
 
-export const WHATSAPP_GREETING = "مرحبًا، أودّ الاستفسار عن موعد في عيادة نبال محاسنة.";
+export const WHATSAPP_GREETING = "مرحبًا، أودّ الاستفسار عن موعد في عيادة الدكتورة نبال محاسنة.";
 
 // wa.me wants the number without "+" (D-15 numbers always carry the country code).
 export function whatsappUrl(number: string, text?: string): string {

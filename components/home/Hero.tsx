@@ -12,7 +12,7 @@ export default function Hero({ name, title, subtitle, text }: HeroProps) {
     <section id="home" className="relative isolate flex h-[92svh] min-h-[660px] max-h-[1000px] items-end overflow-hidden">
       <Image
         src="/images/clinic-interior.webp"
-        alt="غرفة العلاج في عيادة نبال محاسنة"
+        alt="غرفة العلاج في عيادة الدكتورة نبال محاسنة"
         fill
         priority
         sizes="100vw"

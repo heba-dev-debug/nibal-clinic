@@ -118,3 +118,11 @@ export function AdminActionsProvider({ actions, children }: { actions: AdminActi
 export function useAdminActions(): AdminActions {
   return useContext(Ctx);
 }
+
+// "One new request fewer": the request cards call it after accepting, rejecting or proposing, and AdminShell
+// lowers the badge on "الطلبات" right away (no reload).
+const Handled = createContext<() => void>(() => {});
+export const RequestHandledProvider = Handled.Provider;
+export function useRequestHandled(): () => void {
+  return useContext(Handled);
+}

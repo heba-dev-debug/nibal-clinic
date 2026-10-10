@@ -4,6 +4,7 @@ import ClinicsEditor from "@/components/admin/ClinicsEditor";
 import StaffEditor from "@/components/admin/StaffEditor";
 import BookingSettings from "@/components/admin/BookingSettings";
 import DoctorsEditor from "@/components/admin/DoctorsEditor";
+import DoctorInfoEditor from "@/components/admin/DoctorInfoEditor";
 import SiteContentEditor from "@/components/admin/SiteContentEditor";
 // MOCK until A's lib/queries/admin (permission "settings"; staff is owner only, D-27)
 import { getClinics } from "@/lib/mocks/clinics";
@@ -25,6 +26,11 @@ export default async function SettingsPreview() {
       <SettingsTabs
         tabs={[
           { key: "services", label: "الخدمات والأسعار", content: <ServicesEditor services={services} clinics={clinics} doctors={mockDoctors} serviceDoctor={SERVICE_DOCTOR} /> },
+          {
+            key: "doctor-info",
+            label: "الأطباء",
+            content: <DoctorInfoEditor doctors={mockDoctors.map((d) => ({ id: d.id, name: d.name, title: d.title, bio: "", isVisiting: d.id !== "d1", visible: true }))} />,
+          },
           { key: "doctors", label: "الأطباء الزائرين", content: <DoctorsEditor doctors={visitingDoctors()} sessions={sessions} clinics={clinics} today={hebronToday()} /> },
           { key: "site", label: "محتوى الموقع", content: <SiteContentEditor content={content} announcement={announcement} actions={{ saveSiteContent: saveSiteContentAction, saveAnnouncement: saveAnnouncementAction }} /> },
           { key: "clinics", label: "العيادات والدوام", content: <ClinicsEditor clinics={clinics} /> },

@@ -8,7 +8,7 @@ import StatusBadge from "../account/StatusBadge";
 import PatientMessageButton from "./PatientMessageButton";
 import NotSentBadge from "./NotSentBadge";
 import { formatClock, formatDay, formatPhone } from "./admin-format";
-import { useAdminActions } from "./AdminActions";
+import { useAdminActions, useRequestHandled } from "./AdminActions";
 import { useLoaded } from "./use-loaded";
 import type { PatientMessage } from "@/lib/actions/types";
 import type { AdminAppointment } from "@/lib/queries/types";
@@ -19,6 +19,7 @@ type Mode = "idle" | "propose" | "reject";
 // Every outcome ends with the ready WhatsApp message for the patient (D-26).
 export default function RequestCard({ request, patientHref }: { request: AdminAppointment; patientHref: string }) {
   const { acceptRequest, proposeNewTime, rejectRequest, openDays, slots: freeTimes } = useAdminActions();
+  const requestHandled = useRequestHandled();
   const [a, setA] = useState(request);
   const [mode, setMode] = useState<Mode>("idle");
   const [pending, setPending] = useState<string | null>(null);
@@ -39,6 +40,7 @@ export default function RequestCard({ request, patientHref }: { request: AdminAp
     const result = await action();
     setPending(null);
     if (result.ok) {
+      if (a.status === "requested") requestHandled();
       setA(result.data.appointment);
       setMessage(result.data.patientMessage);
       setMode("idle");

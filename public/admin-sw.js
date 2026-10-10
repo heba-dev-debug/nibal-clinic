@@ -2,7 +2,7 @@
 // opens the dashboard when the doctor taps it. No caching: the dashboard always loads fresh.
 
 self.addEventListener("push", (event) => {
-  let data = { title: "عيادة نبال محاسنة", body: "", url: "/admin" };
+  let data = { title: "عيادة الدكتورة نبال محاسنة", body: "", url: "/admin" };
   try {
     data = { ...data, ...event.data.json() };
   } catch {

@@ -233,6 +233,8 @@ export type SearchHit =
 /** A service as the doctor edits it: hidden ones too, and who performs it. */
 export type ServiceAdmin = ServiceCard & { description: string; visible: boolean; doctorIds: string[] };
 export type DoctorOption = { id: string; name: string; isVisiting: boolean };
+/** A doctor as the settings edit them (5.6). The services they do are chosen per service (5.5). */
+export type DoctorAdmin = DoctorOption & { title: string; bio: string; visible: boolean };
 export type VisitingDoctor = { id: string; name: string; title: string; serviceNames: string[] };
 export type DoctorSession = VisitingDay & { id: string; doctorId: string };
 /** A closed time (5.7, 5.17). clinicId null = both clinics. */

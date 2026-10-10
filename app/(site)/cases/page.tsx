@@ -7,7 +7,7 @@ import { getGallery } from "@/lib/queries";
 
 export const metadata: Metadata = {
   title: "حالاتنا | نبال محاسنة",
-  description: "صور قبل وبعد لحالات من عيادة نبال محاسنة: تبييض، تلبيس، تقويم وغيرها، بموافقة المرضى.",
+  description: "صور قبل وبعد لحالات من عيادة الدكتورة نبال محاسنة: تبييض، تلبيس، تقويم وغيرها، بموافقة المرضى.",
   alternates: { canonical: "/cases" },
 };
 

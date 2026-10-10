@@ -248,6 +248,25 @@ export async function deleteDoctorSession(id: string): Promise<ActionResult<{ id
   });
 }
 
+// ---------- doctors (5.6) ----------
+
+/** Name, title and a short bio. A hidden doctor can't be booked and doesn't show on the site. */
+export async function updateDoctor(input: { id: string; name: string; title: string; bio: string; visible: boolean }): Promise<ActionResult<{ id: string }>> {
+  return guarded("update_doctor", async () => {
+    await requirePermission("settings");
+    const name = input.name.trim();
+    if (name.length < 2) return fail("invalid_input", "اكتبي اسم الطبيب.");
+    const supabase = await createClient();
+    const { error, count } = await supabase
+      .from("doctors")
+      .update({ name, title: input.title.trim().slice(0, 120), bio: input.bio.trim().slice(0, 1000), is_visible: input.visible }, { count: "exact" })
+      .eq("id", input.id);
+    if (error) throw error;
+    refreshSite();
+    return count ? { ok: true, data: { id: input.id } } : fail("invalid_input");
+  });
+}
+
 // ---------- booking rules (5.10) ----------
 
 export async function saveBookingRules(input: BookingRules): Promise<ActionResult<BookingRules>> {

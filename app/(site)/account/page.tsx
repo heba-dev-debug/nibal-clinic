@@ -1,5 +1,6 @@
 import type { Metadata } from "next";
 import AppointmentCard from "@/components/account/AppointmentCard";
+import SignOutButton from "@/components/account/SignOutButton";
 import { ButtonLink } from "@/components/Button";
 import { Eyebrow } from "@/components/SectionHeading";
 import { BOOK_HREF } from "@/components/site-links";
@@ -25,9 +26,12 @@ export default async function AccountPage() {
           <Eyebrow>حسابي</Eyebrow>
           <h1 className="text-4xl">مواعيدي</h1>
         </div>
-        <ButtonLink href={BOOK_HREF} arrow>
-          طلب موعد جديد
-        </ButtonLink>
+        <div className="flex items-center gap-5">
+          <SignOutButton />
+          <ButtonLink href={BOOK_HREF} arrow>
+            طلب موعد جديد
+          </ButtonLink>
+        </div>
       </div>
 
       {appointments.length === 0 ? (

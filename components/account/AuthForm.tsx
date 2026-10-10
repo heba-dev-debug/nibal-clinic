@@ -7,15 +7,16 @@ import { Button } from "../Button";
 import WhatsAppIcon from "../WhatsAppIcon";
 import PhoneField, { toE164 } from "../booking/PhoneField";
 import { whatsappUrl } from "../site-links";
-import { requestPasswordReset, signIn, signUp } from "@/lib/actions/account";
+import { requestPasswordReset, signIn, signUp, updatePassword } from "@/lib/actions/account";
 
-type Mode = "login" | "register" | "reset";
+export type AuthMode = "login" | "register" | "reset" | "new-password";
 
 const field =
   "h-12 w-full rounded-field border border-border bg-card px-4 text-[15px] focus:border-primary focus:outline-none aria-[invalid=true]:border-destructive";
 
 // Task 4.2. onSubmit + useState (not <form action>): React 19 clears the fields after an error otherwise.
-export default function AuthForm({ mode, whatsapp }: { mode: Mode; whatsapp: string }) {
+// "new-password": after the link in the email (/auth/callback signed them in), they choose a new password.
+export default function AuthForm({ mode, whatsapp }: { mode: AuthMode; whatsapp: string }) {
   const router = useRouter();
   const params = useSearchParams();
   const [login, setLogin] = useState("");
@@ -23,19 +24,22 @@ export default function AuthForm({ mode, whatsapp }: { mode: Mode; whatsapp: str
   const [phone, setPhone] = useState({ code: "+970", local: "" });
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
+  const [confirm, setConfirm] = useState("");
+  const [sent, setSent] = useState(false);
   const [errors, setErrors] = useState<Record<string, string>>({});
   const [message, setMessage] = useState("");
   const [pending, setPending] = useState(false);
 
   function validate() {
     const next: Record<string, string> = {};
-    if (mode !== "register" && login.trim().length < 5) next.login = "اكتب رقم الموبايل أو البريد الإلكتروني.";
+    if ((mode === "login" || mode === "reset") && login.trim().length < 5) next.login = "اكتب رقم الموبايل أو البريد الإلكتروني.";
     if (mode === "register") {
       if (name.trim().length < 2) next.name = "اكتب اسمك (حرفان على الأقل).";
       if (!toE164(phone.code, phone.local)) next.phone = "اكتب رقم موبايل صحيح، مثل 0591234567.";
       if (email && !/^\S+@\S+\.\S+$/.test(email)) next.email = "البريد الإلكتروني غير صحيح.";
     }
     if (mode !== "reset" && password.length < 8) next.password = "كلمة السر 8 أحرف على الأقل.";
+    if (mode === "new-password" && !next.password && confirm !== password) next.confirm = "كلمتا السر غير متطابقتين.";
     setErrors(next);
     return Object.keys(next).length === 0;
   }
@@ -50,8 +54,15 @@ export default function AuthForm({ mode, whatsapp }: { mode: Mode; whatsapp: str
         ? await signIn({ login: login.trim(), password })
         : mode === "register"
           ? await signUp({ name: name.trim(), phone: toE164(phone.code, phone.local)!, email: email.trim(), password })
-          : await requestPasswordReset({ login: login.trim() });
+          : mode === "reset"
+            ? await requestPasswordReset({ login: login.trim() })
+            : await updatePassword({ password });
     setPending(false);
+    // "forgot password" stays here: the next step is in their email, not on another page
+    if (result.ok && mode === "reset") {
+      setSent(true);
+      return;
+    }
     if (result.ok) {
       const next = params.get("next");
       router.push(next && next.startsWith("/") && !next.startsWith("//") ? next : "/account");
@@ -68,6 +79,15 @@ export default function AuthForm({ mode, whatsapp }: { mode: Mode; whatsapp: str
       </p>
     );
   const a11y = (key: string) => ({ "aria-invalid": !!errors[key], "aria-describedby": errors[key] ? `auth-${key}-error` : undefined });
+
+  if (sent) {
+    return (
+      <div role="status" className="rounded-field bg-secondary px-4 py-4 text-sm leading-relaxed">
+        بعتنالك رابط على بريدك الإلكتروني. افتحه من نفس الجهاز واختر كلمة سر جديدة.
+        <span className="mt-2 block text-xs text-muted-foreground">ما وصلك؟ شوف مجلد الرسائل غير المرغوبة، أو جرّب بعد دقيقة.</span>
+      </div>
+    );
+  }
 
   return (
     <form onSubmit={onSubmit} noValidate className="flex flex-col gap-5">
@@ -91,7 +111,7 @@ export default function AuthForm({ mode, whatsapp }: { mode: Mode; whatsapp: str
             {err("email")}
           </div>
         </>
-      ) : (
+      ) : mode === "new-password" ? null : (
         <div>
           <label htmlFor="auth-login" className="mb-2 block text-sm">رقم الموبايل أو البريد الإلكتروني</label>
           <input id="auth-login" dir="ltr" autoComplete="username" value={login} onChange={(e) => setLogin(e.target.value)} className={`${field} text-right`} {...a11y("login")} />
@@ -102,7 +122,7 @@ export default function AuthForm({ mode, whatsapp }: { mode: Mode; whatsapp: str
       {mode !== "reset" && (
         <div>
           <div className="mb-2 flex items-center justify-between">
-            <label htmlFor="auth-password" className="text-sm">كلمة السر</label>
+            <label htmlFor="auth-password" className="text-sm">{mode === "new-password" ? "كلمة السر الجديدة" : "كلمة السر"}</label>
             {mode === "login" && (
               <Link href="/account/reset-password" className="text-xs text-primary hover:underline">
                 نسيت كلمة السر؟
@@ -123,6 +143,14 @@ export default function AuthForm({ mode, whatsapp }: { mode: Mode; whatsapp: str
         </div>
       )}
 
+      {mode === "new-password" && (
+        <div>
+          <label htmlFor="auth-confirm" className="mb-2 block text-sm">أعد كتابة كلمة السر</label>
+          <input id="auth-confirm" type="password" dir="ltr" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={field} {...a11y("confirm")} />
+          {err("confirm")}
+        </div>
+      )}
+
       {message && (
         <div role="alert" className="rounded-field border border-accent/40 bg-accent/10 px-4 py-3 text-sm">
           {message}
@@ -136,16 +164,16 @@ export default function AuthForm({ mode, whatsapp }: { mode: Mode; whatsapp: str
       )}
 
       <Button type="submit" size="lg" arrow pending={pending} className="mt-1 w-full">
-        {mode === "login" ? "تسجيل الدخول" : mode === "register" ? "إنشاء الحساب" : "أرسل رابط الاستعادة"}
+        {mode === "login" ? "تسجيل الدخول" : mode === "register" ? "إنشاء الحساب" : mode === "reset" ? "أرسل رابط الاستعادة" : "حفظ كلمة السر"}
       </Button>
 
-      <p className="text-center text-sm text-muted-foreground">
+      {mode !== "new-password" && <p className="text-center text-sm text-muted-foreground">
         {mode === "register" ? (
           <>لديك حساب؟ <Link href="/account/login" className="text-primary hover:underline">سجّل الدخول</Link></>
         ) : (
           <>ليس لديك حساب؟ <Link href="/account/register" className="text-primary hover:underline">أنشئ حسابًا</Link></>
         )}
-      </p>
+      </p>}
     </form>
   );
 }
