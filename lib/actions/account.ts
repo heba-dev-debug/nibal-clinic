@@ -127,6 +127,30 @@ export async function updatePassword(input: { password: string }): Promise<Actio
   return { ok: true, data: null };
 }
 
+/**
+ * A new email for the signed-in account (the doctor from "حسابي" in the dashboard, task 5.1). Supabase sends a
+ * confirmation link to the new address (and, with Secure Email Change on, to the old one too); the email changes
+ * only after that. `back` is where the link lands afterwards.
+ */
+export async function changeEmail(input: { email: string; back: "/admin/account" | "/account" }): Promise<ActionResult<{ email: string }>> {
+  const email = input.email.trim().toLowerCase();
+  if (!/^\S+@\S+\.\S+$/.test(email) || isInternalEmail(email)) return fail("invalid_input", "البريد الإلكتروني غير صحيح.");
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  if (!claims?.claims.sub) return fail("forbidden", "انتهت الجلسة. سجّل الدخول من جديد.");
+  if (claims.claims.email === email) return fail("invalid_input", "هذا هو بريدك الحالي.");
+  const back = input.back === "/admin/account" ? "/admin/account" : "/account";
+  const emailRedirectTo = `${await siteOrigin()}/auth/callback?next=${encodeURIComponent(`${back}?email=changed`)}`;
+  const { error } = await supabase.auth.updateUser({ email }, { emailRedirectTo });
+  if (error?.code === "email_exists") return fail("phone_taken", "هذا البريد مستعمل لحساب ثاني.");
+  if (error?.status === 429) return fail("rate_limited", TOO_MANY);
+  if (error) {
+    console.error("changeEmail failed", error);
+    return fail("unknown", UNKNOWN);
+  }
+  return { ok: true, data: { email } };
+}
+
 /** "مواعيدي": the signed-in patient cancels their own upcoming appointment (4.3), the same rule as the link. */
 export async function cancelMyAppointment(id: string): Promise<ActionResult<{ id: string }>> {
   const supabase = await createClient();

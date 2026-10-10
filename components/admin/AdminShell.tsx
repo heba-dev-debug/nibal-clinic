@@ -93,7 +93,7 @@ export default function AdminShell({ base, clinics, userName, newRequests, patie
           </ul>
         </nav>
         <div className="flex items-center justify-between gap-2 border-t border-border px-5 py-4 text-xs text-muted-foreground">
-          {userName}
+          <Link href={`${base}/account${qs}`} title="حسابي: البريد وكلمة السر" className="hover:text-primary hover:underline">{userName}</Link>
           {logoutHref && <LogoutButton href={logoutHref} />}
         </div>
       </aside>
@@ -134,7 +134,7 @@ export default function AdminShell({ base, clinics, userName, newRequests, patie
             ))}
             {logoutHref && (
               <li className="flex items-center justify-between border-t border-border px-3 pt-3 pb-1 text-xs text-muted-foreground">
-                {userName}
+                <Link href={`${base}/account${qs}`} onClick={() => setMoreOpen(false)} className="hover:text-primary">{userName} · حسابي</Link>
                 <LogoutButton href={logoutHref} />
               </li>
             )}
