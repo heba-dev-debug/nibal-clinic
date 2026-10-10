@@ -5,17 +5,19 @@ import { CircleCheck } from "lucide-react";
 import { Button, ButtonLink } from "../Button";
 import { formatDate, formatTime } from "../format";
 import { BOOK_HREF } from "../site-links";
-import { respondToProposal } from "@/lib/actions/account";
+import { respondToMyProposal, respondToProposal } from "@/lib/actions/account";
 
 type ProposalResponseProps = {
-  token: string;
+  /** From a link (no account): the token in it. Signed in ("مواعيدي"): the appointment id instead. */
+  token?: string;
+  appointmentId?: string;
   clinicName: string;
   requestedStartsAt: string;
   proposedStartsAt: string;
 };
 
 // Task 3.8 (R-2): the doctor proposed another time. The new time is the hero; one tap to agree.
-export default function ProposalResponse({ token, clinicName, requestedStartsAt, proposedStartsAt }: ProposalResponseProps) {
+export default function ProposalResponse({ token, appointmentId, clinicName, requestedStartsAt, proposedStartsAt }: ProposalResponseProps) {
   const [pending, setPending] = useState<"accept" | "decline" | null>(null);
   const [state, setState] = useState<"open" | "accepted" | "declined">("open");
   const [error, setError] = useState("");
@@ -23,7 +25,7 @@ export default function ProposalResponse({ token, clinicName, requestedStartsAt,
   async function answer(accept: boolean) {
     setPending(accept ? "accept" : "decline");
     setError("");
-    const result = await respondToProposal({ token, accept });
+    const result = appointmentId ? await respondToMyProposal({ id: appointmentId, accept }) : await respondToProposal({ token: token ?? "", accept });
     setPending(null);
     if (result.ok) setState(result.data.state);
     else setError(result.error.message);

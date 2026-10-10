@@ -4,14 +4,16 @@ import SignOutButton from "@/components/account/SignOutButton";
 import { ButtonLink } from "@/components/Button";
 import { Eyebrow } from "@/components/SectionHeading";
 import { BOOK_HREF } from "@/components/site-links";
-// With the real getMyAppointments, a guest is sent to /account/login?next=/account first (4.1).
-import { getMyAppointments } from "@/lib/queries";
+import { redirect } from "next/navigation";
+import { getMyAppointments, getViewer } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "مواعيدي | نبال محاسنة", robots: { index: false } };
 
 const UPCOMING = ["proposed", "requested", "confirmed"];
 
+// Task 4.3: the signed-in patient's own appointments (RLS). A visitor signs in first and comes back here.
 export default async function AccountPage() {
+  if ((await getViewer()).kind === "guest") redirect("/account/login?next=/account");
   const appointments = await getMyAppointments();
   const upcoming = appointments
     .filter((a) => UPCOMING.includes(a.status))

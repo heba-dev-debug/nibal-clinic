@@ -516,6 +516,43 @@ await refused("the owner can't upload to another bucket through this rule", OWNE
 expect("reception can't remove a case photo", (await changed(RECEPTION, `delete from storage.objects where bucket_id = 'gallery'`)) === 0);
 expect("the owner removes a case photo", (await changed(OWNER, `delete from storage.objects where bucket_id = 'gallery'`)) === 1);
 
+// ---------- 4.3: "مواعيدي", the signed-in patient changes their own appointments ----------
+{
+  const mine = (await one(`select id from public.patients where user_id = '${PATIENT}'`)).id;
+  const other = (await one(`select id from public.patients where user_id is distinct from '${PATIENT}' limit 1`)).id;
+  const appt = async (patient, startsAt, status = "confirmed", extra = "") => (await one(`insert into public.appointments
+    (patient_id, clinic_id, service_id, doctor_id, starts_at, ends_at, status ${extra ? ", proposal_token_hash, proposal_expires_at, previous_starts_at" : ""})
+    select '${patient}', c.id, s.id, d.id, ${startsAt}, ${startsAt} + interval '30 minutes', '${status}' ${extra}
+    from public.clinics c, public.services s, public.doctors d
+    where c.slug = 'deir-abu-daif' and s.slug = 'cleaning' and d.slug = 'nibal-mahasneh' returning id`)).id;
+  const later = await appt(mine, `'2031-03-03 08:00+00'::timestamptz`);
+  const soon = await appt(mine, `now() + interval '2 hours'`);
+  const theirs = await appt(other, `'2031-03-03 10:00+00'::timestamptz`);
+  const proposed = await appt(mine, `'2031-03-04 08:00+00'::timestamptz`, "proposed", `, 'h1', now() + interval '1 day', '2031-03-04 07:00+00'`);
+  const declined = await appt(mine, `'2031-03-05 08:00+00'::timestamptz`, "proposed", `, 'h2', now() + interval '1 day', '2031-03-05 07:00+00'`);
+  const expired = await appt(mine, `'2031-03-06 08:00+00'::timestamptz`, "proposed", `, 'h3', now() - interval '1 minute', '2031-03-06 07:00+00'`);
+  const status = async (id) => (await one(`select status, cancelled_by from public.appointments where id = '${id}'`));
+
+  expect("the patient cancels their own upcoming appointment",
+    (await call(PATIENT, `public.cancel_my_appointment('${later}')`)).ok === true && (await status(later)).cancelled_by === "patient");
+  expect("cancelling it again → invalid_input", (await call(PATIENT, `public.cancel_my_appointment('${later}')`)).error === "invalid_input");
+  expect("too close to the time → too_soon", (await call(PATIENT, `public.cancel_my_appointment('${soon}')`)).error === "too_soon"
+    && (await status(soon)).status === "confirmed");
+  expect("someone else's appointment → invalid_input, untouched", (await call(PATIENT, `public.cancel_my_appointment('${theirs}')`)).error === "invalid_input"
+    && (await status(theirs)).status === "confirmed");
+  await refused("a visitor can't call it", null, `select public.cancel_my_appointment('${soon}')`);
+  expect("the patient accepts the proposed time",
+    (await call(PATIENT, `public.respond_to_my_proposal('${proposed}', true)`)).state === "accepted" && (await status(proposed)).status === "confirmed");
+  expect("the patient declines a proposed time",
+    (await call(PATIENT, `public.respond_to_my_proposal('${declined}', false)`)).state === "declined"
+    && (await status(declined)).status === "cancelled" && (await status(declined)).cancelled_by === "patient");
+  expect("an expired proposal → proposal_expired, and its time is freed",
+    (await call(PATIENT, `public.respond_to_my_proposal('${expired}', true)`)).error === "proposal_expired" && (await status(expired)).status === "cancelled");
+  expect("someone else's proposal → proposal_expired", (await call(RECEPTION, `public.respond_to_my_proposal('${proposed}', false)`)).error === "proposal_expired");
+  await refused("the helper isn't callable from the API", PATIENT, `select public.my_appointment_for_update('${soon}')`);
+  await db.exec(`delete from public.appointments where id in ('${later}', '${soon}', '${theirs}', '${proposed}', '${declined}', '${expired}')`);
+}
+
 // ---------- 3.6: the doctor's devices for notifications ----------
 const device = (user, endpoint) => `insert into public.push_subscriptions (staff_id, endpoint, p256dh, auth)
   select id, '${endpoint}', 'BKey', 'auth' from public.staff where user_id = '${user}'`;

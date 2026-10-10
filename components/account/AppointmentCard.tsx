@@ -39,10 +39,10 @@ export default function AppointmentCard({ appointment }: { appointment: MyAppoin
         {a.clinicName}
       </p>
 
-      {status === "proposed" && a.proposalToken && a.previousStartsAt ? (
+      {status === "proposed" && a.previousStartsAt ? (
         <div className="mt-5 border-t border-border pt-5">
           <ProposalResponse
-            token={a.proposalToken}
+            {...(a.proposalToken ? { token: a.proposalToken } : { appointmentId: a.id })}
             clinicName={a.clinicName}
             requestedStartsAt={a.previousStartsAt}
             proposedStartsAt={a.startsAt}

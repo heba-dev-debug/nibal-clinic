@@ -1,12 +1,12 @@
 // The read side of the contract (task 1.12). Pages and server components import from "@/lib/queries" only.
 // Server-only: called from Server Components; the browser goes through Server Actions in lib/actions.
 //
-// Functions whose tables exist read Supabase; the rest still return trial data from lib/mocks (mock-source.ts)
-// until their task lands. Only the inside of a function changes, never the signature, so no page changes.
+// Every function reads Supabase (the last trial data went with 4.3). lib/mocks is only for /dev/admin-preview now.
 import "server-only";
 
+import { getStaff } from "@/lib/auth/staff";
 import { createPublicClient } from "@/lib/supabase/public";
-import * as mocks from "./mock-source";
+import { createClient } from "@/lib/supabase/server";
 import { addDays, arabicTime, hebronToday, hhmm } from "./time";
 import type {
   Announcement, Clinic, ClinicSettings, DoctorCard, GalleryItem, MyAppointment, Proposal,
@@ -194,12 +194,47 @@ export async function getAvailableSlots(opts: { clinicId: string; serviceId: str
 
 // ---------- the patient (4.1, 3.8, 3.9) ----------
 
+/** Who is looking: a visitor, a signed-in patient, or the clinic's staff (D-27). Reads the session cookie. */
 export async function getViewer(): Promise<Viewer> {
-  return { kind: "guest" }; // TODO(4.1): from the Supabase session + staff
+  const staff = await getStaff();
+  if (staff) return { kind: "staff", name: staff.name, role: staff.role, permissions: staff.permissions };
+  const supabase = await createClient();
+  const { data: claims } = await supabase.auth.getClaims();
+  const userId = claims?.claims.sub;
+  if (!userId) return { kind: "guest" };
+  const { data: patient } = await supabase.from("patients").select("full_name").eq("user_id", userId).maybeSingle();
+  const metaName = (claims.claims.user_metadata as { full_name?: string } | undefined)?.full_name;
+  return { kind: "patient", name: patient?.full_name ?? metaName ?? "" };
 }
 
+const OPEN: MyAppointment["status"][] = ["requested", "proposed", "confirmed"];
+
+/** The signed-in patient's appointments, newest first (RLS: their own only). Empty for anyone else. */
 export async function getMyAppointments(): Promise<MyAppointment[]> {
-  return mocks.getMyAppointments(); // TODO(4.1): appointments of the signed-in patient (RLS)
+  const supabase = await createClient();
+  const [appointments, settings] = await Promise.all([
+    supabase
+      .from("appointments")
+      .select("id, number, starts_at, status, previous_starts_at, clinics (name), services (name), doctors (name)")
+      .order("starts_at", { ascending: false }),
+    createPublicClient().from("clinic_settings").select("cancel_before_hours").single(),
+  ]);
+  const rows = must(appointments, "my appointments");
+  // the same rule as cancel_my_appointment(): open, and not too close to the time
+  const cancelUntil = Date.now() + (settings.data?.cancel_before_hours ?? 24) * 3600_000;
+  return rows.map((a) => ({
+    id: a.id,
+    number: a.number,
+    startsAt: a.starts_at,
+    clinicName: a.clinics?.name ?? "",
+    serviceName: (a.services?.name as { ar?: string } | null)?.ar ?? "",
+    doctorName: a.doctors?.name ?? "",
+    status: a.status,
+    previousStartsAt: a.previous_starts_at,
+    // the account answers a proposal by id (respondToMyProposal); tokens are for links without an account
+    proposalToken: null,
+    canCancel: OPEN.includes(a.status) && Date.parse(a.starts_at) > cancelUntil,
+  }));
 }
 
 /** The reply link of a proposed time (3.8). null for a link that never existed. */
