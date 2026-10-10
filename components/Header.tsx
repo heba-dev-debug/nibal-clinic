@@ -3,7 +3,7 @@
 import { useEffect, useState } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { ArrowLeft, Megaphone } from "lucide-react";
+import { ArrowLeft, Megaphone, UserRound } from "lucide-react";
 import Logo from "./Logo";
 import MobileMenu from "./MobileMenu";
 import { BOOK_HREF, NAV_LINKS } from "./site-links";
@@ -58,6 +58,17 @@ export default function Header({ name, announcement }: { name: string; announcem
         </nav>
 
         <div className="flex items-center gap-2">
+          {/* "حسابي": a visitor lands on the login (with "create an account"), a patient on their appointments */}
+          <Link
+            href="/account"
+            aria-label="حسابي"
+            title="حسابي"
+            className={`hidden size-10 place-items-center rounded-full transition-colors md:grid ${
+              overlay ? "bg-primary-foreground/15 hover:bg-primary-foreground/25" : "hover:bg-muted"
+            }`}
+          >
+            <UserRound className="size-5" strokeWidth={1.5} aria-hidden />
+          </Link>
           {showBook && (
             <Link
               href={BOOK_HREF}

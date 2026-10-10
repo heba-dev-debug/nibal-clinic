@@ -39,7 +39,7 @@ export default function MobileMenu({ overlay }: { overlay: boolean }) {
           className="absolute inset-x-0 top-full bg-primary-deep text-primary-foreground shadow-lg"
         >
           <ul className="page-container py-2">
-            {[...NAV_LINKS, { href: BOOK_HREF, label: "حجز موعد" }].map((link) => (
+            {[...NAV_LINKS, { href: BOOK_HREF, label: "حجز موعد" }, { href: "/account", label: "حسابي ومواعيدي" }].map((link) => (
               <li key={link.href} className="border-b border-primary-foreground/10 last:border-0">
                 <Link
                   href={link.href}
