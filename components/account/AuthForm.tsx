@@ -5,6 +5,7 @@ import Link from "next/link";
 import { useRouter, useSearchParams } from "next/navigation";
 import { Button } from "../Button";
 import WhatsAppIcon from "../WhatsAppIcon";
+import PasswordInput from "../PasswordInput";
 import PhoneField, { toE164 } from "../booking/PhoneField";
 import { whatsappUrl } from "../site-links";
 import { requestPasswordReset, signIn, signUp, updatePassword } from "@/lib/actions/account";
@@ -129,10 +130,8 @@ export default function AuthForm({ mode, whatsapp }: { mode: AuthMode; whatsapp:
               </Link>
             )}
           </div>
-          <input
+          <PasswordInput
             id="auth-password"
-            type="password"
-            dir="ltr"
             autoComplete={mode === "login" ? "current-password" : "new-password"}
             value={password}
             onChange={(e) => setPassword(e.target.value)}
@@ -146,7 +145,7 @@ export default function AuthForm({ mode, whatsapp }: { mode: AuthMode; whatsapp:
       {mode === "new-password" && (
         <div>
           <label htmlFor="auth-confirm" className="mb-2 block text-sm">أعد كتابة كلمة السر</label>
-          <input id="auth-confirm" type="password" dir="ltr" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={field} {...a11y("confirm")} />
+          <PasswordInput id="auth-confirm" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={field} {...a11y("confirm")} />
           {err("confirm")}
         </div>
       )}

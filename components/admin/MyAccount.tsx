@@ -3,6 +3,7 @@
 import { useState, type FormEvent } from "react";
 import { CircleCheck, Mail, KeyRound } from "lucide-react";
 import { Button } from "../Button";
+import PasswordInput from "../PasswordInput";
 import { useAdminActions } from "./AdminActions";
 
 const field = "h-11 w-full rounded-field border border-border bg-background px-3 text-sm focus:border-primary focus:outline-none";
@@ -111,11 +112,11 @@ function PasswordForm() {
       <div className="mt-4 grid max-w-xl gap-3 sm:grid-cols-2">
         <label className="text-sm">
           كلمة سر جديدة
-          <input type="password" dir="ltr" autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={`${field} mt-1.5`} />
+          <span className="mt-1.5 block"><PasswordInput autoComplete="new-password" value={password} onChange={(e) => setPassword(e.target.value)} className={field} /></span>
         </label>
         <label className="text-sm">
           أعيدي كتابتها
-          <input type="password" dir="ltr" autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={`${field} mt-1.5`} />
+          <span className="mt-1.5 block"><PasswordInput autoComplete="new-password" value={confirm} onChange={(e) => setConfirm(e.target.value)} className={field} /></span>
         </label>
       </div>
       <div className="mt-4 flex flex-wrap items-center gap-3">
