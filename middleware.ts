@@ -8,6 +8,10 @@ import { missingPublicEnv, supabasePublishableKey, supabaseUrl } from "@/lib/sup
 let warnedMissingEnv = false;
 
 export async function middleware(request: NextRequest) {
+  // The /dev pages run on mocks for building and testing; the live site doesn't show them (7.0).
+  const devPage = request.nextUrl.pathname === "/dev" || request.nextUrl.pathname.startsWith("/dev/");
+  if (devPage && process.env.NODE_ENV === "production") return new NextResponse(null, { status: 404 });
+
   let response = NextResponse.next({ request });
 
   // Missing keys must not take the whole site down with an English error (task 0.11):
