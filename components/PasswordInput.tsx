@@ -6,7 +6,8 @@ import { Eye, EyeOff } from "lucide-react";
 // A password field with an eye button to show what was typed. `className` styles the input, like a plain <input>.
 export default function PasswordInput({ className = "", ...props }: Omit<InputHTMLAttributes<HTMLInputElement>, "type">) {
   const [shown, setShown] = useState(false);
-  const Icon = shown ? EyeOff : Eye;
+  // the icon shows the field's state: crossed out while hidden, open while shown
+  const Icon = shown ? Eye : EyeOff;
   return (
     <div className="relative" dir="ltr">
       <input {...props} type={shown ? "text" : "password"} dir="ltr" className={`${className} pr-11`} />
