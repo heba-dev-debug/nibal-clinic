@@ -26,7 +26,7 @@ export function appointmentMessage(a: AdminAppointment, kind: MessageKind, opts:
     case "accept":
       return `مرحبًا ${name}، تمّ تأكيد موعدك في ${a.clinicName} يوم ${when(a.startsAt)}. نراك قريبًا.${link}`;
     case "reject":
-      return `مرحبًا ${name}، نعتذر، لم نتمكّن من تأكيد موعدك يوم ${when(a.startsAt)}.${reason ? ` ${reason}` : ""} يسعدنا اختيار وقت آخر من الموقع.`;
+      return `مرحبًا ${name}، نعتذر، لم نتمكّن من تأكيد موعدك يوم ${when(a.startsAt)}${reason ? ` (${reason})` : ""}. يسعدنا اختيار وقت آخر من الموقع.`;
     case "propose":
       return `مرحبًا ${name}، نقترح موعدًا بديلًا في ${a.clinicName} يوم ${when(a.startsAt)}. للموافقة أو طلب وقت آخر افتح الرابط.${link}`;
     case "cancel":
