@@ -12,8 +12,11 @@ export const metadata: Metadata = { title: "مواعيدي | نبال محاسن
 const UPCOMING = ["proposed", "requested", "confirmed"];
 
 // Task 4.3: the signed-in patient's own appointments (RLS). A visitor signs in first and comes back here.
+// Staff who sign in from the site's login land here too: their place is the dashboard.
 export default async function AccountPage() {
-  if ((await getViewer()).kind === "guest") redirect("/account/login?next=/account");
+  const viewer = await getViewer();
+  if (viewer.kind === "guest") redirect("/account/login?next=/account");
+  if (viewer.kind === "staff") redirect("/admin");
   const appointments = await getMyAppointments();
   const upcoming = appointments
     .filter((a) => UPCOMING.includes(a.status))
