@@ -1,0 +1,90 @@
+# Encrypted backup of the production database, with a restore check every time (task 7.4, D-13, D-36).
+# Manual only until launch: Actions → Backup → Run workflow. At launch (7.9), uncomment `schedule` for one a day.
+# The dump is encrypted with the public key in .github/backup-public-key.asc before it is stored; only the private
+# key, kept offline by A, opens it. The plain dump never leaves this runner. Restoring: docs/BACKEND.md §9.
+name: Backup
+
+on:
+  workflow_dispatch:
+  # schedule:
+  #   - cron: "0 1 * * *" # 01:00 UTC: 3-4 in the morning in Hebron
+
+concurrency:
+  group: backup
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  backup:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    env:
+      # Session pooler address with the database password (Supabase → Connect → Session pooler). Secret.
+      SUPABASE_DB_URL: ${{ secrets.SUPABASE_DB_URL }}
+      LOCAL_DB_URL: postgresql://postgres:postgres@127.0.0.1:54322/postgres
+    steps:
+      - name: Only from main
+        if: github.ref != 'refs/heads/main'
+        run: |
+          echo "::error::Backups run from main only."
+          exit 1
+
+      - uses: actions/checkout@v4
+
+      - uses: supabase/setup-cli@v1
+        with:
+          version: 2.119.0
+
+      # Data includes the accounts (auth) and the gallery's file list (storage), not the photos themselves.
+      # The commit is saved too: a restore runs the migrations of that commit, then the data.
+      - name: Dump
+        run: |
+          mkdir backup
+          supabase db dump --db-url "$SUPABASE_DB_URL" --role-only -f backup/roles.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" -f backup/schema.sql
+          supabase db dump --db-url "$SUPABASE_DB_URL" --data-only -f backup/data.sql
+          psql "$SUPABASE_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -f scripts/backup-counts.sql > backup/counts.txt
+          echo "$GITHUB_SHA" > backup/commit.txt
+          ls -l backup
+
+      - name: Encrypt
+        run: |
+          name="nibal-clinic-db-$(TZ=Asia/Hebron date +%Y-%m-%d-%H%M)"
+          tar -czf - -C backup . \
+            | gpg --batch --yes --trust-model always --recipient-file .github/backup-public-key.asc \
+                --output "$name.tar.gz.gpg" --encrypt
+          echo "BACKUP_NAME=$name" >> "$GITHUB_ENV"
+
+      - name: Keep for 30 days
+        uses: actions/upload-artifact@v4
+        with:
+          name: ${{ env.BACKUP_NAME }}
+          path: ${{ env.BACKUP_NAME }}.tar.gz.gpg
+          retention-days: 30
+          compression-level: 0
+          if-no-files-found: error
+
+      # The restore check: a throwaway Supabase on this runner, the migrations of this commit, then the data,
+      # the same way a real restore would go. Then the row counts must match production's.
+      - name: Restore check
+        run: |
+          supabase start -x realtime,storage-api,imgproxy,kong,mailpit,postgrest,postgres-meta,studio,edge-runtime,logflare,vector,supavisor
+          supabase db reset --local --no-seed
+          # The two rows the migrations add themselves are in the data too.
+          psql "$LOCAL_DB_URL" -X -q -v ON_ERROR_STOP=1 \
+            -c "set session_replication_role = replica; delete from public.site_content; delete from storage.buckets;"
+          psql "$LOCAL_DB_URL" -X -q --single-transaction -v ON_ERROR_STOP=1 -f backup/data.sql > /dev/null
+          psql "$LOCAL_DB_URL" -X -A -t -v ON_ERROR_STOP=1 -f scripts/backup-counts.sql > restored-counts.txt
+          {
+            echo "### Backup: $BACKUP_NAME"
+            echo '```'
+            cat restored-counts.txt
+            echo '```'
+          } >> "$GITHUB_STEP_SUMMARY"
+          if ! diff backup/counts.txt restored-counts.txt; then
+            echo "::error::The restored copy doesn't match production (a booking during the backup can cause this; run it again)."
+            exit 1
+          fi
+          echo "Restore check passed."

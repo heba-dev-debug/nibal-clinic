@@ -218,3 +218,39 @@ app/dev/                  صفحات فحص للتطوير
 
 ## 8. بيستنى من العيادة ⏳
 عناوين العيادتين، سياسة الإلغاء، الموظفين، الصور، والدومين. القائمة الكاملة بـ [PLAN.md](PLAN.md#-بنستنى-من-العيادة).
+
+## 9. النسخة الاحتياطية (7.4، D-36)
+
+### أخذ نسخة
+**Actions** ← **Backup** ← **Run workflow** (من `main`). بعد تقريبًا 5 دقائق: ✅ يعني النسخة انحفظت **ونجحت تجربة استرجاعها**. تحت **Artifacts** بتلاقي `nibal-clinic-db-<التاريخ>` (بتضل 30 يوم).
+
+### المفتاح
+- **العام** بـ `.github/backup-public-key.asc`: بيشفّر بس، عادي يكون على GitHub.
+- **الخاص** (`nibal-clinic-backup-private.asc`) + كلمة السر: مش على GitHub ولا بأي محادثة. نسخة على فلاشة ونسخة بمكان ثاني آمن. بدونهم النسخ ما بتنفتح.
+
+### فتح نسخة (بـ Git Bash)
+```bash
+gpg --import nibal-clinic-backup-private.asc
+```
+(مرة وحدة على الجهاز.) بعدين بعد تنزيل الـ Artifact وفك الـ zip:
+```bash
+gpg --output backup.tar.gz --decrypt nibal-clinic-db-<التاريخ>.tar.gz.gpg
+```
+```bash
+mkdir backup && tar -xzf backup.tar.gz -C backup
+```
+جوّا: `data.sql` (البيانات)، `schema.sql` و `roles.sql`، `counts.txt` (عدد الأسطر)، و `commit.txt` (أي نسخة من الكود).
+
+### الاسترجاع (لو صارت مصيبة)
+1. مشروع Supabase جديد، أو نفس المشروع بعد ما ينمسح.
+2. `git checkout <commit.txt>` و `supabase link`، وبعدين `supabase db push` (الجداول من الـ migrations).
+3. مسح السطرين اللي بتعملهم الـ migrations، وبعدين البيانات:
+   ```bash
+   psql "<رابط القاعدة>" -c "set session_replication_role = replica; delete from public.site_content; delete from storage.buckets;"
+   ```
+   ```bash
+   psql "<رابط القاعدة>" --single-transaction -v ON_ERROR_STOP=1 -f backup/data.sql
+   ```
+4. المفاتيح الجديدة على Cloudflare و GitHub (7.0)، وصور المعرض بترجع ترتفع من اللوحة.
+
+نفس هاي الخطوات بتصير بـ `backup.yml` مع كل نسخة ("Restore check").
