@@ -6,8 +6,11 @@ import { staffOrLogin } from "../access";
 // "حسابي": the signed-in staff member's own email and password (any role; no permission needed for your own account).
 export default async function AccountPage({ searchParams }: PageProps<"/admin/account">) {
   const [staff, { email: changed }] = await Promise.all([staffOrLogin("/admin/account"), searchParams]);
-  const { data } = await (await createClient()).auth.getUser();
-  const email = data.user?.email ?? null;
+  const supabase = await createClient();
+  // The session's claims always carry the email (changeEmail compares against them too); getUser can come back
+  // empty when its request to Supabase Auth fails, and is only needed for the pending new email.
+  const [{ data: claims }, { data }] = await Promise.all([supabase.auth.getClaims(), supabase.auth.getUser()]);
+  const email = data.user?.email ?? claims?.claims.email ?? null;
   const pending = data.user?.new_email ?? null;
   return (
     <div className="mx-auto max-w-3xl">
