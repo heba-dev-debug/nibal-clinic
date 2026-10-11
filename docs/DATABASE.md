@@ -14,7 +14,7 @@
 > **من المتصفح:** الأيام والأوقات الفاضية عبر Server Actions: `fetchOpenDays` و `fetchAvailableSlots` (`lib/actions/booking.ts`)، وهن بيستدعوا نفس الدوال بالسيرفر (D-30).
 > ✅ **عقد لوحة التحكم موجود وحقيقي (1.12):** القراءة بـ `lib/queries/admin.ts`، والإجراءات بـ `lib/actions/admin/` (`appointments.ts`، `finance.ts`، `tools.ts`)، والصلاحية بـ `lib/auth/staff.ts` (`getStaff`، `requirePermission`)، ونصوص واتساب بـ `lib/messages.ts`. كل دالة بتفحص الصلاحية أول إشي، والقاعدة بتفحصها كمان (RLS).
 > - **الرابط الخاص (D-33):** القاعدة بتخزّن الـ hash بس، فكل إجراء بيبعت رسالة بيعطي الموعد رابط جديد. الرابط اللي بآخر رسالة هو الشغّال.
-> - **`/admin` حقيقي (5.1):** `middleware.ts` بيبعت اللي مش داخل على `/admin/login`، و `app/admin/(dashboard)/layout.tsx` بيتأكد إنه من `staff`، وكل صفحة بتفحص صلاحيتها. `/dev/admin-preview` بيضل على `lib/mocks` للشكل. لسا ناقص: الموظفين والصلاحيات (5.14).
+> - **`/admin` حقيقي (5.1):** `middleware.ts` بيبعت اللي مش داخل على صفحة الدخول الوحيدة `/account/login`، و `app/admin/(dashboard)/layout.tsx` بيتأكد إنه من `staff`، وكل صفحة بتفحص صلاحيتها. `/dev/admin-preview` بيضل على `lib/mocks` للشكل. لسا ناقص: الموظفين والصلاحيات (5.14).
 
 ### موقع المريض
 | الدالة | بترجع | للصفحة |

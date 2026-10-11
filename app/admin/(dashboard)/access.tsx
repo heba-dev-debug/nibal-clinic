@@ -3,13 +3,15 @@
 import "server-only";
 import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth/staff";
+import { createClient } from "@/lib/supabase/server";
 import type { Permission, Staff } from "@/lib/queries/types";
 
-/** The signed-in staff member, or off to the login (a visitor) / the login with "no access" (a patient). */
+/** The signed-in staff member; a visitor goes to the login, and a patient to their own appointments. */
 export async function staffOrLogin(next = "/admin"): Promise<Staff> {
   const staff = await getStaff();
   if (staff) return staff;
-  redirect(`/admin/login?next=${encodeURIComponent(next)}&denied=1`);
+  const { data } = await (await createClient()).auth.getClaims();
+  redirect(data?.claims ? "/account" : `/account/login?next=${encodeURIComponent(next)}`);
 }
 
 /** null = allowed; otherwise the page to show instead. */
