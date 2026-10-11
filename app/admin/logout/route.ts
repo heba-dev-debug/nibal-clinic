@@ -5,7 +5,7 @@ import { createClient } from "@/lib/supabase/server";
 async function logout(request: NextRequest) {
   const supabase = await createClient();
   await supabase.auth.signOut();
-  return NextResponse.redirect(new URL("/admin/login", request.nextUrl.origin), { status: 303 });
+  return NextResponse.redirect(new URL("/account/login", request.nextUrl.origin), { status: 303 });
 }
 
 export const GET = logout;

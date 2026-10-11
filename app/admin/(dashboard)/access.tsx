@@ -9,7 +9,7 @@ import type { Permission, Staff } from "@/lib/queries/types";
 export async function staffOrLogin(next = "/admin"): Promise<Staff> {
   const staff = await getStaff();
   if (staff) return staff;
-  redirect(`/admin/login?next=${encodeURIComponent(next)}&denied=1`);
+  redirect(`/account/login?next=${encodeURIComponent(next)}&denied=1`);
 }
 
 /** null = allowed; otherwise the page to show instead. */
