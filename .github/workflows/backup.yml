@@ -1,13 +1,13 @@
 # Encrypted backup of the production database, with a restore check every time (task 7.4, D-13, D-36).
-# Manual only until launch: Actions → Backup → Run workflow. At launch (7.9), uncomment `schedule` for one a day.
+# Once a day by itself, and by hand any time: Actions → Backup → Run workflow (e.g. before a risky change).
 # The dump is encrypted with the public key in .github/backup-public-key.asc before it is stored; only the private
 # key, kept offline by A, opens it. The plain dump never leaves this runner. Restoring: docs/BACKEND.md §9.
 name: Backup
 
 on:
   workflow_dispatch:
-  # schedule:
-  #   - cron: "0 1 * * *" # 01:00 UTC: 3-4 in the morning in Hebron
+  schedule:
+    - cron: "0 1 * * *" # 01:00 UTC: 3-4 in the morning in Hebron, when nobody books
 
 concurrency:
   group: backup
