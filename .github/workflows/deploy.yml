@@ -23,6 +23,9 @@ jobs:
       NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY: ${{ vars.NEXT_PUBLIC_SUPABASE_PUBLISHABLE_KEY }}
       # The doctor's notifications (3.6): the browser subscribes with it. The private key is a Worker secret.
       NEXT_PUBLIC_VAPID_PUBLIC_KEY: ${{ vars.NEXT_PUBLIC_VAPID_PUBLIC_KEY }}
+      # The site's address, for the patient's private appointment link (/a/…), the sitemap and Google data. Until the
+      # domain (7.3), the workers.dev one; then set the GitHub variable NEXT_PUBLIC_SITE_URL and deploy again.
+      NEXT_PUBLIC_SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://nibal-clinic.nibalclinic.workers.dev' }}
       CLOUDFLARE_API_TOKEN: ${{ secrets.CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.CLOUDFLARE_ACCOUNT_ID }}
     steps:
