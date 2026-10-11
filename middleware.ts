@@ -1,6 +1,6 @@
 // Runs before every page: keeps the Supabase login session fresh.
 // Edge middleware, not proxy.ts: OpenNext on Cloudflare supports only this one (D-08).
-// It also sends visitors without a session from /admin to /admin/login (task 5.1).
+// It also sends visitors without a session from /admin to the one login page, /account/login (task 5.1).
 import { NextResponse, type NextRequest } from "next/server";
 import { createServerClient } from "@supabase/ssr";
 import { missingPublicEnv, supabasePublishableKey, supabaseUrl } from "@/lib/supabase/env";
@@ -48,7 +48,7 @@ export async function middleware(request: NextRequest) {
   const { pathname, search } = request.nextUrl;
   if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login") && !data?.claims) {
     const login = request.nextUrl.clone();
-    login.pathname = "/admin/login";
+    login.pathname = "/account/login";
     login.search = `?next=${encodeURIComponent(pathname + search)}`;
     return NextResponse.redirect(login);
   }
