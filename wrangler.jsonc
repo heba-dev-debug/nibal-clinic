@@ -4,6 +4,9 @@
   "main": ".open-next/worker.js",
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  // VAPID_SUBJECT is a plain variable set in the Cloudflare dashboard (7.0); without this a deploy would delete it.
+  // Secrets (SUPABASE_SECRET_KEY, VAPID_PRIVATE_KEY) are kept either way.
+  "keep_vars": true,
   "assets": {
     "directory": ".open-next/assets",
     "binding": "ASSETS"
