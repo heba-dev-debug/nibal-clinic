@@ -1,4 +1,4 @@
-// "خروج" from the dashboard (task 5.1): a link or form to /admin/logout ends the session and goes back to the login.
+// "خروج" from the dashboard (task 5.1): a link or form to /admin/logout ends the session and goes back to the login (/account/login).
 import { NextResponse, type NextRequest } from "next/server";
 import { createClient } from "@/lib/supabase/server";
 
