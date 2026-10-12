@@ -6,7 +6,7 @@ import { CircleCheck, Plus, UserPlus, X } from "lucide-react";
 import { Button } from "../Button";
 import PatientMessageButton from "./PatientMessageButton";
 import { formatClock, formatDay, formatPhone } from "./admin-format";
-import { toE164 } from "../booking/PhoneField";
+import PhoneField, { toE164 } from "../booking/PhoneField";
 import { useAdminActions } from "./AdminActions";
 import { useLoaded } from "./use-loaded";
 import type { PatientMessage } from "@/lib/actions/types";
@@ -50,7 +50,7 @@ function Dialog({ patients, clinics, services, onClose }: Props & { onClose: () 
   const [step, setStep] = useState<1 | 2 | 3 | 4>(1);
   const [q, setQ] = useState("");
   const [patient, setPatient] = useState<PatientLite | null>(null);
-  const [newPatient, setNewPatient] = useState({ name: "", phone: "" });
+  const [newPatient, setNewPatient] = useState({ name: "", code: "+970", local: "" });
   const [clinicId, setClinicId] = useState(clinics[0]?.id ?? "");
   const [serviceId, setServiceId] = useState("");
   const [walkIn, setWalkIn] = useState(false);
@@ -68,7 +68,7 @@ function Dialog({ patients, clinics, services, onClose }: Props & { onClose: () 
     .filter((d) => d.open).slice(0, 10);
   const slots = useLoaded(date ? `${clinicId}|${serviceId}|${date}` : "", () => freeTimes({ clinicId, serviceId, date })) ?? [];
 
-  const newPhone = toE164(newPatient.phone.startsWith("+972") ? "+972" : "+970", newPatient.phone.replace(/^\+97[02]/, ""));
+  const newPhone = toE164(newPatient.code, newPatient.local);
   const chosen = patient ?? (newPatient.name.trim().length >= 2 && newPhone ? { name: newPatient.name.trim(), phone: newPhone } : null);
 
   async function save() {
@@ -127,7 +127,7 @@ function Dialog({ patients, clinics, services, onClose }: Props & { onClose: () 
               </legend>
               <div className="grid gap-3 sm:grid-cols-2">
                 <input aria-label="الاسم" placeholder="الاسم" value={newPatient.name} onChange={(e) => setNewPatient({ ...newPatient, name: e.target.value })} className={field} />
-                <input aria-label="رقم الموبايل" placeholder="0591234567" dir="ltr" inputMode="tel" value={newPatient.phone} onChange={(e) => setNewPatient({ ...newPatient, phone: e.target.value })} className={field} />
+                <PhoneField id="quick-phone" code={newPatient.code} local={newPatient.local} onChange={(p) => setNewPatient({ ...newPatient, ...p })} />
               </div>
               <Button className="mt-3" disabled={!chosen || !!patient} arrow onClick={() => setStep(2)}>التالي</Button>
             </fieldset>
@@ -198,7 +198,7 @@ function Dialog({ patients, clinics, services, onClose }: Props & { onClose: () 
             </p>
             <PatientMessageButton appointmentId={message.id} message={message.msg} />
             <div className="mt-5 flex gap-2">
-              <Button variant="outline" onClick={() => { setStep(1); setQ(""); setPatient(null); setNewPatient({ name: "", phone: "" }); setServiceId(""); setDate(""); setStartsAt(""); setWalkIn(false); setMessage(null); }}>
+              <Button variant="outline" onClick={() => { setStep(1); setQ(""); setPatient(null); setNewPatient({ name: "", code: "+970", local: "" }); setServiceId(""); setDate(""); setStartsAt(""); setWalkIn(false); setMessage(null); }}>
                 موعد ثاني
               </Button>
               <Button onClick={onClose}>تمّ</Button>

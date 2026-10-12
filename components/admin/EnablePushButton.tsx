@@ -21,8 +21,10 @@ const PUBLIC_KEY = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
 /** This browser's push address, saved on the server (again is fine: the same browser replaces its row). */
 async function subscribe(save: ReturnType<typeof useAdminActions>["savePushDevice"]): Promise<string | null> {
   if (!PUBLIC_KEY) return null; // no keys yet (local preview): permission only
-  const reg = await navigator.serviceWorker.register("/admin-sw.js", { scope: "/admin/" });
-  await navigator.serviceWorker.ready;
+  // scope "/": with "/admin/", the dashboard's home "/admin" was outside it and `ready` never resolved.
+  // The worker only shows notifications (no fetch handler), so covering the whole site changes nothing else.
+  await navigator.serviceWorker.register("/admin-sw.js", { scope: "/" });
+  const reg = await navigator.serviceWorker.ready;
   const sub = (await reg.pushManager.getSubscription()) ?? (await reg.pushManager.subscribe({ userVisibleOnly: true, applicationServerKey: fromB64url(PUBLIC_KEY) }));
   const json = sub.toJSON();
   const result = await save({ endpoint: sub.endpoint, keys: { p256dh: json.keys!.p256dh, auth: json.keys!.auth }, userAgent: navigator.userAgent });

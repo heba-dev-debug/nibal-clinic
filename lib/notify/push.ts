@@ -15,12 +15,21 @@ function vapid(): Vapid | null {
 
 export type PushMessage = { title: string; body: string; url: string; tag?: string };
 
+export type PushOutcome = {
+  sent: number;
+  failed: number;
+  /** Why nothing went out: no server keys, no saved device, the push service refused, or an error. */
+  problem?: "no_keys" | "no_devices" | "refused" | "error";
+  /** The push service's answers for the failed devices (e.g. 403 = keys don't match the subscription). */
+  statuses?: number[];
+};
+
 /** Sends to every device of the given staff (default: everyone who handles appointments). Never throws. */
-export async function pushToStaff(message: PushMessage, staffIds?: string[]): Promise<{ sent: number; failed: number }> {
+export async function pushToStaff(message: PushMessage, staffIds?: string[]): Promise<PushOutcome> {
   const keys = vapid();
   if (!keys) {
     console.warn("Web Push is off: set NEXT_PUBLIC_VAPID_PUBLIC_KEY and VAPID_PRIVATE_KEY (3.6).");
-    return { sent: 0, failed: 0 };
+    return { sent: 0, failed: 0, problem: "no_keys" };
   }
   try {
     const supabase = createAdminClient();
@@ -31,6 +40,7 @@ export async function pushToStaff(message: PushMessage, staffIds?: string[]): Pr
     if (error) throw error;
     const devices = (data as unknown as { id: string; endpoint: string; p256dh: string; auth: string; staff: { role: string; permissions: string[] } }[])
       .filter((d) => staffIds || d.staff.role === "owner" || d.staff.permissions.includes("appointments"));
+    if (devices.length === 0) return { sent: 0, failed: 0, problem: "no_devices" };
 
     const payload = JSON.stringify(message);
     const results = await Promise.all(
@@ -48,10 +58,17 @@ export async function pushToStaff(message: PushMessage, staffIds?: string[]): Pr
     if (gone.length) await supabase.from("push_subscriptions").delete().in("id", gone);
     const ok = results.filter((r) => r.status >= 200 && r.status < 300).map((r) => r.id);
     if (ok.length) await supabase.from("push_subscriptions").update({ last_sent_at: new Date().toISOString() }).in("id", ok);
-    return { sent: ok.length, failed: results.length - ok.length };
+    const failed = results.filter((r) => !(r.status >= 200 && r.status < 300));
+    if (failed.length) console.error("Push refused", failed.map((r) => r.status));
+    return {
+      sent: ok.length,
+      failed: failed.length,
+      problem: ok.length ? undefined : "refused",
+      statuses: failed.map((r) => r.status),
+    };
   } catch (e) {
     console.error("Couldn't send the notifications", e);
-    return { sent: 0, failed: 0 };
+    return { sent: 0, failed: 0, problem: "error" };
   }
 }
 

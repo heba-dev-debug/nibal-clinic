@@ -42,7 +42,15 @@ export async function sendTestPush(): Promise<ActionResult<{ sent: number }>> {
   return guarded("send_test_push", async () => {
     const staff = await getStaff();
     if (!staff) return fail("forbidden");
-    const { sent } = await pushToStaff({ title: "الإشعارات شغّالة ✓", body: "هيك رح يوصلك كل طلب موعد جديد.", url: "/admin" }, [staff.id]);
-    return sent ? { ok: true, data: { sent } } : fail("unknown", "ما وصل الإشعار. تأكّدي إنه الإشعارات مسموحة لهذا الموقع.");
+    const out = await pushToStaff({ title: "الإشعارات شغّالة ✓", body: "هيك رح يوصلك كل طلب موعد جديد.", url: "/admin" }, [staff.id]);
+    if (out.sent) return { ok: true, data: { sent: out.sent } };
+    // say exactly what's wrong, so it can be fixed (the doctor can pass it on to whoever set the site up)
+    const why: Record<NonNullable<typeof out.problem>, string> = {
+      no_keys: "الإشعارات مش مفعّلة على السيرفر بعد (مفاتيح VAPID ناقصة). خبّري هبة.",
+      no_devices: "ما في جهاز محفوظ. اكبسي «فعّل الإشعارات على هذا الجهاز» أول، وبعدين جرّبي.",
+      refused: `خدمة الإشعارات رفضت الإرسال (${(out.statuses ?? []).join("، ")}). اكبسي «فعّل الإشعارات» مرة ثانية على هذا الجهاز.`,
+      error: "صار خطأ بالإرسال. جرّبي بعد شوي.",
+    };
+    return fail("unknown", why[out.problem ?? "error"]);
   });
 }

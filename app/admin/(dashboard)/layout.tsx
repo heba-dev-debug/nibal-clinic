@@ -8,7 +8,13 @@ import { getClinics, getServices } from "@/lib/queries";
 import { getPatients, getRequests } from "@/lib/queries/admin";
 import { staffOrLogin } from "./access";
 
-export const metadata: Metadata = { title: "لوحة التحكم | الدكتورة نبال محاسنة", robots: { index: false } };
+// The doctor's "app" on her home screen opens on the dashboard, with its own name (iPhone needs this for notifications).
+export const metadata: Metadata = {
+  title: "لوحة التحكم | الدكتورة نبال محاسنة",
+  robots: { index: false },
+  manifest: "/admin.webmanifest",
+  appleWebApp: { capable: true, title: "لوحة العيادة", statusBarStyle: "default" },
+};
 
 // The real dashboard (task 5.1): staff only (D-27), the same components as /dev/admin-preview, real data, and every
 // button saves for real (liveAdminActions). middleware.ts already sent visitors without a session to the login.

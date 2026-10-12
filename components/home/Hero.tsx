@@ -24,7 +24,7 @@ export default function Hero({ name, title, subtitle, text }: HeroProps) {
         <div className="max-w-[610px] animate-appear">
           <p className="mb-4 flex items-center gap-2.5 text-xs text-primary-foreground/85 sm:mb-5 sm:text-[13px]">
             <span className="h-px w-6 bg-current" aria-hidden />
-            عناية أسنان هادئة ومطمئنة
+            عيادة أسنان هادئة ومطمئنة
           </p>
           <h1 className="text-[47px] leading-[1.4] lg:text-[56px] xl:text-[64px]">{name}</h1>
           <p className="mt-0.5 font-display text-[31px] leading-[1.6] lg:text-[36px] xl:text-[43px] xl:leading-[1.5]">
