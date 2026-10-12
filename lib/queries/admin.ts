@@ -6,10 +6,11 @@ import "server-only";
 
 import { can, requirePermission } from "@/lib/auth/staff";
 import { when } from "@/lib/messages";
+import { listBills } from "@/lib/finance/bills";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, hebronDay, hebronToIso, hebronToday } from "./time";
 import type {
-  AdminAppointment, AppointmentStatus, BookingRules, DoctorAdmin, GalleryAdminItem, Cashbox, DashboardStats, DoctorOption, DoctorSession, Expense,
+  AdminAppointment, AppointmentStatus, Bill, BookingRules, DoctorAdmin, GalleryAdminItem, RecurringExpense, Cashbox, DashboardStats, DoctorOption, DoctorSession, Expense,
   FinanceSummary, PatientFile, PatientSummary, Payment, SearchHit, ServiceAdmin, Staff, StaffMember, TimeOffItem,
   Visit, VisitingDoctor,
 } from "./types";
@@ -307,13 +308,13 @@ export async function getExpenses(opts: { clinicId?: string; month?: string } = 
   const staff = await requirePermission("finance");
   const supabase = await createClient();
   const { from, to } = monthRange(opts.month);
-  let q = supabase.from("expenses").select("id, clinic_id, spent_at, category, amount, note, clinics (name)")
+  let q = supabase.from("expenses").select("id, clinic_id, spent_at, category, amount, note, kind, clinics (name)")
     .gte("spent_at", hebronToIso(from)).lt("spent_at", hebronToIso(to)).order("spent_at", { ascending: false });
   const clinics = clinicScope(staff, opts.clinicId);
   if (clinics) q = q.in("clinic_id", clinics);
   return must(await q, "expenses").map((e) => ({
     id: e.id, clinicId: e.clinic_id, clinicName: e.clinics?.name ?? "", spentAt: e.spent_at, category: e.category,
-    amount: money(e.amount), note: e.note,
+    amount: money(e.amount), note: e.note, kind: e.kind === "income" ? "income" : "expense",
   }));
 }
 
@@ -349,7 +350,7 @@ export async function getDebtors(opts: { clinicId?: string } = {}): Promise<Pati
   await requirePermission("finance");
   const supabase = await createClient();
   const rows = must(
-    await supabase.from("patient_balances").select("patient_id, full_name, phone, balance").gt("balance", 0)
+    await supabase.from("patient_balances").select("patient_id, full_name, phone, balance, last_paid_at, first_done_on, debt_reminded_at").gt("balance", 0)
       .order("balance", { ascending: false }),
     "debtors",
   );
@@ -368,6 +369,7 @@ export async function getDebtors(opts: { clinicId?: string } = {}): Promise<Pati
     .map((r) => ({
       id: r.patient_id!, name: r.full_name!, phone: r.phone!, appointmentsCount: 0, lastVisit: null, noShowCount: 0,
       balance: money(r.balance),
+      lastPaidAt: r.last_paid_at, owedSince: r.first_done_on, remindedAt: r.debt_reminded_at,
     }));
 }
 
@@ -557,3 +559,26 @@ export async function getGalleryAdmin(): Promise<GalleryAdminItem[]> {
     consentConfirmed: g.consent_confirmed, consentNote: g.consent_note, visible: g.is_visible,
   }));
 }
+
+// ---------- monthly bills (finance, second round) ----------
+
+/** The fixed costs' bills of a month ("YYYY-MM", default this one), made on first look. */
+export async function getBills(opts: { clinicId?: string; month?: string } = {}): Promise<Bill[]> {
+  const staff = await requirePermission("finance");
+  return listBills(await createClient(), opts.month ?? hebronToday().slice(0, 7), clinicScope(staff, opts.clinicId));
+}
+
+export async function getRecurringExpenses(): Promise<RecurringExpense[]> {
+  await requirePermission("finance");
+  const supabase = await createClient();
+  const rows = must(
+    await supabase.from("recurring_expenses").select("id, clinic_id, title, category, amount, due_day, is_active, clinics (name)")
+      .order("is_active", { ascending: false }).order("due_day"),
+    "fixed costs",
+  );
+  return rows.map((r) => ({
+    id: r.id, clinicId: r.clinic_id, clinicName: r.clinics?.name ?? "", title: r.title, category: r.category,
+    amount: money(r.amount), dueDay: r.due_day, active: r.is_active,
+  }));
+}
+

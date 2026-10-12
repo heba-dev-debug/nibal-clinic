@@ -6,7 +6,7 @@ import WhatsAppIcon from "../WhatsAppIcon";
 import { whatsappUrl } from "../site-links";
 import { formatClock, formatDay } from "./admin-format";
 
-export type MessageItem = { id: string; name: string; phone: string; startsAt?: string; detail?: string; text: string; sent?: boolean };
+export type MessageItem = { id: string; name: string; phone: string; startsAt?: string; detail?: string; text: string; sent?: boolean; late?: boolean };
 
 // One screen to send many ready WhatsApp messages (D-26): reminders, closures, debts.
 // Each tap opens WhatsApp with the text; the row turns "انبعتت" and the counter moves.
@@ -28,7 +28,7 @@ export default function MessageList({ items, onSent }: { items: MessageItem[]; o
             <li key={item.id} className="flex flex-wrap items-center gap-x-4 gap-y-2 px-5 py-4">
               <span className="min-w-0 flex-1">
                 <span className="block text-[15px]">{item.name}</span>
-                <span className="block text-xs text-muted-foreground">
+                <span className={`block text-xs ${item.late ? "text-destructive" : "text-muted-foreground"}`}>
                   {item.startsAt ? `${formatDay(item.startsAt)}، ${formatClock(item.startsAt)}` : null}
                   {item.detail ? `${item.startsAt ? " · " : ""}${item.detail}` : null}
                 </span>

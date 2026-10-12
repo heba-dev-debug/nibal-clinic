@@ -553,6 +553,51 @@ expect("the owner removes a case photo", (await changed(OWNER, `delete from stor
   await db.exec(`delete from public.appointments where id in ('${later}', '${soon}', '${theirs}', '${proposed}', '${declined}', '${expired}')`);
 }
 
+// ---------- money, second round: monthly bills, income, debt reminders, the patient's own balance ----------
+{
+  const clinic = (await one(`select id from public.clinics where slug = 'al-mughayyir'`)).id;
+  const rent = `insert into public.recurring_expenses (clinic_id, title, category, amount, due_day)
+    values ('${clinic}', 'إيجار عيادة المغيّر', 'إيجار', 900, 5) returning id`;
+  expect("the owner adds a monthly cost", (await changed(OWNER, rent)) === 1);
+  await refused("reception can't add a monthly cost", RECEPTION, rent);
+  expect("reception sees no monthly costs", (await seen(RECEPTION, "public.recurring_expenses")) === 0);
+  await rejects("a due day after the 28th is refused", `insert into public.recurring_expenses (clinic_id, title, category, amount, due_day)
+    values ('${clinic}', 'غلط', 'إيجار', 10, 31)`);
+  const rec = (await one(`select id from public.recurring_expenses limit 1`)).id;
+  const bill = `insert into public.expense_bills (recurring_id, clinic_id, month, title, category, amount, due_date)
+    values ('${rec}', '${clinic}', '2031-05-01', 'إيجار عيادة المغيّر', 'إيجار', 900, '2031-05-05')`;
+  expect("the owner makes this month's bill", (await changed(OWNER, bill)) === 1);
+  await rejects("one bill per cost per month", bill);
+  await rejects("a bill's month is its first day", `insert into public.expense_bills (clinic_id, month, title, category, amount, due_date)
+    values ('${clinic}', '2031-05-07', 'x', 'إيجار', 1, '2031-05-07')`);
+
+  const income = `insert into public.expenses (clinic_id, category, amount, kind) values ('${clinic}', 'دخل آخر', 200, 'income')`;
+  expect("the owner records money in (إلها)", (await changed(OWNER, income)) === 1);
+  await rejects("an unknown kind is refused", `insert into public.expenses (clinic_id, category, amount, kind) values ('${clinic}', 'أخرى', 1, 'gift')`);
+  const today = (await one(`select coalesce(sum(revenue), 0)::float r, coalesce(sum(expenses), 0)::float e from public.finance_by_day
+    where clinic_id = '${clinic}' and day = (now() at time zone 'Asia/Hebron')::date`)).r;
+  expect("money in counts as income, not as an expense", (await as(OWNER, `select coalesce(sum(revenue), 0)::float r, coalesce(sum(expenses), 0)::float e
+    from public.finance_by_day where clinic_id = '${clinic}' and day = (now() at time zone 'Asia/Hebron')::date`)).rows[0].r >= 200 && today === 0);
+
+  const pid = (await one(`select id from public.patients limit 1`)).id;
+  await refused("reception can't mark a debt reminder", RECEPTION, `select public.mark_debt_reminded('${pid}')`);
+  await as(OWNER, `select public.mark_debt_reminded('${pid}')`);
+  expect("the owner marks a debt reminder", (await one(`select debt_reminded_at is not null ok from public.patients where id = '${pid}'`)).ok);
+  expect("balances show the last reminder", (await as(OWNER, `select count(*)::int n from public.patient_balances where debt_reminded_at is not null`)).rows.length === 1);
+
+  const mine = (await one(`select id from public.patients where user_id = '${PATIENT}'`)).id;
+  const other = (await one(`select id from public.patients where user_id is distinct from '${PATIENT}' limit 1`)).id;
+  await db.exec(`insert into public.payments (patient_id, clinic_id, amount) values ('${mine}', '${clinic}', 70), ('${other}', '${clinic}', 999)`);
+  const bal = await call(PATIENT, `public.get_my_balance()`);
+  const own = await one(`select count(*)::int n, sum(amount)::float t from public.payments where patient_id = '${mine}'`);
+  expect("the patient sees their own payments only (not the other patient's 999)", Number(bal.total_paid) === own.t
+    && bal.payments.length === own.n && !bal.payments.some((x) => Number(x.amount) === 999));
+  expect("someone without a patient row gets nothing", (await call(OWNER, `public.get_my_balance()`)) === null);
+  await refused("a visitor can't ask for a balance", null, `select public.get_my_balance()`);
+  await db.exec(`delete from public.payments where amount in (70, 999); delete from public.expenses where kind = 'income';
+    delete from public.expense_bills; delete from public.recurring_expenses; update public.patients set debt_reminded_at = null`);
+}
+
 // ---------- 3.6: the doctor's devices for notifications ----------
 const device = (user, endpoint) => `insert into public.push_subscriptions (staff_id, endpoint, p256dh, auth)
   select id, '${endpoint}', 'BKey', 'auth' from public.staff where user_id = '${user}'`;

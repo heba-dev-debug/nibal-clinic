@@ -5,10 +5,10 @@ import TodayBoard from "@/components/admin/TodayBoard";
 import RequestCard from "@/components/admin/RequestCard";
 import { clinicIdFromParam } from "@/components/admin/clinic-param";
 import { formatDay, formatMoney } from "@/components/admin/admin-format";
-import { getStaff } from "@/lib/auth/staff";
+import { can, getStaff } from "@/lib/auth/staff";
 import { pageAccess } from "./access";
 import { getClinics } from "@/lib/queries";
-import { getDashboard, getRequests, getTomorrowReminders } from "@/lib/queries/admin";
+import { getBills, getDashboard, getRequests, getTomorrowReminders } from "@/lib/queries/admin";
 
 const BASE = "/admin";
 
@@ -20,7 +20,12 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
   const clinics = await getClinics();
   const clinicId = clinicIdFromParam(clinics, clinic);
   const qs = typeof clinic === "string" ? `?clinic=${clinic}` : "";
-  const [stats, requests, tomorrow] = await Promise.all([getDashboard({ clinicId }), getRequests({ clinicId }), getTomorrowReminders({ clinicId })]);
+  const [stats, requests, tomorrow, bills] = await Promise.all([
+    getDashboard({ clinicId }), getRequests({ clinicId }), getTomorrowReminders({ clinicId }),
+    can(staff, "finance") ? getBills({ clinicId }) : Promise.resolve([]),
+  ]);
+  const unpaid = bills.filter((b) => b.state !== "paid");
+  const late = unpaid.filter((b) => b.state === "late");
   const open = requests.filter((r) => r.status === "requested");
   const patientHref = (id: string) => `${BASE}/patients/${id}${qs}`;
 
@@ -28,6 +33,19 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
     <div className="mx-auto max-w-5xl">
       <p className="text-sm text-muted-foreground">{formatDay(new Date().toISOString())}</p>
       <h1 className="mb-6 text-3xl">أهلًا، {staff?.name}</h1>
+
+      {unpaid.length > 0 && (
+        <Link
+          href={`${BASE}/finance${qs}`}
+          className={`mb-6 flex items-center gap-3 rounded-card border px-5 py-4 text-sm ${late.length ? "border-destructive/30 bg-destructive/5 text-destructive" : "border-accent/40 bg-accent/10"}`}
+        >
+          <Wallet className="size-5 shrink-0" strokeWidth={1.5} aria-hidden />
+          <span>
+            {late.length ? `${late.length} مصاريف ثابتة متأخرة` : `${unpaid.length} مصاريف ثابتة بانتظار الدفع هالشهر`}
+            <span className="block text-xs opacity-80">{unpaid.map((b) => b.title).join("، ")}</span>
+          </span>
+        </Link>
+      )}
 
       <div className="grid grid-cols-2 gap-3 lg:grid-cols-5">
         <StatCard label="مواعيد اليوم" value={stats.today.length} icon={CalendarDays} href={`${BASE}/calendar${qs}`} />

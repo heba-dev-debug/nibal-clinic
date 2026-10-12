@@ -9,7 +9,7 @@ import * as admin from "@/lib/mocks/admin";
 import * as tools from "@/lib/mocks/admin-tools";
 import * as booking from "@/lib/mocks/booking";
 import type { ActionResult, AppointmentActionResult } from "@/lib/actions/types";
-import type { AdminAppointment, AppointmentStatus, Expense, Payment, SearchHit, Slot, Visit } from "@/lib/queries/types";
+import type { AdminAppointment, AppointmentStatus, Bill, Expense, Payment, RecurringExpense, SearchHit, Slot, Visit } from "@/lib/queries/types";
 
 type Result<T> = Promise<ActionResult<T>>;
 type ProcedureInput = { serviceId?: string; tooth?: string; description?: string; cost?: number; done: boolean };
@@ -35,7 +35,15 @@ export type AdminActions = {
   search: (q: string) => Promise<SearchHit[]>;
   // money (5.12, 5.13)
   addPayment: (input: { patientId: string; amount: number; method: Payment["method"]; note?: string; clinicId?: string }) => Result<Payment>;
-  addExpense: (input: { clinicId: string; category: string; amount: number; note?: string }) => Result<Expense>;
+  addExpense: (input: { clinicId: string; category: string; amount: number; note?: string; kind?: "expense" | "income" }) => Result<Expense>;
+  updateExpense: (input: { id: string; category: string; amount: number; note?: string }) => Result<Expense>;
+  deleteExpense: (id: string) => Result<{ id: string }>;
+  // monthly bills (finance, second round)
+  saveRecurringExpense: (input: { id?: string; clinicId: string; title: string; category: string; amount: number; dueDay: number }) => Result<RecurringExpense>;
+  stopRecurringExpense: (id: string) => Result<{ id: string }>;
+  payBill: (input: { id: string; amount?: number }) => Result<Bill>;
+  unpayBill: (id: string) => Result<{ id: string }>;
+  markDebtReminded: (patientId: string) => Result<{ id: string }>;
   // patient file (5.11)
   saveVisit: (input: {
     patientId: string; clinicId?: string; appointmentId?: string; diagnosis?: string; medicalNotes?: string; treatmentPlan?: string;
@@ -71,6 +79,33 @@ const mockActions: AdminActions = {
   search: tools.searchAdmin,
   addPayment: admin.addPayment,
   addExpense: admin.addExpense,
+  async updateExpense(input) {
+    await wait(300);
+    return { ok: true, data: { id: input.id, clinicId: "c1", clinicName: "عيادة دير أبو ضعيف", spentAt: new Date().toISOString(), category: input.category, amount: input.amount, note: input.note ?? null } };
+  },
+  async deleteExpense(id) {
+    await wait(300);
+    return { ok: true, data: { id } };
+  },
+  async saveRecurringExpense(input) {
+    await wait(300);
+    return { ok: true, data: { id: input.id ?? `r-${Date.now()}`, clinicId: input.clinicId, clinicName: "", title: input.title, category: input.category, amount: input.amount, dueDay: input.dueDay, active: true } };
+  },
+  async stopRecurringExpense(id) {
+    await wait(300);
+    return { ok: true, data: { id } };
+  },
+  async payBill(input) {
+    await wait(300);
+    return { ok: true, data: { id: input.id, clinicId: "", clinicName: "", title: "", category: "", amount: input.amount ?? 0, dueDate: "", state: "paid", expenseId: `e-${Date.now()}` } };
+  },
+  async unpayBill(id) {
+    await wait(300);
+    return { ok: true, data: { id } };
+  },
+  async markDebtReminded(patientId) {
+    return { ok: true, data: { id: patientId } };
+  },
   async saveVisit(input) {
     await wait(400);
     return {

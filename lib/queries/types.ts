@@ -155,6 +155,10 @@ export type PatientSummary = {
   lastVisit: string | null;
   noShowCount: number;
   balance: number | null;
+  /** Debtors list only: the last payment, the first done procedure, the last WhatsApp reminder. */
+  lastPaidAt?: string | null;
+  owedSince?: string | null;
+  remindedAt?: string | null;
 };
 
 export type Procedure = {
@@ -193,7 +197,28 @@ export type PatientFile = {
   finance: { totalCost: number; totalPaid: number; balance: number; payments: Payment[] } | null;
 };
 
-export type Expense = { id: string; clinicId: string; clinicName: string; spentAt: string; category: string; amount: number; note: string | null };
+/** kind "income": money in from outside the patients ("إلها"), counted with the income. */
+export type Expense = {
+  id: string; clinicId: string; clinicName: string; spentAt: string; category: string; amount: number; note: string | null;
+  kind?: "expense" | "income";
+};
+
+export const EXPENSE_CATEGORIES = ["إيجار", "مواد", "رواتب", "أجهزة وصيانة", "فواتير", "أخرى"] as const;
+export const INCOME_CATEGORY = "دخل آخر";
+
+/** A fixed monthly cost the doctor added once (rent, salaries…). */
+export type RecurringExpense = {
+  id: string; clinicId: string; clinicName: string; title: string; category: string; amount: number; dueDay: number; active: boolean;
+};
+
+/** This month's bill of a fixed cost: waiting, late (past its day, unpaid) or paid. */
+export type Bill = {
+  id: string; clinicId: string; clinicName: string; title: string; category: string; amount: number;
+  dueDate: string; state: "waiting" | "late" | "paid"; expenseId: string | null;
+};
+
+/** "مواعيدي": the signed-in patient's own money, nothing medical. */
+export type MyBalance = { totalCost: number; totalPaid: number; balance: number; payments: { paidAt: string; amount: number }[] };
 
 export type FinanceSummary = {
   revenue: number;

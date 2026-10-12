@@ -58,8 +58,8 @@ export default function PatientFileView({ file, services }: { file: PatientFile;
       {finance && (
         <dl className="mt-6 grid grid-cols-3 gap-3 text-center">
           {[
-            ["التكلفة", finance.totalCost],
-            ["المدفوع", finance.totalPaid],
+            ["عليه (التكلفة)", finance.totalCost],
+            ["دفع", finance.totalPaid],
             ["المتبقي", finance.balance],
           ].map(([label, value]) => (
             <div key={label} className={`rounded-card border bg-card p-4 ${label === "المتبقي" && Number(value) > 0 ? "border-accent/60" : "border-border/70"}`}>
@@ -117,6 +117,9 @@ export default function PatientFileView({ file, services }: { file: PatientFile;
           ) : (
             <FinancePanel
               patientId={p.id}
+              patientName={p.name}
+              patientPhone={p.phone}
+              balance={finance.balance}
               payments={finance.payments}
               onPaid={(pay) =>
                 setFinance({ ...finance, totalPaid: finance.totalPaid + pay.amount, balance: Math.max(0, finance.balance - pay.amount), payments: [pay, ...finance.payments] })
@@ -300,8 +303,12 @@ function Row({ label, value }: { label: string; value: string }) {
   );
 }
 
-function FinancePanel({ patientId, payments, onPaid }: { patientId: string; payments: Payment[]; onPaid: (p: Payment) => void }) {
+// "تسجيل دفعة" = the patient paid this now (it lowers what they owe). Afterwards: a WhatsApp receipt, ready to send.
+function FinancePanel({ patientId, patientName, patientPhone, balance, payments, onPaid }: {
+  patientId: string; patientName: string; patientPhone: string; balance: number; payments: Payment[]; onPaid: (p: Payment) => void;
+}) {
   const { addPayment } = useAdminActions();
+  const [receipt, setReceipt] = useState<string | null>(null);
   const [amount, setAmount] = useState("");
   const [method, setMethod] = useState<Payment["method"]>("cash");
   const [pending, setPending] = useState(false);
@@ -316,6 +323,8 @@ function FinancePanel({ patientId, payments, onPaid }: { patientId: string; paym
     if (result.ok) {
       onPaid(result.data);
       setAmount("");
+      const left = Math.max(0, balance - result.data.amount);
+      setReceipt(`مرحبًا ${patientName.trim().split(" ")[0]}، استلمنا منك ${result.data.amount} شيكل في عيادة الدكتورة نبال محاسنة. ${left > 0 ? `المتبقي عليك ${left} شيكل.` : "حسابك مسدّد بالكامل."} شكرًا لك.`);
     } else setError(result.error.message);
   }
 
@@ -333,8 +342,18 @@ function FinancePanel({ patientId, payments, onPaid }: { patientId: string; paym
           </select>
         </label>
         <Button type="submit" pending={pending} arrow>تسجيل دفعة</Button>
+        <p className="w-full text-xs text-muted-foreground">يعني المريض دفع هالمبلغ هلّق، وبينزل من اللي عليه.</p>
         {error && <p role="alert" className="w-full text-sm text-destructive">{error}</p>}
       </form>
+      {receipt && (
+        <div className="mb-6 rounded-field bg-secondary p-4">
+          <p className="mb-3 text-xs leading-relaxed text-muted-foreground">«{receipt}»</p>
+          <a href={whatsappUrl(patientPhone, receipt)} target="_blank" rel="noopener noreferrer" onClick={() => setReceipt(null)} className="inline-flex h-11 items-center gap-2 rounded-full bg-primary px-5 text-sm font-medium text-primary-foreground hover:bg-primary-deep">
+            <WhatsAppIcon className="size-4" />
+            أرسلي الوصل عبر واتساب
+          </a>
+        </div>
+      )}
 
       {payments.length === 0 ? (
         <p className="text-sm text-muted-foreground">لا توجد دفعات بعد.</p>

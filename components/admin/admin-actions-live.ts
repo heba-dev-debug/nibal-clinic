@@ -5,7 +5,9 @@ import {
   acceptRequest, cancelAppointment, completeWithPayment, createManualAppointment, deleteAppointment, markPatientNotified,
   proposeNewTime, rejectRequest, setStatus,
 } from "@/lib/actions/admin/appointments";
-import { addExpense, addPayment } from "@/lib/actions/admin/finance";
+import {
+  addExpense, addPayment, deleteExpense, markDebtReminded, payBill, saveRecurringExpense, stopRecurringExpense, unpayBill, updateExpense,
+} from "@/lib/actions/admin/finance";
 import { markProcedureDone, saveVisit, updatePatient } from "@/lib/actions/admin/patients";
 import { savePushDevice, sendTestPush } from "@/lib/actions/admin/push";
 import { changeEmail, updatePassword } from "@/lib/actions/account";
@@ -29,6 +31,13 @@ export const liveAdminActions: AdminActions = {
   search: fetchSearch,
   addPayment,
   addExpense,
+  updateExpense,
+  deleteExpense,
+  saveRecurringExpense,
+  stopRecurringExpense,
+  payBill,
+  unpayBill,
+  markDebtReminded,
   saveVisit,
   markProcedureDone,
   updatePatient,

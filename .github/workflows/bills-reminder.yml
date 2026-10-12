@@ -1,0 +1,25 @@
+# The doctor's morning reminder about the clinic's fixed costs (rent, salaries…): a notification on her phone the 1st
+# of the month and the day before / the day a cost is due. The site decides; this only knocks once a day.
+# Needs the same CRON_SECRET here (GitHub → Settings → Secrets) and on the Worker (npx wrangler secret put CRON_SECRET).
+name: Bills reminder
+
+on:
+  workflow_dispatch:
+  schedule:
+    - cron: "0 5 * * *" # 05:00 UTC: 8 in the morning in Hebron
+
+permissions:
+  contents: read
+
+jobs:
+  remind:
+    runs-on: ubuntu-latest
+    timeout-minutes: 2
+    steps:
+      - name: Ask the site to send today's reminder
+        env:
+          CRON_SECRET: ${{ secrets.CRON_SECRET }}
+          SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://nibal-clinic.nibalclinic.workers.dev' }}
+        run: |
+          if [ -z "$CRON_SECRET" ]; then echo "::error::CRON_SECRET isn't set (GitHub → Settings → Secrets)."; exit 1; fi
+          curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/bills"

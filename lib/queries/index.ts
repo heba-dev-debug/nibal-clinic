@@ -9,7 +9,7 @@ import { createPublicClient } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
 import { addDays, arabicTime, hebronToday, hhmm } from "./time";
 import type {
-  Announcement, Clinic, ClinicSettings, DoctorCard, GalleryItem, MyAppointment, Proposal,
+  Announcement, Clinic, ClinicSettings, DoctorCard, GalleryItem, MyAppointment, MyBalance, Proposal,
   PublicAppointment, ServiceCard, ServiceDetail, SiteContent, Slot, Viewer, VisitingDay,
 } from "./types";
 
@@ -235,6 +235,23 @@ export async function getMyAppointments(): Promise<MyAppointment[]> {
     proposalToken: null,
     canCancel: OPEN.includes(a.status) && Date.parse(a.starts_at) > cancelUntil,
   }));
+}
+
+/** "مواعيدي": the signed-in patient's own balance and payments (get_my_balance), or null. */
+export async function getMyBalance(): Promise<MyBalance | null> {
+  const { data, error } = await (await createClient()).rpc("get_my_balance");
+  if (error) {
+    console.error("Couldn't read my balance", error.message);
+    return null;
+  }
+  const b = data as { total_cost: number; total_paid: number; payments: { paid_at: string; amount: number }[] } | null;
+  if (!b) return null;
+  const totalCost = Number(b.total_cost);
+  const totalPaid = Number(b.total_paid);
+  return {
+    totalCost, totalPaid, balance: totalCost - totalPaid,
+    payments: b.payments.map((p) => ({ paidAt: p.paid_at, amount: Number(p.amount) })),
+  };
 }
 
 /** The reply link of a proposed time (3.8). null for a link that never existed. */
