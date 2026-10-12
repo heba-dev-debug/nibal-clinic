@@ -5,7 +5,7 @@ import { ButtonLink } from "@/components/Button";
 import { Eyebrow } from "@/components/SectionHeading";
 import { BOOK_HREF } from "@/components/site-links";
 import { redirect } from "next/navigation";
-import { getMyAppointments, getViewer } from "@/lib/queries";
+import { getMyAppointments, getMyBalance, getViewer } from "@/lib/queries";
 
 export const metadata: Metadata = { title: "مواعيدي | نبال محاسنة", robots: { index: false } };
 
@@ -17,7 +17,7 @@ export default async function AccountPage() {
   const viewer = await getViewer();
   if (viewer.kind === "guest") redirect("/account/login?next=/account");
   if (viewer.kind === "staff") redirect("/admin");
-  const appointments = await getMyAppointments();
+  const [appointments, money] = await Promise.all([getMyAppointments(), getMyBalance()]);
   const upcoming = appointments
     .filter((a) => UPCOMING.includes(a.status))
     // a proposed time waits for the patient, so it goes first; then by date
@@ -69,6 +69,30 @@ export default async function AccountPage() {
             </>
           )}
         </>
+      )}
+      {money && (money.totalCost > 0 || money.payments.length > 0) && (
+        <section className="mt-12" aria-labelledby="my-money">
+          <h2 id="my-money" className="mb-4 font-sans text-sm font-medium text-muted-foreground">حسابي المالي</h2>
+          <dl className="grid grid-cols-3 gap-3 text-center">
+            {([["تكلفة العلاج", money.totalCost], ["دفعت", money.totalPaid], ["المتبقي", Math.max(0, money.balance)]] as const).map(([label, value]) => (
+              <div key={label} className={`rounded-card border bg-card p-4 ${label === "المتبقي" && value > 0 ? "border-accent/60" : "border-border/70"}`}>
+                <dt className="text-xs text-muted-foreground">{label}</dt>
+                <dd className="mt-1 text-lg font-medium" dir="ltr">{value.toLocaleString("en")} ₪</dd>
+              </div>
+            ))}
+          </dl>
+          {money.payments.length > 0 && (
+            <ul className="mt-4 divide-y divide-border rounded-card border border-border/70 bg-card text-sm">
+              {money.payments.map((p) => (
+                <li key={p.paidAt} className="flex justify-between px-5 py-3">
+                  <span>{new Intl.DateTimeFormat("ar-PS-u-nu-latn", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Hebron" }).format(new Date(p.paidAt))}</span>
+                  <span dir="ltr">{p.amount.toLocaleString("en")} ₪</span>
+                </li>
+              ))}
+            </ul>
+          )}
+          <p className="mt-3 text-xs text-muted-foreground">الدفع في العيادة. لأي سؤال عن الحساب، تواصل معنا عبر واتساب.</p>
+        </section>
       )}
     </section>
   );

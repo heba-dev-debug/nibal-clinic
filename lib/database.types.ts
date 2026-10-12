@@ -430,6 +430,67 @@ export type Database = {
         }
         Relationships: []
       }
+      expense_bills: {
+        Row: {
+          amount: number
+          category: string
+          clinic_id: string
+          created_at: string
+          due_date: string
+          expense_id: string | null
+          id: string
+          month: string
+          recurring_id: string | null
+          title: string
+        }
+        Insert: {
+          amount: number
+          category: string
+          clinic_id: string
+          created_at?: string
+          due_date: string
+          expense_id?: string | null
+          id?: string
+          month: string
+          recurring_id?: string | null
+          title: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          clinic_id?: string
+          created_at?: string
+          due_date?: string
+          expense_id?: string | null
+          id?: string
+          month?: string
+          recurring_id?: string | null
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "expense_bills_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_bills_expense_id_fkey"
+            columns: ["expense_id"]
+            isOneToOne: true
+            referencedRelation: "expenses"
+            referencedColumns: ["id"]
+          },
+          {
+            foreignKeyName: "expense_bills_recurring_id_fkey"
+            columns: ["recurring_id"]
+            isOneToOne: false
+            referencedRelation: "recurring_expenses"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
       expenses: {
         Row: {
           amount: number
@@ -438,6 +499,7 @@ export type Database = {
           created_at: string
           created_by: string | null
           id: string
+          kind: string
           note: string | null
           spent_at: string
         }
@@ -448,6 +510,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          kind?: string
           note?: string | null
           spent_at?: string
         }
@@ -458,6 +521,7 @@ export type Database = {
           created_at?: string
           created_by?: string | null
           id?: string
+          kind?: string
           note?: string | null
           spent_at?: string
         }
@@ -569,6 +633,7 @@ export type Database = {
         Row: {
           birth_date: string | null
           created_at: string
+          debt_reminded_at: string | null
           email: string | null
           full_name: string
           general_notes: string | null
@@ -579,6 +644,7 @@ export type Database = {
         Insert: {
           birth_date?: string | null
           created_at?: string
+          debt_reminded_at?: string | null
           email?: string | null
           full_name: string
           general_notes?: string | null
@@ -589,6 +655,7 @@ export type Database = {
         Update: {
           birth_date?: string | null
           created_at?: string
+          debt_reminded_at?: string | null
           email?: string | null
           full_name?: string
           general_notes?: string | null
@@ -784,6 +851,47 @@ export type Database = {
             columns: ["staff_id"]
             isOneToOne: false
             referencedRelation: "staff"
+            referencedColumns: ["id"]
+          },
+        ]
+      }
+      recurring_expenses: {
+        Row: {
+          amount: number
+          category: string
+          clinic_id: string
+          created_at: string
+          due_day: number
+          id: string
+          is_active: boolean
+          title: string
+        }
+        Insert: {
+          amount: number
+          category: string
+          clinic_id: string
+          created_at?: string
+          due_day?: number
+          id?: string
+          is_active?: boolean
+          title: string
+        }
+        Update: {
+          amount?: number
+          category?: string
+          clinic_id?: string
+          created_at?: string
+          due_day?: number
+          id?: string
+          is_active?: boolean
+          title?: string
+        }
+        Relationships: [
+          {
+            foreignKeyName: "recurring_expenses_clinic_id_fkey"
+            columns: ["clinic_id"]
+            isOneToOne: false
+            referencedRelation: "clinics"
             referencedColumns: ["id"]
           },
         ]
@@ -1090,6 +1198,9 @@ export type Database = {
       patient_balances: {
         Row: {
           balance: number | null
+          debt_reminded_at: string | null
+          first_done_on: string | null
+          last_paid_at: string | null
           full_name: string | null
           patient_id: string | null
           phone: string | null
@@ -1172,6 +1283,8 @@ export type Database = {
         Returns: Json
       }
       cancel_by_token: { Args: { p_token: string }; Returns: Json }
+      get_my_balance: { Args: never; Returns: Json }
+      mark_debt_reminded: { Args: { p_patient_id: string }; Returns: undefined }
       cancel_my_appointment: { Args: { p_id: string }; Returns: Json }
       respond_to_my_proposal: { Args: { p_id: string; p_accept: boolean }; Returns: Json }
       expire_proposals: { Args: never; Returns: number }
