@@ -126,11 +126,17 @@ export default function DoctorsEditor({ doctors: initialDoctors, sessions: initi
           </label>
           <label className="text-xs sm:col-span-2">من<input type="time" value={form.starts} onChange={(e) => setForm({ ...form, starts: e.target.value })} className={`${field} mt-1`} /></label>
           <label className="text-xs sm:col-span-2">لـ<input type="time" value={form.ends} onChange={(e) => setForm({ ...form, ends: e.target.value })} className={`${field} mt-1`} /></label>
-          <label className="text-xs sm:col-span-2">كرّري كل أسبوع
-            <select value={form.repeat} onChange={(e) => setForm({ ...form, repeat: Number(e.target.value) })} className={`${field} mt-1`}>
-              {[1, 2, 3, 4, 8].map((n) => <option key={n} value={n}>{n === 1 ? "مرة وحدة" : `${n} أسابيع`}</option>)}
-            </select>
-          </label>
+          <div className="text-xs sm:col-span-2">
+            <label className="flex h-11 items-center gap-2 pt-4">
+              <input type="checkbox" checked={form.repeat > 1} onChange={(e) => setForm({ ...form, repeat: e.target.checked ? 4 : 1 })} className="size-4 accent-primary" />
+              كرّري كل أسبوع (اختياري)
+            </label>
+            {form.repeat > 1 && (
+              <select aria-label="كم أسبوع" value={form.repeat} onChange={(e) => setForm({ ...form, repeat: Number(e.target.value) })} className={`${field} mt-1`}>
+                {[2, 3, 4, 8].map((n) => <option key={n} value={n}>{`${n} أسابيع`}</option>)}
+              </select>
+            )}
+          </div>
           <div className="sm:col-span-6">
             <Button type="submit" arrow disabled={!form.date || busy}>
               <CalendarPlus className="size-4" aria-hidden />

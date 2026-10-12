@@ -1,4 +1,3 @@
-import Image from "next/image";
 import Link from "next/link";
 import { ArrowLeft, Heart, ShieldCheck } from "lucide-react";
 import { Eyebrow } from "../SectionHeading";
@@ -7,20 +6,8 @@ import { Eyebrow } from "../SectionHeading";
 export default function AboutSection({ name, title, text }: { name: string; title: string; text: string }) {
   return (
     <section id="about" className="scroll-mt-20 bg-secondary py-16 lg:py-22">
-      <div className="page-container grid items-center gap-10 lg:grid-cols-2 lg:gap-16">
-        <figure>
-          <Image
-            src="/images/clinic-reception.webp"
-            alt="منطقة الاستقبال في العيادة"
-            width={1200}
-            height={1008}
-            sizes="(min-width: 1024px) 50vw, 100vw"
-            className="aspect-[6/5] w-full rounded-card object-cover"
-          />
-          <figcaption className="mt-3 text-xs text-muted-foreground">مساحة للراحة. عناية للابتسامة.</figcaption>
-        </figure>
-
-        <div>
+      <div className="page-container">
+        <div className="mx-auto max-w-3xl">
           <Eyebrow>روح العيادة</Eyebrow>
           <h2 className="text-3xl sm:text-4xl">
             {title}

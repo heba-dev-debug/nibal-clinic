@@ -46,7 +46,9 @@ export async function middleware(request: NextRequest) {
 
   // Task 5.1: no session, no dashboard. Whether this account is staff is checked in app/admin (getStaff, D-27).
   const { pathname, search } = request.nextUrl;
-  if (pathname.startsWith("/admin") && !pathname.startsWith("/admin/login") && !data?.claims) {
+  // "/admin" or "/admin/…" only: /admin-sw.js and /admin.webmanifest are public files that start the same way.
+  const dashboard = pathname === "/admin" || pathname.startsWith("/admin/");
+  if (dashboard && !pathname.startsWith("/admin/login") && !data?.claims) {
     const login = request.nextUrl.clone();
     login.pathname = "/account/login";
     login.search = `?next=${encodeURIComponent(pathname + search)}`;

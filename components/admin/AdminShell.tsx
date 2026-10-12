@@ -110,6 +110,7 @@ export default function AdminShell({ base, clinics, userName, newRequests, patie
             <AdminSearch patientHref={`${base}/patients/{id}${qs}`} />
           </div>
           <div className="flex items-center gap-4">
+            {logoutHref && <LogoutButton href={logoutHref} />}
             <EnablePushButton />
             <QuickAppointment patients={patients} clinics={clinics} services={services} />
           </div>

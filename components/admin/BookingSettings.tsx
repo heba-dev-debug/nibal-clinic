@@ -17,7 +17,7 @@ export default function BookingSettings({ initial, save }: { initial: Values; sa
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const rows: [keyof Values, string, string][] = [
-    ["minNoticeHours", "أقل مدة قبل الموعد (ساعات)", "ما في حجز لموعد بعد أقل من هالمدة من هلق."],
+    ["minNoticeHours", "أقل مدة قبل الموعد (أيام)", "0 = بنفس اليوم، 1 = من بكرة. ما في حجز أقرب من هيك."],
     ["maxDaysAhead", "أبعد يوم للحجز (أيام)", "المريض بيقدر يطلب موعد لحد هالعدد من الأيام لقدّام."],
     ["proposalHoldHours", "مهلة الرد على الوقت المقترح (ساعات)", "الوقت المقترح بيضل محجوز للمريض هالمدة، وبعدها بيتحرّر."],
     ["cancelBeforeHours", "إلغاء المريض قبل (ساعات)", "المريض بيقدر يلغي موعده بنفسه لحد قبل هالمدة."],
@@ -49,9 +49,12 @@ export default function BookingSettings({ initial, save }: { initial: Values; sa
               id={key}
               type="number"
               min={0}
-              value={v[key]}
+              max={key === "minNoticeHours" ? 7 : undefined}
+              // the database keeps hours; the doctor thinks of this one in days
+              value={key === "minNoticeHours" ? Math.round(v[key] / 24) : v[key]}
               onChange={(e) => {
-                setV({ ...v, [key]: Number(e.target.value) });
+                const n = Number(e.target.value);
+                setV({ ...v, [key]: key === "minNoticeHours" ? n * 24 : n });
                 setSaved(false);
               }}
               dir="ltr"
