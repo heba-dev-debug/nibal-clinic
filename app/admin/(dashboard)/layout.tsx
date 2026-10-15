@@ -3,6 +3,7 @@ import type { Metadata } from "next";
 import AdminShell from "@/components/admin/AdminShell";
 import { AdminActionsProvider } from "@/components/admin/AdminActions";
 import { liveAdminActions } from "@/components/admin/admin-actions-live";
+import LiveRefresh from "@/components/admin/LiveRefresh";
 import { can } from "@/lib/auth/staff";
 import { getClinics, getServices } from "@/lib/queries";
 import { getPatients, getRequests } from "@/lib/queries/admin";
@@ -28,6 +29,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   ]);
   return (
     <AdminActionsProvider actions={liveAdminActions}>
+      {can(staff, "appointments") && <LiveRefresh />}
       <Suspense>
         <AdminShell
           base="/admin"
