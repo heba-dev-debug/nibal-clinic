@@ -332,6 +332,13 @@ expect("closing the other clinic doesn't close this one", (await times(DEIR, CLE
 // time rules
 expect("nothing sooner than 2 hours from now (min_notice_hours)", (await one(`select count(*)::int n from public.clinics c,
   lateral public.get_available_slots(c.id, '${CLEANING}', ${hebronToday}) s where s.starts_at < now() + interval '2 hours'`)).n === 0);
+// "أقل مدة قبل الموعد" in days: 1 (24 hours) means any time from tomorrow, even less than 24 hours away
+const tomorrowAt = (hm) => `((((now() at time zone 'Asia/Hebron')::date + 1) + time '${hm}') at time zone 'Asia/Hebron')`;
+const notice = async (ts, h) => (await one(`select public.notice_ok(${ts}, ${h}) ok`)).ok;
+expect("1 day: tomorrow at 00:30 is allowed, however close it is", await notice(tomorrowAt("00:30"), 24));
+expect("1 day: later today is not", !(await notice(`now() + interval '1 minute'`, 24)));
+expect("2 days: tomorrow is not, the day after is", !(await notice(tomorrowAt("23:30"), 48)) && (await notice(`${tomorrowAt("00:30")} + interval '1 day'`, 48)));
+expect("under a day it stays hours: 2 hours", !(await notice(`now() + interval '90 minutes'`, 2)) && (await notice(`now() + interval '150 minutes'`, 2)));
 expect("09:00 Hebron is 06:00 UTC in summer and 07:00 UTC in winter",
   await one(`select to_char(${at("2026-07-01", "09:00")} at time zone 'UTC', 'HH24:MI') s, to_char(${at("2026-12-01", "09:00")} at time zone 'UTC', 'HH24:MI') w`)
     .then((r) => r.s === "06:00" && r.w === "07:00"));
