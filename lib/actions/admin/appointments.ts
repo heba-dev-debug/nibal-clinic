@@ -139,6 +139,7 @@ export async function createManualAppointment(input: {
   serviceId: string;
   startsAt: string;
   source: "phone" | "walk_in";
+  note?: string; // shown to the doctor like a patient's own note (e.g. "ألم: …")
 }): Promise<ActionResult<AppointmentActionResult>> {
   return guarded("create_manual_appointment", async () => {
     const staff = await requirePermission("appointments");
@@ -172,6 +173,7 @@ export async function createManualAppointment(input: {
         ends_at: new Date(startsAt.getTime() + service.duration_min * 60_000).toISOString(),
         status,
         source: input.source,
+        patient_note: input.note?.trim().slice(0, 200) || null,
         access_token_hash: link.hash,
       })
       .select("id, number")
