@@ -2,7 +2,7 @@
 
 import { useEffect, useState, type FormEvent } from "react";
 import { useRouter } from "next/navigation";
-import { ArrowRight, CalendarDays, Check, Clock, MapPin } from "lucide-react";
+import { ArrowRight, CalendarDays, Check, Clock, MapPin, Stethoscope } from "lucide-react";
 import { Button } from "../Button";
 import ServiceIcon from "../ServiceIcon";
 import PhoneField, { toE164 } from "./PhoneField";
@@ -15,6 +15,8 @@ import type { Clinic, DoctorCard, ServiceCard, VisitingDay } from "@/lib/queries
 
 // The doctor step is left out while there is one doctor (D-20). Add "doctor" after "service" when a second one joins.
 const STEPS = ["clinic", "service", "day", "time", "info", "confirm"] as const;
+// "عندي ألم" books this service (the check-up); without it in the clinic, the choice isn't shown
+const PAIN_SERVICE_SLUG = "checkup";
 type Step = (typeof STEPS)[number];
 
 const STEP_TITLES: Record<Step, string> = {
@@ -50,14 +52,18 @@ export default function BookingSteps({ clinics, services, doctors, visiting, ini
   const [name, setName] = useState("");
   const [phone, setPhone] = useState({ code: "+970", local: "" });
   const [note, setNote] = useState("");
+  // "عندي ألم": a patient who only knows it hurts books the check-up and describes the pain (sent as the note)
+  const [pain, setPain] = useState(false);
   const [step, setStep] = useState<Step>(() => (!clinicId ? "clinic" : !serviceId ? "service" : "day"));
-  const [errors, setErrors] = useState<{ name?: string; phone?: string }>({});
+  const [errors, setErrors] = useState<{ name?: string; phone?: string; note?: string }>({});
   const [notice, setNotice] = useState("");
   const [pending, setPending] = useState(false);
 
   const clinic = clinics.find((c) => c.id === clinicId);
   const service = services.find((s) => s.id === serviceId);
   const clinicServices = services.filter((s) => !clinicId || s.clinicIds.includes(clinicId));
+  const painService = clinicServices.find((s) => s.slug === PAIN_SERVICE_SLUG);
+  const serviceLabel = pain ? "عندي ألم (فحص)" : service?.name.ar;
   const clinicsForService = presetService && !clinicId ? clinics.filter((c) => presetService.clinicIds.includes(c.id)) : clinics;
 
   // Days and times come from the server. Each result is stored with the key it answers, so a stale answer
@@ -100,7 +106,10 @@ export default function BookingSteps({ clinics, services, doctors, visiting, ini
 
   function pickClinic(id: string) {
     setClinicId(id);
-    if (service && !service.clinicIds.includes(id)) setServiceId("");
+    if (service && !service.clinicIds.includes(id)) {
+      setServiceId("");
+      setPain(false);
+    }
     setDate("");
     setStartsAt("");
     go(service && service.clinicIds.includes(id) ? "day" : "service");
@@ -110,8 +119,9 @@ export default function BookingSteps({ clinics, services, doctors, visiting, ini
     const next: typeof errors = {};
     if (name.trim().length < 2) next.name = "اكتب اسمك (حرفان على الأقل).";
     if (!toE164(phone.code, phone.local)) next.phone = "اكتب رقم موبايل صحيح، مثل 0591234567.";
+    if (pain && note.trim().length < 5) next.note = "احكِ لنا باختصار وين الألم ومن قديش.";
     setErrors(next);
-    return !next.name && !next.phone;
+    return !next.name && !next.phone && !next.note;
   }
 
   async function submit(e: FormEvent) {
@@ -123,7 +133,7 @@ export default function BookingSteps({ clinics, services, doctors, visiting, ini
       serviceId: service.id,
       doctorId: doctors.length === 1 ? doctors[0].id : undefined,
       startsAt,
-      patient: { name: name.trim(), phone: toE164(phone.code, phone.local)!, note: note.trim() || undefined },
+      patient: { name: name.trim(), phone: toE164(phone.code, phone.local)!, note: pain ? `ألم: ${note.trim()}` : note.trim() || undefined },
     });
     setPending(false);
 
@@ -131,7 +141,7 @@ export default function BookingSteps({ clinics, services, doctors, visiting, ini
       try {
         sessionStorage.setItem(
           LAST_REQUEST_KEY,
-          JSON.stringify({ ...result.data, serviceName: service.name.ar, clinicArea: clinic.area }),
+          JSON.stringify({ ...result.data, serviceName: serviceLabel, clinicArea: clinic.area }),
         );
       } catch {
         // the done page falls back to the number only
@@ -204,8 +214,9 @@ export default function BookingSteps({ clinics, services, doctors, visiting, ini
           {clinicServices.map((s) => (
             <Choice
               key={s.id}
-              selected={s.id === serviceId}
+              selected={!pain && s.id === serviceId}
               onClick={() => {
+                setPain(false);
                 setServiceId(s.id);
                 setDate("");
                 setStartsAt("");
@@ -221,6 +232,26 @@ export default function BookingSteps({ clinics, services, doctors, visiting, ini
               </span>
             </Choice>
           ))}
+          {painService && (
+            <Choice
+              selected={pain}
+              onClick={() => {
+                setPain(true);
+                setServiceId(painService.id);
+                setDate("");
+                setStartsAt("");
+                go("day");
+              }}
+            >
+              <span className="flex items-center gap-3">
+                <Stethoscope className="size-5 shrink-0 text-primary" strokeWidth={1.5} aria-hidden />
+                <span>
+                  <span className="block text-[15px] font-medium">عندي ألم ومش متأكد شو بحتاج</span>
+                  <span className="text-xs text-muted-foreground">فحص، وبتحكيلنا عن الألم · حوالي {painService.durationMin} دقيقة</span>
+                </span>
+              </span>
+            </Choice>
+          )}
         </div>
       )}
 
@@ -343,7 +374,7 @@ export default function BookingSteps({ clinics, services, doctors, visiting, ini
           </div>
           <div>
             <label htmlFor="b-note" className="mb-2 block text-sm">
-              ملاحظة <span className="text-muted-foreground">(اختياري)</span>
+              {pain ? "صِف الألم" : <>ملاحظة <span className="text-muted-foreground">(اختياري)</span></>}
             </label>
             <textarea
               id="b-note"
@@ -351,12 +382,18 @@ export default function BookingSteps({ clinics, services, doctors, visiting, ini
               maxLength={200}
               value={note}
               onChange={(e) => setNote(e.target.value)}
+              placeholder={pain ? "مثلًا: ضرس تحت عاليمين، بوجع مع البارد من يومين" : undefined}
+              aria-invalid={!!errors.note}
               aria-describedby="b-note-hint"
-              className="w-full rounded-field border border-border bg-card px-4 py-3 text-[15px] focus:border-primary focus:outline-none"
+              className="w-full rounded-field border border-border bg-card px-4 py-3 text-[15px] focus:border-primary focus:outline-none aria-[invalid=true]:border-destructive"
             />
-            <p id="b-note-hint" className="mt-1.5 text-xs text-muted-foreground">
-              يُرجى عدم كتابة معلومات طبية مفصّلة. ({note.length}/200)
-            </p>
+            {errors.note ? (
+              <p id="b-note-hint" role="alert" className="mt-1.5 text-xs text-destructive">{errors.note}</p>
+            ) : (
+              <p id="b-note-hint" className="mt-1.5 text-xs text-muted-foreground">
+                {pain ? "باختصار: وين الألم ومن قديش. بيساعد الدكتورة تجهّز لزيارتك." : "يُرجى عدم كتابة معلومات طبية مفصّلة."} ({note.length}/200)
+              </p>
+            )}
           </div>
           <Button type="submit" size="lg" arrow className="mt-2 w-full sm:w-auto">
             التالي
@@ -369,7 +406,8 @@ export default function BookingSteps({ clinics, services, doctors, visiting, ini
         <form onSubmit={submit} className="mt-6">
           <dl className="divide-y divide-border rounded-card border border-border bg-card text-sm">
             <SummaryRow label="العيادة" value={clinic.name} onEdit={() => go("clinic")} />
-            <SummaryRow label="الخدمة" value={service.name.ar} onEdit={() => go("service")} />
+            <SummaryRow label="الخدمة" value={serviceLabel} onEdit={() => go("service")} />
+            {pain && <SummaryRow label="الألم" value={note.trim()} onEdit={() => go("info")} />}
             <SummaryRow
               label="الموعد"
               value={
