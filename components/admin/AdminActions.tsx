@@ -25,7 +25,7 @@ export type AdminActions = {
   completeWithPayment: (id: string, payment: { amount: number; method: Payment["method"] } | null) => Result<{ id: string }>;
   markPatientNotified: (id: string) => Result<{ id: string }>;
   createManualAppointment: (input: {
-    patient: { id?: string; name: string; phone: string }; clinicId: string; serviceId: string; startsAt: string; source: "phone" | "walk_in";
+    patient: { id?: string; name: string; phone: string }; clinicId: string; serviceId: string; startsAt: string; source: "phone" | "walk_in"; note?: string;
   }) => Result<AppointmentActionResult>;
   openDays: (opts: { clinicId: string; serviceId: string; days?: number }) => Promise<{ date: string; open: boolean }[]>;
   slots: (opts: { clinicId: string; serviceId: string; date: string }) => Promise<Slot[]>;

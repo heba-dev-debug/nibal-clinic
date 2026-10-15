@@ -54,6 +54,9 @@ function Dialog({ patients, clinics, services, onClose }: Props & { onClose: () 
   const [clinicId, setClinicId] = useState(clinics[0]?.id ?? "");
   const [serviceId, setServiceId] = useState("");
   const [walkIn, setWalkIn] = useState(false);
+  // "ألم": the patient only knows it hurts; books the check-up with a short description of the pain (sent as the note)
+  const [pain, setPain] = useState(false);
+  const [painNote, setPainNote] = useState("");
   const [date, setDate] = useState("");
   const [startsAt, setStartsAt] = useState("");
   const [pending, setPending] = useState(false);
@@ -64,6 +67,7 @@ function Dialog({ patients, clinics, services, onClose }: Props & { onClose: () 
   const digits = query.replace(/\D/g, "").replace(/^0/, "");
   const matches = query.length >= 2 ? patients.filter((p) => p.name.includes(query) || (digits.length > 2 && p.phone.includes(digits))).slice(0, 5) : [];
   const clinicServices = services.filter((s) => s.clinicIds.includes(clinicId));
+  const painService = clinicServices.find((s) => s.slug === "checkup");
   const days = (useLoaded(clinicId && serviceId ? `${clinicId}|${serviceId}` : "", () => openDays({ clinicId, serviceId, days: 21 })) ?? [])
     .filter((d) => d.open).slice(0, 10);
   const slots = useLoaded(date ? `${clinicId}|${serviceId}|${date}` : "", () => freeTimes({ clinicId, serviceId, date })) ?? [];
@@ -77,7 +81,10 @@ function Dialog({ patients, clinics, services, onClose }: Props & { onClose: () 
     if (!when) return;
     setPending(true);
     setError("");
-    const result = await createManualAppointment({ patient: chosen, clinicId, serviceId, startsAt: when, source: walkIn ? "walk_in" : "phone" });
+    const result = await createManualAppointment({
+      patient: chosen, clinicId, serviceId, startsAt: when, source: walkIn ? "walk_in" : "phone",
+      note: pain && painNote.trim() ? `ألم: ${painNote.trim()}` : undefined,
+    });
     setPending(false);
     if (result.ok) {
       const a = result.data.appointment;
@@ -139,17 +146,22 @@ function Dialog({ patients, clinics, services, onClose }: Props & { onClose: () 
             <p className="mb-4 text-sm text-muted-foreground">{chosen?.name}</p>
             <div role="radiogroup" aria-label="العيادة" className="mb-4 grid grid-cols-2 gap-2">
               {clinics.map((c) => (
-                <button key={c.id} type="button" role="radio" aria-checked={clinicId === c.id} onClick={() => { setClinicId(c.id); setServiceId(""); setDate(""); setStartsAt(""); }} className="h-12 rounded-field border border-border text-sm aria-checked:border-primary aria-checked:bg-primary aria-checked:text-primary-foreground">
+                <button key={c.id} type="button" role="radio" aria-checked={clinicId === c.id} onClick={() => { setClinicId(c.id); setServiceId(""); setPain(false); setDate(""); setStartsAt(""); }} className="h-12 rounded-field border border-border text-sm aria-checked:border-primary aria-checked:bg-primary aria-checked:text-primary-foreground">
                   {c.name.replace("عيادة ", "")}
                 </button>
               ))}
             </div>
             <div className="grid gap-2 sm:grid-cols-2">
               {clinicServices.map((s) => (
-                <button key={s.id} type="button" aria-pressed={serviceId === s.id} onClick={() => { setServiceId(s.id); setDate(""); setStartsAt(""); setStep(3); }} className="rounded-field border border-border px-4 py-3 text-start text-sm aria-pressed:border-primary aria-pressed:bg-secondary">
+                <button key={s.id} type="button" aria-pressed={!pain && serviceId === s.id} onClick={() => { setPain(false); setServiceId(s.id); setDate(""); setStartsAt(""); setStep(3); }} className="rounded-field border border-border px-4 py-3 text-start text-sm aria-pressed:border-primary aria-pressed:bg-secondary">
                   {s.name.ar}
                 </button>
               ))}
+              {painService && (
+                <button type="button" aria-pressed={pain} onClick={() => { setPain(true); setServiceId(painService.id); setDate(""); setStartsAt(""); setStep(3); }} className="rounded-field border border-border px-4 py-3 text-start text-sm aria-pressed:border-primary aria-pressed:bg-secondary">
+                  ألم (مش معروف شو بحتاج) <span className="text-xs text-muted-foreground">· فحص</span>
+                </button>
+              )}
             </div>
             <button type="button" onClick={() => setStep(1)} className="mt-4 text-xs text-primary">رجوع</button>
           </div>
@@ -181,6 +193,14 @@ function Dialog({ patients, clinics, services, onClose }: Props & { onClose: () 
                   </div>
                 )}
               </>
+            )}
+            {pain && (
+              <div className="mt-4">
+                <label htmlFor="qa-pain" className="mb-1.5 block text-sm">وصف الألم</label>
+                <textarea id="qa-pain" rows={2} maxLength={190} value={painNote} onChange={(e) => setPainNote(e.target.value)}
+                  placeholder="مثلًا: ضرس تحت عاليمين، بوجع مع البارد من يومين"
+                  className="w-full rounded-field border border-border bg-card px-3 py-2 text-sm focus:border-primary focus:outline-none" />
+              </div>
             )}
             {error && <p role="alert" className="mt-3 text-sm text-destructive">{error}</p>}
             <div className="mt-5 flex items-center gap-3">
