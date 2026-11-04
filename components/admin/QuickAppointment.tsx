@@ -6,7 +6,8 @@ import { CircleCheck, Plus, UserPlus, X } from "lucide-react";
 import { Button } from "../Button";
 import PatientMessageButton from "./PatientMessageButton";
 import { formatClock, formatDay, formatPhone } from "./admin-format";
-import PhoneField, { toE164 } from "../booking/PhoneField";
+import PhoneField, { fromAnyPhone, toE164 } from "../booking/PhoneField";
+import ContactPickButton from "./ContactPickButton";
 import { useAdminActions } from "./AdminActions";
 import { useLoaded } from "./use-loaded";
 import type { PatientMessage } from "@/lib/actions/types";
@@ -133,9 +134,10 @@ function Dialog({ patients, clinics, services, onClose }: Props & { onClose: () 
                 مريض جديد
               </legend>
               <div className="grid gap-3 sm:grid-cols-2">
-                <input aria-label="الاسم" placeholder="الاسم" value={newPatient.name} onChange={(e) => setNewPatient({ ...newPatient, name: e.target.value })} className={field} />
+                <input aria-label="الاسم" placeholder="الاسم" name="name" autoComplete="name" value={newPatient.name} onChange={(e) => setNewPatient({ ...newPatient, name: e.target.value })} className={field} />
                 <PhoneField id="quick-phone" code={newPatient.code} local={newPatient.local} onChange={(p) => setNewPatient({ ...newPatient, ...p })} />
               </div>
+              <ContactPickButton onPick={(c) => setNewPatient({ name: c.name || newPatient.name, ...(c.tel ? fromAnyPhone(c.tel, newPatient.code) : { code: newPatient.code, local: newPatient.local }) })} />
               <Button className="mt-3" disabled={!chosen || !!patient} arrow onClick={() => setStep(2)}>التالي</Button>
             </fieldset>
           </div>
