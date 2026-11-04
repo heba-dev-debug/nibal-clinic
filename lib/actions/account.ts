@@ -3,12 +3,18 @@
 // Patient Server Actions: accounts (4.1), "مواعيدي" (4.3), proposed time (3.8), private link (3.9).
 import { headers } from "next/headers";
 import { isEmail, isInternalEmail, loginEmails, phoneEmail } from "@/lib/auth/login";
+import { notifyPatientReply, type PatientReply } from "@/lib/notify/push";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createPublicClient } from "@/lib/supabase/public";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionErrorCode, ActionResult } from "./types";
 
 const UNKNOWN = "صار خطأ غير متوقع. حاول مرة أخرى، أو تواصل مع العيادة عبر واتساب.";
+
+// The doctor hears of the patient's answer on her phone. Awaited, at most 3 s (on Cloudflare, work left after the
+// reply can be cut off); never throws.
+const tellDoctor = (by: { id: string } | { token: string }, reply: PatientReply) =>
+  Promise.race([notifyPatientReply(by, reply), new Promise((resolve) => setTimeout(resolve, 3000))]);
 const TOO_MANY = "محاولات كثيرة. انتظر دقائق وحاول مرة أخرى.";
 const WEAK = "اختر كلمة سر أقوى: 8 أحرف على الأقل، فيها أرقام وحروف.";
 const PHONE_TAKEN = "هذا الرقم عنده حساب. سجّل الدخول، أو اختر \"نسيت كلمة السر؟\".";
@@ -165,6 +171,7 @@ export async function cancelMyAppointment(id: string): Promise<ActionResult<{ id
       ? `الإلغاء من الموقع متاح حتى ${answer.hours ?? 24} ساعة قبل الموعد. تواصل مع العيادة عبر واتساب لإلغائه.`
       : "لم يعد بالإمكان إلغاء هذا الموعد. حدّث الصفحة، أو تواصل مع العيادة عبر واتساب.");
   }
+  await tellDoctor({ id }, "cancelled");
   return { ok: true, data: { id } };
 }
 
@@ -180,6 +187,7 @@ export async function respondToMyProposal(input: { id: string; accept: boolean }
   if (!answer.ok) {
     return fail("proposal_expired", "انتهت مهلة الرد على هذا الوقت، أو تمّ الرد عليه من قبل. تواصل مع العيادة عبر واتساب لاختيار وقت جديد.");
   }
+  await tellDoctor({ id: input.id }, answer.state);
   return { ok: true, data: { state: answer.state } };
 }
 
@@ -193,6 +201,7 @@ export async function respondToProposal(input: { token: string; accept: boolean 
   if (!answer.ok) {
     return { ok: false, error: { code: "proposal_expired", message: "انتهت مهلة الرد على هذا الوقت، أو تمّ الرد عليه من قبل. تواصل مع العيادة عبر واتساب لاختيار وقت جديد." } };
   }
+  await tellDoctor({ token: input.token }, answer.state);
   return { ok: true, data: { state: answer.state } };
 }
 
@@ -209,5 +218,6 @@ export async function cancelByToken(token: string): Promise<ActionResult<{ token
       : "لم يعد بالإمكان إلغاء هذا الموعد من الرابط. تواصل مع العيادة عبر واتساب.";
     return { ok: false, error: { code: answer.error, message } };
   }
+  await tellDoctor({ token }, "cancelled");
   return { ok: true, data: { token } };
 }

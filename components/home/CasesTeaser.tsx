@@ -1,11 +1,12 @@
 import Link from "next/link";
 import { ArrowLeft, Images } from "lucide-react";
 
-// R-11: no photos on the home page, just an eye-catching invitation to /cases. Hidden when nothing is published.
+// R-11: no photos on the home page, just an eye-catching invitation to /cases, right under the hero (the doctor
+// wants results seen first). Hidden when nothing is published.
 export default function CasesTeaser({ show }: { show: boolean }) {
   if (!show) return null;
   return (
-    <section className="page-container pb-16 lg:pb-24">
+    <section className="page-container pt-12 lg:pt-16">
       <Link
         href="/cases"
         className="group relative flex flex-col items-center gap-5 overflow-hidden rounded-card bg-primary-deep px-6 py-8 text-center text-primary-foreground transition-transform hover:-translate-y-0.5 sm:flex-row sm:px-10 sm:text-start"

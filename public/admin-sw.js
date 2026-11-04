@@ -8,6 +8,10 @@ self.addEventListener("push", (event) => {
   } catch {
     // an empty or plain-text push still shows something
   }
+  // the number on the app's icon: requests still waiting (sent with every notification)
+  if (typeof data.count === "number" && self.navigator.setAppBadge) {
+    (data.count > 0 ? self.navigator.setAppBadge(data.count) : self.navigator.clearAppBadge()).catch(() => {});
+  }
   event.waitUntil(
     self.registration.showNotification(data.title, {
       body: data.body,

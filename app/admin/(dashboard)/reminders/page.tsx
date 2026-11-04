@@ -1,4 +1,4 @@
-import MessageList from "@/components/admin/MessageList";
+import RemindersList from "@/components/admin/RemindersList";
 import { clinicIdFromParam } from "@/components/admin/clinic-param";
 import { getClinics } from "@/lib/queries";
 import { reminderText } from "@/lib/messages";
@@ -20,7 +20,7 @@ export default async function RemindersPage({ searchParams }: PageProps<"/admin/
       {list.length === 0 ? (
         <p className="rounded-card border border-border/70 bg-card p-6 text-sm text-muted-foreground">ما في مواعيد مؤكدة بكرة.</p>
       ) : (
-        <MessageList items={list.map((a) => ({ id: a.id, name: a.patient.name, phone: a.patient.phone, startsAt: a.startsAt, detail: a.clinicName.replace("عيادة ", ""), text: reminderText(a) }))} />
+        <RemindersList items={list.map((a) => ({ id: a.id, name: a.patient.name, phone: a.patient.phone, startsAt: a.startsAt, detail: a.clinicName.replace("عيادة ", ""), text: reminderText(a), sent: a.reminded }))} />
       )}
     </div>
   );

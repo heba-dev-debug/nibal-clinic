@@ -59,11 +59,11 @@ export default async function AdminHome({ searchParams }: PageProps<"/admin">) {
         <section>
           <h2 className="mb-3 font-sans text-sm font-medium text-muted-foreground">يومي</h2>
           <TodayBoard appointments={stats.today} patientHref={`${BASE}/patients/{id}${qs}`} showClinic={!clinicId} />
-          {tomorrow.length > 0 && (
+          {tomorrow.some((t) => !t.reminded) && (
             <Link href={`${BASE}/reminders${qs}`} className="mt-4 flex items-center justify-between gap-3 rounded-card border border-border/70 bg-card px-5 py-4 text-sm hover:border-primary/40">
               <span className="flex items-center gap-2">
                 <BellRing className="size-4 text-primary" strokeWidth={1.5} aria-hidden />
-                ذكّري مرضى بكرة ({tomorrow.length})
+                ذكّري مرضى بكرة ({tomorrow.filter((t) => !t.reminded).length})
               </span>
               <span className="text-primary">←</span>
             </Link>

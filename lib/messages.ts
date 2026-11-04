@@ -2,13 +2,14 @@
 // Every message about an appointment ends with its private link (D-33), when there is one.
 import { SITE_URL } from "@/components/site-links";
 import type { AdminAppointment, PatientSummary } from "@/lib/queries/types";
+import { ltrDate } from "@/lib/ltr-date";
 
 const fmt = (iso: string, o: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("ar-PS-u-nu-latn", { timeZone: "Asia/Hebron", ...o }).format(new Date(iso));
+  ltrDate(new Intl.DateTimeFormat("ar-PS-u-nu-latn", { timeZone: "Asia/Hebron", ...o }).format(new Date(iso)));
 
-/** "السبت 10 أكتوبر الساعة 9:30 ص" */
+/** "السبت، 10/10/2026 الساعة 9:30 ص" */
 export const when = (iso: string) =>
-  `${fmt(iso, { weekday: "long", day: "numeric", month: "long" })} الساعة ${fmt(iso, { hour: "numeric", minute: "2-digit" })}`;
+  `${fmt(iso, { weekday: "long", day: "numeric", month: "numeric", year: "numeric" })} الساعة ${fmt(iso, { hour: "numeric", minute: "2-digit" })}`;
 
 const first = (name: string) => name.trim().split(" ")[0];
 

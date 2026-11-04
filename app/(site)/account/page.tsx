@@ -6,6 +6,7 @@ import { Eyebrow } from "@/components/SectionHeading";
 import { BOOK_HREF } from "@/components/site-links";
 import { redirect } from "next/navigation";
 import { getMyAppointments, getMyBalance, getViewer } from "@/lib/queries";
+import { ltrDate } from "@/lib/ltr-date";
 
 export const metadata: Metadata = { title: "مواعيدي | نبال محاسنة", robots: { index: false } };
 
@@ -85,7 +86,7 @@ export default async function AccountPage() {
             <ul className="mt-4 divide-y divide-border rounded-card border border-border/70 bg-card text-sm">
               {money.payments.map((p) => (
                 <li key={p.paidAt} className="flex justify-between px-5 py-3">
-                  <span>{new Intl.DateTimeFormat("ar-PS-u-nu-latn", { day: "numeric", month: "long", year: "numeric", timeZone: "Asia/Hebron" }).format(new Date(p.paidAt))}</span>
+                  <span>{ltrDate(new Intl.DateTimeFormat("ar-PS-u-nu-latn", { day: "numeric", month: "numeric", year: "numeric", timeZone: "Asia/Hebron" }).format(new Date(p.paidAt)))}</span>
                   <span dir="ltr">{p.amount.toLocaleString("en")} ₪</span>
                 </li>
               ))}

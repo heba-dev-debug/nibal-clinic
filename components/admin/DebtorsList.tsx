@@ -5,9 +5,10 @@ import { formatMoney } from "./admin-format";
 import { useAdminActions } from "./AdminActions";
 import { debtText } from "@/lib/messages";
 import type { PatientSummary } from "@/lib/queries/types";
+import { ltrDate } from "@/lib/ltr-date";
 
 const DAY = 24 * 3600_000;
-const short = (iso: string) => new Intl.DateTimeFormat("ar-PS-u-nu-latn", { day: "numeric", month: "short", timeZone: "Asia/Hebron" }).format(new Date(iso));
+const short = (iso: string) => ltrDate(new Intl.DateTimeFormat("ar-PS-u-nu-latn", { day: "numeric", month: "numeric", year: "numeric", timeZone: "Asia/Hebron" }).format(new Date(iso)));
 
 // Patients who owe money, oldest first in red after a month without paying, with a ready WhatsApp reminder.
 // Sending it records the date, so the list shows "آخر تذكير" and she doesn't send it again tomorrow.

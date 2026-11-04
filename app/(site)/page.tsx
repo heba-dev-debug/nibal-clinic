@@ -14,11 +14,11 @@ export default async function HomePage() {
     <>
       <ClinicsJsonLd settings={settings} clinics={clinics} />
       <Hero name={settings.name} title={content.heroTitle} subtitle={content.heroSubtitle} text={content.heroText} />
+      <CasesTeaser show={cases.length > 0} />
       <ServicesSection services={services} />
       <ClinicsSection clinics={clinics} />
       <AboutSection name={settings.name} title={content.aboutTitle} text={content.aboutText} />
       <JourneySteps />
-      <CasesTeaser show={cases.length > 0} />
     </>
   );
 }
