@@ -3,23 +3,14 @@
 // `finance` on: the 1st of the month (what's waiting this month), and the day before and the day a cost is due.
 // Late ones are listed in those messages too, so there's no reminder every single day.
 import { NextResponse, type NextRequest } from "next/server";
+import { cronAllowed } from "@/lib/cron-auth";
 import { ensureMonthBills } from "@/lib/finance/bills";
 import { pushToStaff } from "@/lib/notify/push";
 import { addDays, hebronToday } from "@/lib/queries/time";
 import { createAdminClient } from "@/lib/supabase/admin";
 
-/** Same length and same bytes, without leaking where they differ. */
-function sameSecret(a: string, b: string): boolean {
-  if (a.length !== b.length) return false;
-  let diff = 0;
-  for (let i = 0; i < a.length; i++) diff |= a.charCodeAt(i) ^ b.charCodeAt(i);
-  return diff === 0;
-}
-
 export async function POST(request: NextRequest) {
-  const secret = process.env.CRON_SECRET;
-  const given = request.headers.get("authorization")?.replace(/^Bearer /, "") ?? "";
-  if (!secret || !sameSecret(given, secret)) return NextResponse.json({ ok: false }, { status: 401 });
+  if (!cronAllowed(request)) return NextResponse.json({ ok: false }, { status: 401 });
 
   const db = createAdminClient();
   const today = hebronToday();
