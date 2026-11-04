@@ -14,6 +14,17 @@ export function toE164(code: string, local: string): string | null {
   return /^5\d{8}$/.test(digits) ? `${code}${digits}` : null;
 }
 
+/**
+ * A number as it comes from the phone's contacts or AutoFill ("+970 59-123-4567", "00972591234567", "059 123 4567")
+ * → the country code and the local part, so the split field fills right. Without a country code it stays as typed.
+ */
+export function fromAnyPhone(value: string, fallbackCode = "+970"): { code: string; local: string } {
+  const digits = value.replace(/[^\d+]/g, "").replace(/^00/, "+");
+  const match = CODES.find((c) => digits.startsWith(c.code));
+  if (match) return { code: match.code, local: "0" + digits.slice(match.code.length).replace(/^0+/, "") };
+  return { code: fallbackCode, local: value };
+}
+
 /** Splits a stored value back for editing. */
 export function splitPhone(value: string): { code: string; local: string } {
   const match = CODES.find((c) => value.startsWith(c.code));
@@ -46,10 +57,12 @@ export default function PhoneField({ id, code, local, onChange, invalid, describ
         id={id}
         type="tel"
         inputMode="tel"
-        autoComplete="tel-national"
+        name="tel"
+        autoComplete="tel"
         placeholder="059 123 4567"
         value={local}
-        onChange={(e) => onChange({ code, local: e.target.value })}
+        // AutoFill and pasted numbers often come whole, with +970/+972: split them
+        onChange={(e) => onChange(/^\s*(\+|00)/.test(e.target.value) ? fromAnyPhone(e.target.value, code) : { code, local: e.target.value })}
         aria-invalid={invalid}
         aria-describedby={describedBy}
         className="h-12 min-w-0 flex-1 rounded-field border border-border bg-card px-4 text-[15px] focus:border-primary focus:outline-none aria-[invalid=true]:border-destructive"
