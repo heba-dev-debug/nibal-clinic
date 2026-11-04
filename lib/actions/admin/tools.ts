@@ -9,6 +9,7 @@ import type { AdminAppointment, SearchHit } from "@/lib/queries/types";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionResult } from "../types";
 import { fail, guarded, replaceAnnouncement } from "./shared";
+import { ltrDate } from "@/lib/ltr-date";
 
 /** The search box at the top of the dashboard (5.22). */
 export async function fetchSearch(q: string): Promise<SearchHit[]> {
@@ -49,7 +50,7 @@ export async function closeTime(input: {
   });
 }
 
-/** "عيادة المغيّر مغلقة يوم الخميس 15 أكتوبر (سفر)." for the line at the top of the site. */
+/** "عيادة المغيّر مغلقة يوم الخميس، 15/10/2026 (سفر)." for the line at the top of the site. */
 async function closureNotice(input: { clinicId?: string; startsAt: string; endsAt: string; reason: string }): Promise<string> {
   let place = "العيادة";
   if (input.clinicId) {
@@ -57,7 +58,7 @@ async function closureNotice(input: { clinicId?: string; startsAt: string; endsA
     const { data } = await supabase.from("clinics").select("name").eq("id", input.clinicId).maybeSingle();
     if (data) place = data.name;
   }
-  const day = (iso: string) => new Intl.DateTimeFormat("ar-PS-u-nu-latn", { timeZone: "Asia/Hebron", weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
+  const day = (iso: string) => ltrDate(new Intl.DateTimeFormat("ar-PS-u-nu-latn", { timeZone: "Asia/Hebron", weekday: "long", day: "numeric", month: "numeric", year: "numeric" }).format(new Date(iso)));
   const first = day(input.startsAt);
   const last = day(new Date(Date.parse(input.endsAt) - 1).toISOString());
   const reason = input.reason.trim();

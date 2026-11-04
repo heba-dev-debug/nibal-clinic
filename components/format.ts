@@ -1,3 +1,4 @@
+import { ltrDate } from "@/lib/ltr-date";
 // Display helpers shared by components (D-18: everything in Asia/Hebron).
 
 const DAY_NAMES = ["الأحد", "الاثنين", "الثلاثاء", "الأربعاء", "الخميس", "الجمعة", "السبت"];
@@ -12,9 +13,9 @@ export function formatDays(days: number[]): string {
 
 const TZ = "Asia/Hebron";
 
-/** "الثلاثاء 14 تشرين الأول" (D-18). */
+/** "الثلاثاء، 14/10/2026" (D-18; the month as a number, not everyone knows its name). */
 export function formatDate(iso: string): string {
-  return new Intl.DateTimeFormat("ar-PS-u-nu-latn", { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
+  return ltrDate(new Intl.DateTimeFormat("ar-PS-u-nu-latn", { timeZone: TZ, weekday: "long", day: "numeric", month: "numeric", year: "numeric" }).format(new Date(iso)));
 }
 
 /** "4:30 م" (D-18). */

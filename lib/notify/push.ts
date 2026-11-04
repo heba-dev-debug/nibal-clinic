@@ -5,6 +5,7 @@ import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
 import { sendPush, type Vapid } from "./web-push";
+import { ltrDate } from "@/lib/ltr-date";
 
 function vapid(): Vapid | null {
   const publicKey = process.env.NEXT_PUBLIC_VAPID_PUBLIC_KEY;
@@ -42,7 +43,9 @@ export async function pushToStaff(message: PushMessage, staffIds?: string[]): Pr
       .filter((d) => staffIds || d.staff.role === "owner" || d.staff.permissions.includes("appointments"));
     if (devices.length === 0) return { sent: 0, failed: 0, problem: "no_devices" };
 
-    const payload = JSON.stringify(message);
+    // the number on the app's icon: requests still waiting for her (set by the service worker)
+    const { count } = await supabase.from("appointments").select("id", { count: "exact", head: true }).eq("status", "requested");
+    const payload = JSON.stringify({ ...message, count: count ?? 0 });
     const results = await Promise.all(
       devices.map(async (d) => {
         try {
@@ -73,14 +76,50 @@ export async function pushToStaff(message: PushMessage, staffIds?: string[]): Pr
 }
 
 const fmt = (iso: string, o: Intl.DateTimeFormatOptions) =>
-  new Intl.DateTimeFormat("ar-PS-u-nu-latn", { timeZone: "Asia/Hebron", ...o }).format(new Date(iso));
+  ltrDate(new Intl.DateTimeFormat("ar-PS-u-nu-latn", { timeZone: "Asia/Hebron", ...o }).format(new Date(iso)));
 
-/** "طلب موعد جديد · #1024" / "الخميس 15 أكتوبر، 9:30 ص · عيادة المغيّر". No patient name (locked screens). */
+/** "طلب موعد جديد · #1024" / "الخميس، 15/10/2026، 9:30 ص · عيادة المغيّر". No patient name (locked screens). */
 export function newRequestMessage(r: { number: number; startsAt: string; clinicName: string }): PushMessage {
   return {
     title: `طلب موعد جديد · #${r.number}`,
-    body: `${fmt(r.startsAt, { weekday: "long", day: "numeric", month: "long" })}، ${fmt(r.startsAt, { hour: "numeric", minute: "2-digit" })} · ${r.clinicName}`,
+    body: `${fmt(r.startsAt, { weekday: "long", day: "numeric", month: "numeric", year: "numeric" })}، ${fmt(r.startsAt, { hour: "numeric", minute: "2-digit" })} · ${r.clinicName}`,
     url: "/admin/requests",
     tag: `request-${r.number}`,
   };
+}
+
+export type PatientReply = "accepted" | "declined" | "cancelled";
+
+const REPLY_TITLES: Record<PatientReply, string> = {
+  accepted: "المريض وافق على الوقت المقترح",
+  declined: "المريض بدّه وقت ثاني",
+  cancelled: "المريض ألغى موعده",
+};
+
+/**
+ * The patient answered (from the link or "مواعيدي"): tells the doctor at once. Finds the appointment by its id or by
+ * the link's token (only its sha256 is stored). Never throws, and no patient name on a locked screen.
+ */
+export async function notifyPatientReply(by: { id: string } | { token: string }, reply: PatientReply): Promise<void> {
+  try {
+    const supabase = createAdminClient();
+    let q = supabase.from("appointments").select("number, starts_at, clinics (name)");
+    if ("id" in by) q = q.eq("id", by.id);
+    else {
+      const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(by.token));
+      const hash = Array.from(new Uint8Array(digest), (b) => b.toString(16).padStart(2, "0")).join("");
+      q = q.or(`proposal_token_hash.eq.${hash},access_token_hash.eq.${hash}`);
+    }
+    const { data } = await q.limit(1).maybeSingle();
+    if (!data) return;
+    const a = data as unknown as { number: number; starts_at: string; clinics: { name: string } | null };
+    await pushToStaff({
+      title: `${REPLY_TITLES[reply]} · #${a.number}`,
+      body: `${fmt(a.starts_at, { weekday: "long", day: "numeric", month: "numeric", year: "numeric" })}، ${fmt(a.starts_at, { hour: "numeric", minute: "2-digit" })}${a.clinics ? ` · ${a.clinics.name}` : ""}`,
+      url: reply === "declined" ? "/admin/requests" : "/admin",
+      tag: `reply-${a.number}`,
+    });
+  } catch (e) {
+    console.error("Couldn't tell the doctor about the patient's answer", e);
+  }
 }

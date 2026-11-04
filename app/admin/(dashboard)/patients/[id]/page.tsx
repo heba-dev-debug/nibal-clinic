@@ -2,7 +2,8 @@ import Link from "next/link";
 import { notFound } from "next/navigation";
 import { ChevronRight } from "lucide-react";
 import PatientFileView from "@/components/admin/PatientFileView";
-import { pageAccess } from "../../access";
+import DeletePatientButton from "@/components/admin/DeletePatientButton";
+import { pageAccess, staffOrLogin } from "../../access";
 import { getPatientFile } from "@/lib/queries/admin";
 import { getServices } from "@/lib/queries";
 
@@ -10,7 +11,7 @@ export default async function PatientFilePage({ params, searchParams }: PageProp
   const denied = await pageAccess("patients");
   if (denied) return denied;
   const [{ id }, { clinic }] = await Promise.all([params, searchParams]);
-  const [file, services] = await Promise.all([getPatientFile(id), getServices()]);
+  const [file, services, staff] = await Promise.all([getPatientFile(id), getServices(), staffOrLogin()]);
   if (!file) notFound();
   const qs = typeof clinic === "string" ? `?clinic=${clinic}` : "";
 
@@ -21,6 +22,11 @@ export default async function PatientFilePage({ params, searchParams }: PageProp
         المرضى
       </Link>
       <PatientFileView file={file} services={services.map((s) => ({ id: s.id, name: s.name.ar }))} />
+      {staff.role === "owner" && (
+        <div className="mt-12 border-t border-border pt-6">
+          <DeletePatientButton id={id} name={file.patient.name} backHref={`/admin/patients${qs}`} />
+        </div>
+      )}
     </div>
   );
 }

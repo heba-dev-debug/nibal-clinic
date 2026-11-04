@@ -6,6 +6,7 @@ import { Button } from "../Button";
 import { formatMoney } from "./admin-format";
 import { useAdminActions } from "./AdminActions";
 import { EXPENSE_CATEGORIES, type Bill, type Clinic, type RecurringExpense } from "@/lib/queries/types";
+import { ltrDate } from "@/lib/ltr-date";
 
 const field = "h-11 w-full rounded-field border border-border bg-background px-3 text-sm focus:border-primary focus:outline-none";
 
@@ -16,7 +17,7 @@ const STATE = {
 } as const;
 
 const day = (date: string) =>
-  new Intl.DateTimeFormat("ar-PS-u-nu-latn", { day: "numeric", month: "long", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`));
+  ltrDate(new Intl.DateTimeFormat("ar-PS-u-nu-latn", { day: "numeric", month: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${date}T12:00:00Z`)));
 
 // The month's fixed costs (rent, salaries…): each one waiting, late (red) or paid (struck through). "دفعت" records
 // the expense, so the month's totals stay right. Below: the list of fixed costs, added once, back every month.

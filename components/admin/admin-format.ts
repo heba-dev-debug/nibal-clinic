@@ -1,3 +1,4 @@
+import { ltrDate } from "@/lib/ltr-date";
 // Display helpers for the dashboard (D-18: Asia/Hebron; amounts in shekels).
 
 const TZ = "Asia/Hebron";
@@ -8,14 +9,14 @@ export function formatMoney(amount: number): string {
   return `${new Intl.NumberFormat("en-US", { maximumFractionDigits: 2 }).format(amount)} ₪`;
 }
 
-/** "الخميس، 8 تشرين الأول" */
+/** "الخميس، 8/10/2026" */
 export function formatDay(iso: string): string {
-  return new Intl.DateTimeFormat(LOCALE, { timeZone: TZ, weekday: "long", day: "numeric", month: "long" }).format(new Date(iso));
+  return ltrDate(new Intl.DateTimeFormat(LOCALE, { timeZone: TZ, weekday: "long", day: "numeric", month: "numeric", year: "numeric" }).format(new Date(iso)));
 }
 
-/** "8 تشرين الأول 2026" */
+/** "8/10/2026" */
 export function formatShortDate(iso: string): string {
-  return new Intl.DateTimeFormat(LOCALE, { timeZone: TZ, day: "numeric", month: "long", year: "numeric" }).format(new Date(iso));
+  return ltrDate(new Intl.DateTimeFormat(LOCALE, { timeZone: TZ, day: "numeric", month: "numeric", year: "numeric" }).format(new Date(iso)));
 }
 
 /** "10:30 ص" */

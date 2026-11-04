@@ -4,6 +4,7 @@ import AdminShell from "@/components/admin/AdminShell";
 import { AdminActionsProvider } from "@/components/admin/AdminActions";
 import { liveAdminActions } from "@/components/admin/admin-actions-live";
 import LiveRefresh from "@/components/admin/LiveRefresh";
+import AppBadge from "@/components/admin/AppBadge";
 import { can } from "@/lib/auth/staff";
 import { getClinics, getServices } from "@/lib/queries";
 import { getPatients, getRequests } from "@/lib/queries/admin";
@@ -30,6 +31,7 @@ export default async function AdminLayout({ children }: LayoutProps<"/admin">) {
   return (
     <AdminActionsProvider actions={liveAdminActions}>
       {can(staff, "appointments") && <LiveRefresh />}
+      {can(staff, "appointments") && <AppBadge count={requests.filter((r) => r.status === "requested").length} />}
       <Suspense>
         <AdminShell
           base="/admin"

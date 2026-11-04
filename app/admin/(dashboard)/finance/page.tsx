@@ -9,6 +9,7 @@ import { getClinics } from "@/lib/queries";
 import { hebronToday } from "@/lib/queries/time";
 import { pageAccess } from "../access";
 import { getBills, getCashbox, getDebtors, getExpenses, getFinance, getRecurringExpenses } from "@/lib/queries/admin";
+import { ltrDate } from "@/lib/ltr-date";
 
 /** "2026-10" ± n months. */
 function shiftMonth(month: string, n: number): string {
@@ -30,7 +31,7 @@ export default async function FinancePage({ searchParams }: PageProps<"/admin/fi
     getFinance({ clinicId, month }), getExpenses({ clinicId, month }), getCashbox({ clinicId }), getDebtors({ clinicId }),
     getBills({ clinicId, month }), getRecurringExpenses(),
   ]);
-  const label = new Intl.DateTimeFormat("ar-PS-u-nu-latn", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-15T12:00:00Z`));
+  const label = ltrDate(new Intl.DateTimeFormat("ar-PS-u-nu-latn", { month: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(`${month}-15T12:00:00Z`)));
   const href = (m: string) => `/admin/finance?${new URLSearchParams({ ...(typeof clinic === "string" ? { clinic } : {}), ...(m === thisMonth ? {} : { month: m }) })}`;
   const shownClinics = clinicId ? clinics.filter((c) => c.id === clinicId) : clinics;
 

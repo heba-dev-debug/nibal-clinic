@@ -12,6 +12,7 @@ import { formatClock, formatDay, formatPhone, hebronDate } from "./admin-format"
 import { useAdminActions, useRequestHandled } from "./AdminActions";
 import type { AdminAppointment, PatientMessage } from "@/lib/mocks/admin-types";
 import type { AppointmentStatus } from "@/lib/mocks/types";
+import { ltrDate } from "@/lib/ltr-date";
 
 type View = "day" | "week" | "month";
 
@@ -43,7 +44,7 @@ const dow = (date: string) => new Date(`${date}T12:00:00Z`).getUTCDay();
 /** Saturday that starts the week of `date` (the clinic week starts on Saturday). */
 const weekStart = (date: string) => shift(date, -((dow(date) + 1) % 7));
 const noon = (date: string) => `${date}T12:00:00Z`;
-const monthLabel = (date: string) => new Intl.DateTimeFormat("ar-PS-u-nu-latn", { month: "long", year: "numeric", timeZone: "UTC" }).format(new Date(noon(date)));
+const monthLabel = (date: string) => ltrDate(new Intl.DateTimeFormat("ar-PS-u-nu-latn", { month: "numeric", year: "numeric", timeZone: "UTC" }).format(new Date(noon(date))));
 
 // patientHref: "/admin/patients/{id}?clinic=…" — {id} is replaced (a string, because server components can't pass functions).
 type CalendarProps = { appointments: AdminAppointment[]; today: string; patientHref: string; showClinic: boolean };

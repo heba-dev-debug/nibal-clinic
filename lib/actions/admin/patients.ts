@@ -158,3 +158,20 @@ async function serviceNames(ids: string[]): Promise<Map<string, string>> {
   const { data } = await supabase.from("services").select("id, name").in("id", ids);
   return new Map((data ?? []).map((s) => [s.id, (s.name as { ar: string }).ar]));
 }
+
+/**
+ * Deletes a patient completely (owner only): the file, appointments, visits, procedures and payments, in one go
+ * (delete_patient() in the database). Their sign-in account, if they made one, stays; it just has no file any more.
+ */
+export async function deletePatient(id: string): Promise<ActionResult<{ id: string }>> {
+  return guarded("delete_patient", async () => {
+    await requirePermission("owner");
+    const supabase = await createClient();
+    // not in the generated types until they are regenerated after the migration
+    const { data, error } = await supabase.rpc("delete_patient" as never, { p_id: id } as never);
+    if (error) throw error;
+    const answer = data as unknown as { ok: true } | { ok: false; error: "forbidden" | "invalid_input" };
+    if (!answer.ok) return fail(answer.error, answer.error === "forbidden" ? "الحذف للمالكة فقط." : "المريض غير موجود.");
+    return { ok: true, data: { id } };
+  });
+}

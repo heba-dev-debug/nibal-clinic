@@ -105,16 +105,17 @@ export async function getToday(opts: { clinicId?: string } = {}): Promise<AdminA
   });
 }
 
-/** Tomorrow's confirmed appointments not reminded yet (5.19). */
-export async function getTomorrowReminders(opts: { clinicId?: string } = {}): Promise<AdminAppointment[]> {
+/** Tomorrow's confirmed appointments (5.19), with whether the reminder already went (they stay on the list, ticked). */
+export async function getTomorrowReminders(opts: { clinicId?: string } = {}): Promise<(AdminAppointment & { reminded: boolean })[]> {
   const staff = await requirePermission("appointments");
   const supabase = await createClient();
   const { from, to } = hebronDay(1);
-  let q = supabase.from("appointments").select(APPOINTMENT_COLUMNS)
-    .eq("status", "confirmed").is("reminded_at", null).gte("starts_at", from).lt("starts_at", to).order("starts_at");
+  let q = supabase.from("appointments").select(`${APPOINTMENT_COLUMNS}, reminded_at`)
+    .eq("status", "confirmed").gte("starts_at", from).lt("starts_at", to).order("starts_at");
   const clinics = clinicScope(staff, opts.clinicId);
   if (clinics) q = q.in("clinic_id", clinics);
-  return (must(await q, "reminders") as unknown as AppointmentRow[]).map(toAdminAppointment);
+  return (must(await q, "reminders") as unknown as (AppointmentRow & { reminded_at: string | null })[])
+    .map((r) => ({ ...toAdminAppointment(r), reminded: !!r.reminded_at }));
 }
 
 /** What closing these hours would touch (5.17): open requests, proposals and confirmed appointments. */

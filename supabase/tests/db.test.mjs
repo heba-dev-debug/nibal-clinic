@@ -624,6 +624,14 @@ expect("reception can't remove the owner's phone", (await changed(RECEPTION, `de
 const rls = (await db.query(`select relname from pg_class where relnamespace = 'public'::regnamespace and relkind = 'r' and not relrowsecurity`)).rows;
 expect("RLS on every table" + (rls.length ? ` (missing: ${rls.map((r) => r.relname)})` : ""), rls.length === 0);
 
+// ---------- deleting a patient completely (owner only), from the patient's file ----------
+const left = async () => (await one(`select ((select count(*) from public.appointments where patient_id = ${patientA})
+  + (select count(*) from public.visits where patient_id = ${patientA}) + (select count(*) from public.procedures where patient_id = ${patientA})
+  + (select count(*) from public.payments where patient_id = ${patientA}) + (select count(*) from public.patients where id = ${patientA}))::int n`)).n;
+expect("the patient to delete has appointments, a visit and more", (await left()) > 2);
+expect("reception can't delete a patient", (await call(RECEPTION, `public.delete_patient(${patientA})`)).error === "forbidden");
+expect("the owner deletes the patient with everything in the file", (await call(OWNER, `public.delete_patient(${patientA})`)).ok === true && (await left()) === 0);
+
 // ---------- 1.10: the local sample data loads cleanly into a fresh database ----------
 const dev = new PGlite({ extensions: { btree_gist } });
 await dev.exec(`create role anon; create role authenticated; create role service_role;
