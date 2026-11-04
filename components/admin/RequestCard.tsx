@@ -1,6 +1,7 @@
 "use client";
 
-import { useState } from "react";
+import { useEffect, useState } from "react";
+import { holdRefresh } from "./LiveRefresh";
 import Link from "next/link";
 import { CalendarClock, MapPin, MessageSquareText, Phone } from "lucide-react";
 import { Button } from "../Button";
@@ -28,6 +29,10 @@ export default function RequestCard({ request, patientHref }: { request: AdminAp
   const [reason, setReason] = useState("");
   const [day, setDay] = useState("");
   const [slot, setSlot] = useState("");
+
+  // while the WhatsApp message waits to be sent, the live refresh waits too (it would take the button away)
+  const unsent = !!message && !a.patientNotified;
+  useEffect(() => (unsent ? holdRefresh() : undefined), [unsent]);
 
   const { clinicId, serviceId } = a;
   const days = (useLoaded(mode === "propose" ? `${clinicId}|${serviceId}` : "", () => openDays({ clinicId, serviceId, days: 14 })) ?? [])

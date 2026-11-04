@@ -6,6 +6,25 @@ import { useEffect } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 
+// A card that is showing a ready WhatsApp message holds the refresh: refreshing would move or remove the card (the
+// request isn't "new" any more) and take the "send" button with it. The refresh waits until it's sent or left.
+let holds = 0;
+let waiting: (() => void) | null = null;
+export function holdRefresh(): () => void {
+  holds++;
+  let released = false;
+  return () => {
+    if (released) return;
+    released = true;
+    holds--;
+    if (holds === 0 && waiting) {
+      const run = waiting;
+      waiting = null;
+      run();
+    }
+  };
+}
+
 export default function LiveRefresh() {
   const router = useRouter();
 
@@ -14,7 +33,10 @@ export default function LiveRefresh() {
     // several changes in a row (accepting a request writes more than once) make one refresh
     const refresh = () => {
       clearTimeout(timer);
-      timer = setTimeout(() => router.refresh(), 400);
+      timer = setTimeout(() => {
+        if (holds > 0) waiting = () => router.refresh();
+        else router.refresh();
+      }, 400);
     };
 
     const supabase = createClient();
@@ -30,6 +52,7 @@ export default function LiveRefresh() {
 
     return () => {
       clearTimeout(timer);
+      waiting = null;
       document.removeEventListener("visibilitychange", onVisible);
       supabase.removeChannel(channel);
     };
