@@ -1,5 +1,5 @@
 // The morning reminder about the fixed costs (finance, second round), called once a day by
-// .github/workflows/bills-reminder.yml with the shared secret CRON_SECRET. It sends a notification to whoever has
+// the Worker's Cron Trigger (custom-worker.js) with the shared secret CRON_SECRET. It sends a notification to whoever has
 // `finance` on: the 1st of the month (what's waiting this month), and the day before and the day a cost is due.
 // Late ones are listed in those messages too, so there's no reminder every single day.
 import { NextResponse, type NextRequest } from "next/server";

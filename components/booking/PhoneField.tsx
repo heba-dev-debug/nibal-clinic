@@ -8,9 +8,22 @@ const CODES = [
   { code: "+972", label: "‎+972" },
 ];
 
+/**
+ * Arabic-Indic digits (٠-٩, and the Persian ۰-۹) → 0-9, and the invisible direction marks phones add around numbers
+ * removed. An Arabic iPhone fills contacts as "+٩٧٠ ٥٩٩ ١٢٣ ٤٥٦".
+ */
+export function latinDigits(value: string): string {
+  return value
+    .replace(/\p{Nd}/gu, (d) => {
+      const c = d.codePointAt(0)!;
+      return c >= 0x06f0 && c <= 0x06f9 ? String(c - 0x06f0) : c >= 0x0660 && c <= 0x0669 ? String(c - 0x0660) : d;
+    })
+    .replace(/\p{Bidi_Control}/gu, "");
+}
+
 /** "0591234567" or "591234567" + "+970" → "+970591234567". Returns null if it doesn't look like a mobile. */
 export function toE164(code: string, local: string): string | null {
-  const digits = local.replace(/\D/g, "").replace(/^0+/, "");
+  const digits = latinDigits(local).replace(/\D/g, "").replace(/^0+/, "");
   return /^5\d{8}$/.test(digits) ? `${code}${digits}` : null;
 }
 
@@ -19,10 +32,10 @@ export function toE164(code: string, local: string): string | null {
  * → the country code and the local part, so the split field fills right. Without a country code it stays as typed.
  */
 export function fromAnyPhone(value: string, fallbackCode = "+970"): { code: string; local: string } {
-  const digits = value.replace(/[^\d+]/g, "").replace(/^00/, "+");
+  const digits = latinDigits(value).replace(/[^\d+]/g, "").replace(/^00/, "+");
   const match = CODES.find((c) => digits.startsWith(c.code));
   if (match) return { code: match.code, local: "0" + digits.slice(match.code.length).replace(/^0+/, "") };
-  return { code: fallbackCode, local: value };
+  return { code: fallbackCode, local: latinDigits(value) };
 }
 
 /** Splits a stored value back for editing. */
@@ -62,7 +75,10 @@ export default function PhoneField({ id, code, local, onChange, invalid, describ
         placeholder="059 123 4567"
         value={local}
         // AutoFill and pasted numbers often come whole, with +970/+972: split them
-        onChange={(e) => onChange(/^\s*(\+|00)/.test(e.target.value) ? fromAnyPhone(e.target.value, code) : { code, local: e.target.value })}
+        onChange={(e) => {
+          const v = latinDigits(e.target.value);
+          onChange(/^\s*(\+|00)/.test(v) ? fromAnyPhone(v, code) : { code, local: v });
+        }}
         aria-invalid={invalid}
         aria-describedby={describedBy}
         className="h-12 min-w-0 flex-1 rounded-field border border-border bg-card px-4 text-[15px] focus:border-primary focus:outline-none aria-[invalid=true]:border-destructive"

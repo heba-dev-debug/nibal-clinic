@@ -1,16 +1,10 @@
-# The doctor's daily reminders, as notifications on her phone. The site decides; this only knocks:
-#   - 8 in the morning (05:00 UTC): the clinic's fixed costs (rent, salaries…), the 1st of the month and when one is due.
-#   - 9 at night: "عندك 4 مواعيد بكرة، ذكّريهم". 9 pm Hebron is 18:00 UTC in summer and 19:00 UTC in winter; both runs
-#     knock, and the site only answers the one that matches today's clock.
-# Needs the same CRON_SECRET here (GitHub → Settings → Secrets) and on the Worker (npx wrangler secret put CRON_SECRET).
+# Manual test of the daily reminders. They run on their own on Cloudflare's clock (Cron Triggers in wrangler.jsonc,
+# custom-worker.js): GitHub's schedule ran them 3 to 5 hours late. This button only asks the site for the fixed-costs
+# reminder now, to check that CRON_SECRET matches here (GitHub → Settings → Secrets) and on the Worker.
 name: Bills reminder
 
 on:
   workflow_dispatch:
-  schedule:
-    - cron: "0 5 * * *" # fixed costs, 8 in the morning in Hebron
-    - cron: "0 18 * * *" # tomorrow's appointments, 9 pm in summer
-    - cron: "0 19 * * *" # tomorrow's appointments, 9 pm in winter
 
 permissions:
   contents: read
@@ -24,12 +18,6 @@ jobs:
         env:
           CRON_SECRET: ${{ secrets.CRON_SECRET }}
           SITE_URL: ${{ vars.NEXT_PUBLIC_SITE_URL || 'https://nibal-clinic.nibalclinic.workers.dev' }}
-          SCHEDULE: ${{ github.event.schedule }}
         run: |
           if [ -z "$CRON_SECRET" ]; then echo "::error::CRON_SECRET isn't set (GitHub → Settings → Secrets)."; exit 1; fi
-          case "$SCHEDULE" in
-            "0 18 * * *") path="/api/cron/tomorrow?at=18" ;;
-            "0 19 * * *") path="/api/cron/tomorrow?at=19" ;;
-            *) path="/api/cron/bills" ;;
-          esac
-          curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL$path"
+          curl -fsS -X POST -H "Authorization: Bearer $CRON_SECRET" "$SITE_URL/api/cron/bills"

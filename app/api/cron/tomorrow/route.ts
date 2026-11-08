@@ -1,7 +1,7 @@
 // The evening nudge, 9 at night in Hebron: "عندك 4 مواعيد بكرة، ذكّريهم", opening the reminders page. Nothing is sent
-// when tomorrow has no confirmed appointment left to remind. Called by .github/workflows/bills-reminder.yml at 18:00
-// and 19:00 UTC with ?at=18|19: 9 pm Hebron is 18:00 UTC in summer and 19:00 UTC in winter, so only the run that
-// matches today's clock sends (a late GitHub run still counts, and there is never a second message).
+// when tomorrow has no confirmed appointment left to remind. Called by the Worker's Cron Triggers (custom-worker.js) at
+// 18:00 and 19:00 UTC with ?at=18|19: 9 pm Hebron is 18:00 UTC in summer and 19:00 UTC in winter, so only the run
+// that matches today's clock sends.
 import { NextResponse, type NextRequest } from "next/server";
 import { cronAllowed } from "@/lib/cron-auth";
 import { pushToStaff } from "@/lib/notify/push";

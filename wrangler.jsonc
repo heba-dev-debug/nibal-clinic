@@ -1,7 +1,8 @@
 {
   "$schema": "node_modules/wrangler/config-schema.json",
   "name": "nibal-clinic",
-  "main": ".open-next/worker.js",
+  // OpenNext's worker plus the daily reminders (custom-worker.js)
+  "main": "custom-worker.js",
   "compatibility_date": "2026-09-01",
   "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
   // VAPID_SUBJECT is a plain variable set in the Cloudflare dashboard (7.0); without this a deploy would delete it.
@@ -19,6 +20,11 @@
   ],
   // Preview link for every PR (see .github/workflows/deploy.yml).
   "preview_urls": true,
+  // The daily reminders on Cloudflare's clock (UTC): 05:00 fixed costs; 18:00 and 19:00 tomorrow's appointments
+  // (9 pm Hebron in summer / winter; only the matching one sends).
+  "triggers": {
+    "crons": ["0 5 * * *", "0 18 * * *", "0 19 * * *"]
+  },
   "observability": {
     "enabled": true
   }
