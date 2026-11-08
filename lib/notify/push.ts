@@ -1,6 +1,7 @@
 // New-request notifications on the doctor's phone (task 3.6, D-26). Server only.
 // A booking comes from a visitor without an account, so this reads the devices with the secret key: it only ever
-// sends to staff who can see appointments, and the message says no patient name (it shows on a locked screen).
+// sends to staff who can see appointments. The patient's name is in the message (the doctor asked for it); to keep it
+// off a locked screen, the phone's setting "Show Previews: When Unlocked" hides the text until it's unlocked.
 import "server-only";
 
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -78,10 +79,10 @@ export async function pushToStaff(message: PushMessage, staffIds?: string[]): Pr
 const fmt = (iso: string, o: Intl.DateTimeFormatOptions) =>
   ltrDate(new Intl.DateTimeFormat("ar-PS-u-nu-latn", { timeZone: "Asia/Hebron", ...o }).format(new Date(iso)));
 
-/** "طلب موعد جديد · #1024" / "الخميس، 15/10/2026، 9:30 ص · عيادة المغيّر". No patient name (locked screens). */
-export function newRequestMessage(r: { number: number; startsAt: string; clinicName: string }): PushMessage {
+/** "طلب موعد جديد من سارة أحمد · #1024" / "الخميس، 15/10/2026، 9:30 ص · عيادة المغيّر". */
+export function newRequestMessage(r: { number: number; startsAt: string; clinicName: string; patientName?: string }): PushMessage {
   return {
-    title: `طلب موعد جديد · #${r.number}`,
+    title: `طلب موعد جديد${r.patientName ? ` من ${r.patientName}` : ""} · #${r.number}`,
     body: `${fmt(r.startsAt, { weekday: "long", day: "numeric", month: "numeric", year: "numeric" })}، ${fmt(r.startsAt, { hour: "numeric", minute: "2-digit" })} · ${r.clinicName}`,
     url: "/admin/requests",
     tag: `request-${r.number}`,
@@ -91,19 +92,19 @@ export function newRequestMessage(r: { number: number; startsAt: string; clinicN
 export type PatientReply = "accepted" | "declined" | "cancelled";
 
 const REPLY_TITLES: Record<PatientReply, string> = {
-  accepted: "المريض وافق على الوقت المقترح",
-  declined: "المريض بدّه وقت ثاني",
-  cancelled: "المريض ألغى موعده",
+  accepted: "وافق على الوقت المقترح",
+  declined: "بدّه وقت ثاني",
+  cancelled: "ألغى موعده",
 };
 
 /**
  * The patient answered (from the link or "مواعيدي"): tells the doctor at once. Finds the appointment by its id or by
- * the link's token (only its sha256 is stored). Never throws, and no patient name on a locked screen.
+ * the link's token (only its sha256 is stored). Never throws.
  */
 export async function notifyPatientReply(by: { id: string } | { token: string }, reply: PatientReply): Promise<void> {
   try {
     const supabase = createAdminClient();
-    let q = supabase.from("appointments").select("number, starts_at, clinics (name)");
+    let q = supabase.from("appointments").select("number, starts_at, clinics (name), patients (full_name)");
     if ("id" in by) q = q.eq("id", by.id);
     else {
       const digest = await crypto.subtle.digest("SHA-256", new TextEncoder().encode(by.token));
@@ -112,9 +113,9 @@ export async function notifyPatientReply(by: { id: string } | { token: string },
     }
     const { data } = await q.limit(1).maybeSingle();
     if (!data) return;
-    const a = data as unknown as { number: number; starts_at: string; clinics: { name: string } | null };
+    const a = data as unknown as { number: number; starts_at: string; clinics: { name: string } | null; patients: { full_name: string } | null };
     await pushToStaff({
-      title: `${REPLY_TITLES[reply]} · #${a.number}`,
+      title: `${a.patients?.full_name ?? "المريض"}: ${REPLY_TITLES[reply]} · #${a.number}`,
       body: `${fmt(a.starts_at, { weekday: "long", day: "numeric", month: "numeric", year: "numeric" })}، ${fmt(a.starts_at, { hour: "numeric", minute: "2-digit" })}${a.clinics ? ` · ${a.clinics.name}` : ""}`,
       url: reply === "declined" ? "/admin/requests" : "/admin",
       tag: `reply-${a.number}`,

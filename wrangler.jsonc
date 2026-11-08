@@ -21,9 +21,10 @@
   // Preview link for every PR (see .github/workflows/deploy.yml).
   "preview_urls": true,
   // The daily reminders on Cloudflare's clock (UTC): 05:00 fixed costs; 18:00 and 19:00 tomorrow's appointments
-  // (9 pm Hebron in summer / winter; only the matching one sends).
+  // (9 pm Hebron in summer / winter; only the matching one sends); every 30 minutes, the end-of-day check (it speaks
+  // once a day, after the last appointment).
   "triggers": {
-    "crons": ["0 5 * * *", "0 18 * * *", "0 19 * * *"]
+    "crons": ["0 5 * * *", "0 18 * * *", "0 19 * * *", "*/30 * * * *"]
   },
   "observability": {
     "enabled": true

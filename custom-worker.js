@@ -12,9 +12,12 @@ const worker = {
   async scheduled(controller, env, ctx) {
     // "0 5 * * *": the fixed costs, 8 in the morning in Hebron (7 in winter).
     // "0 18 * * *" / "0 19 * * *": tomorrow's appointments; the route answers only the one that is 9 pm in Hebron today.
+    // "*/30 * * * *": the end of the day; the route speaks once, half an hour after the day's last appointment.
     const path = controller.cron === "0 5 * * *"
       ? "/api/cron/bills"
-      : `/api/cron/tomorrow?at=${new Date(controller.scheduledTime).getUTCHours()}`;
+      : controller.cron === "*/30 * * * *"
+        ? "/api/cron/day-end"
+        : `/api/cron/tomorrow?at=${new Date(controller.scheduledTime).getUTCHours()}`;
     const request = new Request(SITE + path, { method: "POST", headers: { authorization: `Bearer ${env.CRON_SECRET}` } });
     ctx.waitUntil(
       handler.fetch(request, env, ctx).then(async (r) => console.log("cron", controller.cron, r.status, await r.text())),
