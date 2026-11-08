@@ -44,7 +44,7 @@ export async function bookAppointment(input: BookAppointmentInput): Promise<Acti
   // D-26: a notification on the doctor's phone. Awaited (at most 3 s) rather than after(): on Cloudflare, work left
   // after the reply can be cut off, and then the doctor never hears of the request. pushToStaff never throws.
   await Promise.race([
-    pushToStaff(newRequestMessage({ number: answer.number, startsAt: answer.starts_at, clinicName: answer.clinic_name })),
+    pushToStaff(newRequestMessage({ number: answer.number, startsAt: answer.starts_at, clinicName: answer.clinic_name, patientName: input.patient.name.trim() })),
     new Promise((resolve) => setTimeout(resolve, 3000)),
   ]);
   // TODO(3.9): answer.access_token goes into the patient's WhatsApp message.
