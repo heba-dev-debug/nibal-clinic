@@ -3,6 +3,7 @@
 // Patient Server Actions: accounts (4.1), "مواعيدي" (4.3), proposed time (3.8), private link (3.9).
 import { headers } from "next/headers";
 import { isEmail, isInternalEmail, loginEmails, phoneEmail } from "@/lib/auth/login";
+import { DEMO_LOCKED, DEMO_MODE } from "@/lib/demo";
 import { notifyPatientReply, type PatientReply } from "@/lib/notify/push";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createPublicClient } from "@/lib/supabase/public";
@@ -104,6 +105,7 @@ export async function signOut(): Promise<ActionResult<null>> {
  * asks the clinic on WhatsApp. For an email, it never says whether that email has an account.
  */
 export async function requestPasswordReset(input: { login: string }): Promise<ActionResult<null>> {
+  if (DEMO_MODE) return fail("forbidden", DEMO_LOCKED);
   const email = (await loginEmails(input.login)).find((e) => !isInternalEmail(e));
   if (!email) return fail("invalid_input", isEmail(input.login) ? "البريد الإلكتروني غير صحيح." : NO_EMAIL);
 
@@ -119,6 +121,7 @@ export async function requestPasswordReset(input: { login: string }): Promise<Ac
 
 /** The new password, once the patient opened the link in the email (/auth/callback signed them in). */
 export async function updatePassword(input: { password: string }): Promise<ActionResult<null>> {
+  if (DEMO_MODE) return fail("forbidden", DEMO_LOCKED);
   if (input.password.length < 8) return fail("invalid_input", "كلمة السر 8 أحرف على الأقل.");
   const supabase = await createClient();
   const { data: claims } = await supabase.auth.getClaims();
@@ -139,6 +142,7 @@ export async function updatePassword(input: { password: string }): Promise<Actio
  * only after that. `back` is where the link lands afterwards.
  */
 export async function changeEmail(input: { email: string; back: "/admin/account" | "/account" }): Promise<ActionResult<{ email: string }>> {
+  if (DEMO_MODE) return fail("forbidden", DEMO_LOCKED);
   const email = input.email.trim().toLowerCase();
   if (!/^\S+@\S+\.\S+$/.test(email) || isInternalEmail(email)) return fail("invalid_input", "البريد الإلكتروني غير صحيح.");
   const supabase = await createClient();

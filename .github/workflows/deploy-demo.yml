@@ -32,6 +32,8 @@ jobs:
       NEXT_PUBLIC_BRAND_LOGO: /brand/demo/mark.svg
       NEXT_PUBLIC_BRAND_LOGO_LIGHT: /brand/demo/mark-light.svg
       NEXT_PUBLIC_BRAND_ICONS: /icons-demo
+      # the shared dashboard account can't change its email or password (lib/demo.ts)
+      NEXT_PUBLIC_DEMO_MODE: "true"
       CLOUDFLARE_API_TOKEN: ${{ secrets.DEMO_CLOUDFLARE_API_TOKEN }}
       CLOUDFLARE_ACCOUNT_ID: ${{ secrets.DEMO_CLOUDFLARE_ACCOUNT_ID }}
       DEMO_SUPABASE_SECRET_KEY: ${{ secrets.DEMO_SUPABASE_SECRET_KEY }}

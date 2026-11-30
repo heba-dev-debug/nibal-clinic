@@ -12,6 +12,7 @@ import QuickAppointment from "./QuickAppointment";
 import { RequestHandledProvider } from "./AdminActions";
 import type { Clinic, Permission, ServiceCard } from "@/lib/queries/types";
 import { BRAND } from "@/lib/brand";
+import { DEMO_MODE } from "@/lib/demo";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; badge?: number; needs: Permission };
 
@@ -68,7 +69,7 @@ export default function AdminShell({ base, clinics, userName, newRequests, patie
       {/* Side menu (md and up) */}
       <aside className="sticky top-0 hidden h-svh w-60 shrink-0 flex-col border-e border-border bg-card md:flex">
         <Link href={`${base}${qs}`} className="flex items-center gap-3 px-5 py-6">
-          <Image src="/brand/logo-mark.svg" alt="" width={40} height={40} />
+          <Image src={BRAND.logo} alt="" width={40} height={40} />
           <span className="leading-tight">
             <span className="block font-display text-lg text-primary">{BRAND.name}</span>
             <span className="text-[11px] text-muted-foreground">لوحة التحكم</span>
@@ -118,6 +119,11 @@ export default function AdminShell({ base, clinics, userName, newRequests, patie
         </header>
 
         <main className="flex-1 px-4 pt-6 pb-28 sm:px-6 md:pb-10">
+          {DEMO_MODE && (
+            <p role="note" className="mb-4 rounded-field bg-accent/15 px-4 py-2 text-center text-xs text-foreground">
+              نسخة تجريبية للعرض: كل البيانات وهمية، وتغيير البريد وكلمة السر متوقف.
+            </p>
+          )}
           <RequestHandledProvider value={markHandled}>{children}</RequestHandledProvider>
         </main>
       </div>
