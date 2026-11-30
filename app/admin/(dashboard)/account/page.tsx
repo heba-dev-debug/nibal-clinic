@@ -1,4 +1,5 @@
 import MyAccount from "@/components/admin/MyAccount";
+import { DEMO_LOCKED, DEMO_MODE } from "@/lib/demo";
 import { isInternalEmail } from "@/lib/auth/login";
 import { createClient } from "@/lib/supabase/server";
 import { staffOrLogin } from "../access";
@@ -15,12 +16,20 @@ export default async function AccountPage({ searchParams }: PageProps<"/admin/ac
   return (
     <div className="mx-auto max-w-3xl">
       <h1 className="mb-6 text-3xl">حسابي</h1>
+      {DEMO_MODE ? (
+        <div className="rounded-card border border-accent/50 bg-card p-6 text-sm">
+          <p className="font-medium">{staff.name}</p>
+          {email && <p className="mt-1 text-muted-foreground" dir="ltr">{email}</p>}
+          <p className="mt-4 text-muted-foreground">{DEMO_LOCKED}</p>
+        </div>
+      ) : (
       <MyAccount
         name={staff.name}
         email={email && !isInternalEmail(email) ? email : null}
         pendingEmail={pending}
         justChanged={changed === "changed"}
       />
+      )}
     </div>
   );
 }
