@@ -6,10 +6,11 @@ import { APPOINTMENT_COLUMNS, toAdminAppointment } from "@/lib/queries/admin";
 import type { AdminAppointment, Announcement } from "@/lib/queries/types";
 import { createClient } from "@/lib/supabase/server";
 import type { ActionErrorCode, ActionResult } from "../types";
+import { BRAND } from "@/lib/brand";
 
 // What the doctor reads for each refusal.
 const ADMIN_ERRORS: Partial<Record<ActionErrorCode, string>> = {
-  forbidden: "ما عندك صلاحية لهذا. اطلبيها من الدكتورة نبال.",
+  forbidden: `ما عندك صلاحية لهذا. اطلبيها من ${BRAND.doctorShort}.`,
   invalid_input: "تأكّدي من البيانات، أو حدّثي الصفحة: يمكن الموعد تغيّر.",
   invalid_phone: "اكتبي رقم الموبايل مع مقدّمة الدولة، مثلًا ‎+970 59…",
   slot_taken: "هذا الوقت محجوز لموعد ثاني. اختاري وقتًا آخر.",

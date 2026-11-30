@@ -3,6 +3,7 @@
 import { SITE_URL } from "@/components/site-links";
 import type { AdminAppointment, PatientSummary } from "@/lib/queries/types";
 import { ltrDate } from "@/lib/ltr-date";
+import { BRAND } from "@/lib/brand";
 
 const fmt = (iso: string, o: Intl.DateTimeFormatOptions) =>
   ltrDate(new Intl.DateTimeFormat("ar-PS-u-nu-latn", { timeZone: "Asia/Hebron", ...o }).format(new Date(iso)));
@@ -46,5 +47,5 @@ export function closureMessage(a: AdminAppointment, reason: string, token: strin
 }
 
 export function debtText(p: PatientSummary): string {
-  return `مرحبًا ${first(p.name)}، نتمنّى أن تكون بخير. نودّ تذكيرك بلطف بمبلغ ${p.balance} شيكل متبقٍ من علاجك في عيادة الدكتورة نبال محاسنة. يمكنك تسديده في زيارتك القادمة. شكرًا لك.`;
+  return `مرحبًا ${first(p.name)}، نتمنّى أن تكون بخير. نودّ تذكيرك بلطف بمبلغ ${p.balance} شيكل متبقٍ من علاجك في ${BRAND.clinic}. يمكنك تسديده في زيارتك القادمة. شكرًا لك.`;
 }

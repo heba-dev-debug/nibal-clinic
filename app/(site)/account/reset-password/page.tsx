@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import AuthPage from "@/components/account/AuthPage";
 import { getSettings } from "@/lib/queries";
+import { titled } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "نسيت كلمة السر؟ | نبال محاسنة", robots: { index: false } };
+export const metadata: Metadata = { title: titled("نسيت كلمة السر؟"), robots: { index: false } };
 
 // ?expired=1: /auth/callback sends an old or already used email link back here.
 export default async function ResetPasswordPage({ searchParams }: PageProps<"/account/reset-password">) {

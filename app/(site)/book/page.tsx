@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import BookingSteps from "@/components/booking/BookingSteps";
 import { getClinics, getDoctors, getServices, getVisitingDays } from "@/lib/queries";
+import { titled } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: "طلب موعد | نبال محاسنة",
+  title: titled("طلب موعد"),
   description: "اختر العيادة والخدمة والوقت المناسب، وتؤكّد الدكتورة طلبك.",
 };
 

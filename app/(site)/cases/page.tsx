@@ -4,10 +4,11 @@ import { ButtonLink } from "@/components/Button";
 import { Eyebrow } from "@/components/SectionHeading";
 import { BOOK_HREF } from "@/components/site-links";
 import { getGallery } from "@/lib/queries";
+import { BRAND, titled } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: "حالاتنا | نبال محاسنة",
-  description: "صور قبل وبعد لحالات من عيادة الدكتورة نبال محاسنة: تبييض، تلبيس، تقويم وغيرها، بموافقة المرضى.",
+  title: titled("حالاتنا"),
+  description: `صور قبل وبعد لحالات من ${BRAND.clinic}: تبييض، تلبيس، تقويم وغيرها، بموافقة المرضى.`,
   alternates: { canonical: "/cases" },
 };
 

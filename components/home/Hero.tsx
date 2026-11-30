@@ -3,6 +3,7 @@ import Link from "next/link";
 import { ArrowDown } from "lucide-react";
 import { ButtonLink } from "../Button";
 import { BOOK_HREF } from "../site-links";
+import { BRAND } from "@/lib/brand";
 
 type HeroProps = { name: string; title: string; subtitle: string; text: string };
 
@@ -12,7 +13,7 @@ export default function Hero({ name, title, subtitle, text }: HeroProps) {
     <section id="home" className="relative isolate flex h-[92svh] min-h-[660px] max-h-[1000px] items-end overflow-hidden">
       <Image
         src="/images/clinic-interior.webp"
-        alt="غرفة العلاج في عيادة الدكتورة نبال محاسنة"
+        alt={`غرفة العلاج في ${BRAND.clinic}`}
         fill
         priority
         sizes="100vw"

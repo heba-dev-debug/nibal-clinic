@@ -11,6 +11,7 @@ import AdminSearch from "./AdminSearch";
 import QuickAppointment from "./QuickAppointment";
 import { RequestHandledProvider } from "./AdminActions";
 import type { Clinic, Permission, ServiceCard } from "@/lib/queries/types";
+import { BRAND } from "@/lib/brand";
 
 type NavItem = { href: string; label: string; icon: LucideIcon; badge?: number; needs: Permission };
 
@@ -69,7 +70,7 @@ export default function AdminShell({ base, clinics, userName, newRequests, patie
         <Link href={`${base}${qs}`} className="flex items-center gap-3 px-5 py-6">
           <Image src="/brand/logo-mark.svg" alt="" width={40} height={40} />
           <span className="leading-tight">
-            <span className="block font-display text-lg text-primary">نبال محاسنة</span>
+            <span className="block font-display text-lg text-primary">{BRAND.name}</span>
             <span className="text-[11px] text-muted-foreground">لوحة التحكم</span>
           </span>
         </Link>

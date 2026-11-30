@@ -4,8 +4,9 @@ import { ButtonLink } from "@/components/Button";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { WHATSAPP_GREETING, whatsappUrl } from "@/components/site-links";
 import { getAppointmentByToken, getSettings } from "@/lib/queries";
+import { titled } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "موعدك | نبال محاسنة", robots: { index: false } };
+export const metadata: Metadata = { title: titled("موعدك"), robots: { index: false } };
 
 // Task 3.9 (D-33): the private link at the end of every WhatsApp message to the patient.
 export default async function AppointmentLinkPage({ params }: PageProps<"/a/[token]">) {
