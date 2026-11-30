@@ -9,6 +9,7 @@ import { whatsappUrl } from "../site-links";
 import { formatClock, formatDay, formatMoney, formatPhone, formatShortDate } from "./admin-format";
 import { useAdminActions } from "./AdminActions";
 import type { Payment, PatientFile, Visit } from "@/lib/queries/types";
+import { BRAND } from "@/lib/brand";
 
 type ServiceOption = { id: string; name: string };
 
@@ -324,7 +325,7 @@ function FinancePanel({ patientId, patientName, patientPhone, balance, payments,
       onPaid(result.data);
       setAmount("");
       const left = Math.max(0, balance - result.data.amount);
-      setReceipt(`مرحبًا ${patientName.trim().split(" ")[0]}، استلمنا منك ${result.data.amount} شيكل في عيادة الدكتورة نبال محاسنة. ${left > 0 ? `المتبقي عليك ${left} شيكل.` : "حسابك مسدّد بالكامل."} شكرًا لك.`);
+      setReceipt(`مرحبًا ${patientName.trim().split(" ")[0]}، استلمنا منك ${result.data.amount} شيكل في ${BRAND.clinic}. ${left > 0 ? `المتبقي عليك ${left} شيكل.` : "حسابك مسدّد بالكامل."} شكرًا لك.`);
     } else setError(result.error.message);
   }
 

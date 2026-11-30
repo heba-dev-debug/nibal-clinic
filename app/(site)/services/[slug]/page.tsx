@@ -11,13 +11,14 @@ import { Eyebrow } from "@/components/SectionHeading";
 import { formatDate, formatDays } from "@/components/format";
 import { BOOK_HREF, whatsappUrl } from "@/components/site-links";
 import { getClinics, getService, getServices, getSettings, getVisitingDays } from "@/lib/queries";
+import { titled } from "@/lib/brand";
 
 export async function generateMetadata({ params }: PageProps<"/services/[slug]">): Promise<Metadata> {
   const { slug } = await params;
   const service = await getService(slug);
   if (!service) return {};
   return {
-    title: `${service.name.ar} | نبال محاسنة`,
+    title: titled(service.name.ar),
     description: service.shortDescription,
     alternates: { canonical: `/services/${service.slug}` },
   };

@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import AuthPage from "@/components/account/AuthPage";
 import { getSettings } from "@/lib/queries";
+import { titled } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "كلمة سر جديدة | الدكتورة نبال محاسنة", robots: { index: false } };
+export const metadata: Metadata = { title: titled("كلمة سر جديدة"), robots: { index: false } };
 
 // Task 4.1 (D-35): the link in the "forgot password" email lands here, through /auth/callback (already signed in).
 export default async function NewPasswordPage() {

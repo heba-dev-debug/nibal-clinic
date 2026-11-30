@@ -1,8 +1,9 @@
 import type { Metadata } from "next";
 import AuthPage from "@/components/account/AuthPage";
 import { getSettings } from "@/lib/queries";
+import { titled } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "تسجيل الدخول | نبال محاسنة", robots: { index: false } };
+export const metadata: Metadata = { title: titled("تسجيل الدخول"), robots: { index: false } };
 
 export default async function LoginPage() {
   const settings = await getSettings();

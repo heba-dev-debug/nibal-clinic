@@ -1,9 +1,10 @@
 import type { Metadata } from "next";
 import RequestDone from "@/components/booking/RequestDone";
 import { getSettings } from "@/lib/queries";
+import { titled } from "@/lib/brand";
 
 export const metadata: Metadata = {
-  title: "وصلنا طلبك | نبال محاسنة",
+  title: titled("وصلنا طلبك"),
   robots: { index: false },
 };
 

@@ -7,8 +7,9 @@ import { BOOK_HREF } from "@/components/site-links";
 import { redirect } from "next/navigation";
 import { getMyAppointments, getMyBalance, getViewer } from "@/lib/queries";
 import { ltrDate } from "@/lib/ltr-date";
+import { titled } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "مواعيدي | نبال محاسنة", robots: { index: false } };
+export const metadata: Metadata = { title: titled("مواعيدي"), robots: { index: false } };
 
 const UPCOMING = ["proposed", "requested", "confirmed"];
 

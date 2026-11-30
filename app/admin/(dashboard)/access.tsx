@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { can, getStaff } from "@/lib/auth/staff";
 import { createClient } from "@/lib/supabase/server";
 import type { Permission, Staff } from "@/lib/queries/types";
+import { BRAND } from "@/lib/brand";
 
 /** The signed-in staff member; a visitor goes to the login, and a patient to their own appointments. */
 export async function staffOrLogin(next = "/admin"): Promise<Staff> {
@@ -25,7 +26,7 @@ export function NoAccess() {
   return (
     <div className="mx-auto max-w-xl rounded-card border border-border/70 bg-card p-8 text-center">
       <h1 className="mb-2 text-2xl">ما عندك صلاحية لهذه الصفحة</h1>
-      <p className="text-sm text-muted-foreground">اطلبيها من الدكتورة نبال من الإعدادات ← الموظفين والصلاحيات.</p>
+      <p className="text-sm text-muted-foreground">اطلبيها من {BRAND.doctorShort} من الإعدادات ← الموظفين والصلاحيات.</p>
     </div>
   );
 }

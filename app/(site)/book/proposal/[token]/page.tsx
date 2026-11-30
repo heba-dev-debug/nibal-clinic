@@ -6,8 +6,9 @@ import { Eyebrow } from "@/components/SectionHeading";
 import WhatsAppIcon from "@/components/WhatsAppIcon";
 import { BOOK_HREF, whatsappUrl } from "@/components/site-links";
 import { getProposal, getSettings } from "@/lib/queries";
+import { titled } from "@/lib/brand";
 
-export const metadata: Metadata = { title: "وقت مقترح لموعدك | نبال محاسنة", robots: { index: false } };
+export const metadata: Metadata = { title: titled("وقت مقترح لموعدك"), robots: { index: false } };
 
 // Task 3.8: the link in the doctor's WhatsApp message (D-26). No login needed: the token is the key.
 export default async function ProposalPage({ params }: PageProps<"/book/proposal/[token]">) {

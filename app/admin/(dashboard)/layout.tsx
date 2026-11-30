@@ -9,10 +9,11 @@ import { can } from "@/lib/auth/staff";
 import { getClinics, getServices } from "@/lib/queries";
 import { getPatients, getRequests } from "@/lib/queries/admin";
 import { staffOrLogin } from "./access";
+import { BRAND } from "@/lib/brand";
 
 // The doctor's "app" on her home screen opens on the dashboard, with its own name (iPhone needs this for notifications).
 export const metadata: Metadata = {
-  title: "لوحة التحكم | الدكتورة نبال محاسنة",
+  title: `لوحة التحكم | ${BRAND.doctor}`,
   robots: { index: false },
   manifest: "/admin.webmanifest",
   appleWebApp: { capable: true, title: "لوحة العيادة", statusBarStyle: "default" },

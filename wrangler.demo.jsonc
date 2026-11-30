@@ -1,0 +1,24 @@
+{
+  // The demo clinic: the same code as Dr. Nibal's site, deployed as its own Worker on Dana's Cloudflare account, with
+  // its own Supabase project (clinic-demo) and neutral names (.github/workflows/deploy-demo.yml). Nothing shared.
+  "$schema": "node_modules/wrangler/config-schema.json",
+  "name": "clinic-demo",
+  "main": "custom-worker.js",
+  "compatibility_date": "2026-09-01",
+  "compatibility_flags": ["nodejs_compat", "global_fetch_strictly_public"],
+  "keep_vars": true,
+  "assets": {
+    "directory": ".open-next/assets",
+    "binding": "ASSETS"
+  },
+  "services": [
+    {
+      "binding": "WORKER_SELF_REFERENCE",
+      "service": "clinic-demo"
+    }
+  ],
+  // No daily reminders on the demo (no Cron Triggers).
+  "observability": {
+    "enabled": true
+  }
+}

@@ -1,4 +1,5 @@
 // Main menu: sections of the home page (D-23).
+import { BRAND } from "@/lib/brand";
 export const NAV_LINKS = [
   { href: "/#services", label: "الخدمات" },
   { href: "/#clinics", label: "عياداتنا" },
@@ -14,7 +15,7 @@ export const BOOK_HREF = "/book";
 // sessionStorage key: /book hands the request summary to /book/done.
 export const LAST_REQUEST_KEY = "nc:last-request";
 
-export const WHATSAPP_GREETING = "مرحبًا، أودّ الاستفسار عن موعد في عيادة الدكتورة نبال محاسنة.";
+export const WHATSAPP_GREETING = `مرحبًا، أودّ الاستفسار عن موعد في ${BRAND.clinic}.`;
 
 // wa.me wants the number without "+" (D-15 numbers always carry the country code).
 export function whatsappUrl(number: string, text?: string): string {

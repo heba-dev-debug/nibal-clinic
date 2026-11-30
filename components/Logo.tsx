@@ -1,5 +1,6 @@
 import Image from "next/image";
 import Link from "next/link";
+import { BRAND } from "@/lib/brand";
 
 type LogoProps = {
   name: string;
@@ -15,7 +16,7 @@ export default function Logo({ name, tone = "dark", withTagline = true }: LogoPr
   return (
     <Link href="/#home" className="flex items-center gap-3" aria-label={`${name}، الصفحة الرئيسية`}>
       <Image
-        src={light ? "/brand/logo-mark-light.svg" : "/brand/logo-mark.svg"}
+        src={light ? BRAND.logoLight : BRAND.logo}
         alt=""
         width={48}
         height={48}
